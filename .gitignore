@@ -1,0 +1,15 @@
+# Local secrets and machine state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.devflow-local/
+.cache/
+.superpowers/
+.prp/
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+Thumbs.db
