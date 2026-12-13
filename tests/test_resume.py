@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from devflow.errors import DevflowError, IDENTITY_MISMATCH, MANIFEST_PATH_UNKNOWN
+from devflow.errors import DevflowError, EVIDENCE_UNRECOVERABLE, IDENTITY_MISMATCH, MANIFEST_PATH_UNKNOWN
 from devflow.resume import build_resume_report
 
 REPOSITORY = {"id": "R_test", "node_id": "R_test", "full_name": "owner/repo"}
@@ -71,6 +71,7 @@ class ResumeTests(unittest.TestCase):
         issue_number: int = 4,
         document_path: str = "docs/design.md",
         recovery: dict | None = None,
+        documents: dict | None = None,
     ) -> str:
         manifest = {
             "schema": "devflow.task-manifest/v1",
@@ -87,7 +88,7 @@ class ResumeTests(unittest.TestCase):
                 "recorded_sha": checkpoint_sha,
                 "verified_at": "2026-12-14T00:00:00Z",
             },
-            "documents": {
+            "documents": documents if documents is not None else {
                 "design": {
                     "path": document_path,
                     "sha": checkpoint_sha,
@@ -204,6 +205,30 @@ class ResumeTests(unittest.TestCase):
         self.assertFalse(report["eligible_for_implementation"])
         self.assertNotEqual(report["recommended_stage"], "devflow-implement")
         self.assertTrue(report["claims"]["remote_recovery"])
+
+    def test_document_on_unpushed_side_branch_is_not_remote_recoverable(self):
+        self.git("checkout", "-b", "spec-only", cwd=self.work)
+        (self.work / "docs").mkdir(exist_ok=True)
+        (self.work / "docs/spec.md").write_text("spec\n", encoding="utf-8")
+        spec_sha = self.commit("side spec")
+        self.git("checkout", "devflow/4-task", cwd=self.work)
+        (self.work / "docs").mkdir(exist_ok=True)
+        (self.work / "docs/design.md").write_text("design\n", encoding="utf-8")
+        checkpoint_sha = self.commit("checkpoint")
+        self.write_manifest(
+            checkpoint_sha,
+            documents={"spec": {"path": "docs/spec.md", "sha": spec_sha}},
+        )
+        self.git("push", "-u", "origin", "devflow/4-task", cwd=self.work)
+        report = self.resume(
+            fetch_authorized=True,
+            fetch_ref="refs/devflow/fetch/issue-4-spec",
+        )
+        self.assertEqual(report["documents"]["spec"]["object_local"], True)
+        self.assertFalse(report["documents"]["spec"]["remote_ref_contains"])
+        self.assertEqual(report["documents"]["spec"]["state"], EVIDENCE_UNRECOVERABLE)
+        self.assertFalse(report["claims"]["remote_recovery"])
+        self.assertIn(EVIDENCE_UNRECOVERABLE, report["blockers"])
 
     def test_historical_manifest_is_reported_as_context_only(self):
         _checkpoint_sha, manifest_commit = self.make_history()

@@ -1,13 +1,15 @@
 """Fixed Git write operations for authorized checkpoints.
 
 This module is deliberately not a general Git wrapper. Every operation has a
-single explicit shape, disables hooks and signing, uses literal pathspecs, and
-returns structured state without raw stderr/stdout.
+single explicit shape, uses literal pathspecs, respects or refuses configured
+hooks/signing rather than bypassing them, and returns structured state without
+raw stderr/stdout.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import tempfile
 from pathlib import Path
 from typing import Any, Sequence
@@ -16,6 +18,7 @@ from .errors import (
     CAPABILITY_MISSING,
     CONFLICT,
     FETCH_FAILED,
+    GIT_SIDE_EFFECT,
     INDEX_CONFLICT,
     PATH_INVALID,
     PUSH_REJECTED,
@@ -27,13 +30,122 @@ from .gitfacts import (
     _git_error_class,
     _run_git,
     commit_paths,
+    hooks_state,
     index_paths,
+    remote_urls,
     resolve_ref,
     validate_repo_relative_path,
     validate_selected_files,
 )
 
 TEMP_FETCH_PREFIX = "refs/devflow/fetch/"
+SAFE_REMOTE_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
+URL_REWRITE_RE = re.compile(r"^url\..*\.(insteadof|pushinsteadof)$", re.IGNORECASE)
+
+
+def _bool_config(repo: str | Path, key: str) -> bool:
+    result = _run_git(repo, ["config", "--bool", "--get", key], check=False)
+    return result.returncode == 0 and result.stdout.decode("utf-8", errors="replace").strip() == "true"
+
+
+def commit_policy(repo: str | Path) -> dict[str, Any]:
+    """Report whether local commit hooks or signing are configured.
+
+    Checkpoint authorization is not a quality/signing bypass. If a project
+    policy is configured, the caller must stop instead of silently disabling it.
+    """
+    hooks = hooks_state(repo)
+    signing = _bool_config(repo, "commit.gpgSign")
+    hooks_path = hooks.get("core_hooks_path")
+    hooks_path_disabled = bool(hooks_path) and Path(hooks_path).resolve() == Path(os.devnull).resolve()
+    hooks_present = bool(hooks_path and not hooks_path_disabled) or bool(hooks.get("executable_hooks"))
+    return {
+        "hooks_path": hooks.get("core_hooks_path"),
+        "executable_hooks": hooks.get("executable_hooks") or [],
+        "hooks_present": hooks_present,
+        "commit_signing": signing,
+        "respected": not hooks_present and not signing,
+    }
+
+
+def assert_commit_policy(repo: str | Path) -> dict[str, Any]:
+    policy = commit_policy(repo)
+    if not policy["respected"]:
+        raise DevflowError(
+            GIT_SIDE_EFFECT,
+            "repository hooks or commit signing are configured; checkpoint authorization does not bypass them",
+            policy,
+        )
+    return policy
+
+
+def push_policy(repo: str | Path, remote: str) -> dict[str, Any]:
+    """Verify that one explicit refspec will be the only remote write.
+
+    Tags, submodule pushes, mirror remotes, configured refspecs, multiple
+    pushurls, and URL rewrites are rejected or explicitly overridden.
+    """
+    if not isinstance(remote, str) or not SAFE_REMOTE_NAME.fullmatch(remote):
+        raise DevflowError(PATH_INVALID, "invalid push remote name", {"remote": remote})
+    urls = remote_urls(repo, remote)
+    if len(urls["push_urls"]) != 1:
+        raise DevflowError(
+            GIT_SIDE_EFFECT,
+            "remote must have exactly one push URL",
+            {"remote": remote, "push_urls": urls["push_urls"]},
+        )
+    rewrite = _run_git(
+        repo,
+        ["config", "--get-regexp", r"^url\..*\.(insteadof|pushinsteadof)$"],
+        check=False,
+    )
+    if rewrite.returncode == 0 and rewrite.stdout.strip():
+        raise DevflowError(
+            GIT_SIDE_EFFECT,
+            "Git URL rewrite configuration could redirect the checkpoint push",
+            {"remote": remote},
+        )
+    remote_push = _run_git(repo, ["config", "--get-all", "remote.%s.push" % remote], check=False)
+    if remote_push.returncode == 0 and remote_push.stdout.strip():
+        raise DevflowError(
+            GIT_SIDE_EFFECT,
+            "remote has configured push refspecs; refusing an implicit multi-ref push",
+            {"remote": remote},
+        )
+    mirror = _bool_config(repo, "remote.%s.mirror" % remote)
+    if mirror:
+        raise DevflowError(
+            GIT_SIDE_EFFECT,
+            "remote is configured as a mirror; refusing mirror push",
+            {"remote": remote},
+        )
+    for key in ("push.gpgSign",):
+        if _bool_config(repo, key):
+            raise DevflowError(
+                GIT_SIDE_EFFECT,
+                "push signing is configured; checkpoint push cannot bypass it",
+                {"config": key},
+            )
+    hooks = hooks_state(repo)
+    if "pre-push" in (hooks.get("executable_hooks") or []):
+        raise DevflowError(
+            GIT_SIDE_EFFECT,
+            "a pre-push hook is configured; checkpoint authorization does not bypass project policy",
+            {"hooks_path": hooks.get("core_hooks_path"), "executable_hooks": hooks.get("executable_hooks")},
+        )
+    return {
+        "remote": remote,
+        "push_url": urls["push_urls"][0],
+        "push_url_count": 1,
+        "follow_tags_overridden": _bool_config(repo, "push.followTags"),
+        "recurse_submodules_overridden": _run_git(
+            repo, ["config", "--get", "push.recurseSubmodules"], check=False
+        ).stdout.decode("utf-8", errors="replace").strip() or None,
+        "mirror": mirror,
+        "url_rewrite": False,
+        "configured_push_refspecs": False,
+    }
+
 
 
 def _safe_path(root: Path, value: str) -> Path:
@@ -105,16 +217,17 @@ def stage_literals(repo: str | Path, selected: Sequence[str]) -> None:
 def commit_staged(repo: str | Path, message: str) -> str:
     if not isinstance(message, str) or not message.strip():
         raise DevflowError(PATH_INVALID, "commit message is required", {})
+    policy = assert_commit_policy(repo)
     result = _run_git(
         repo,
-        ["-c", "core.hooksPath=" + os.devnull, "commit", "--no-verify", "--no-gpg-sign", "-m", message],
+        ["commit", "-m", message],
         check=False,
     )
     if result.returncode:
         raise DevflowError(
             CAPABILITY_MISSING,
             "checkpoint commit failed",
-            {"error_class": _git_error_class(result.stderr)},
+            {"error_class": _git_error_class(result.stderr), "policy": policy},
         )
     head = _run_git(repo, ["rev-parse", "--verify", "HEAD"])
     value = head.stdout.decode("utf-8", errors="replace").strip()
@@ -218,9 +331,17 @@ def push_explicit(
         raise DevflowError(PATH_INVALID, "push source must be a full object ID", {"source": source_sha})
     if not isinstance(branch, str) or not branch or branch.startswith("-") or ".." in branch:
         raise DevflowError(PATH_INVALID, "invalid push branch", {"branch": branch})
+    policy = push_policy(repo, remote)
     result = _run_git(
         repo,
-        ["push", "--porcelain", "--no-verify", remote, "%s:refs/heads/%s" % (source_sha, branch)],
+        [
+            "push",
+            "--porcelain",
+            "--no-follow-tags",
+            "--recurse-submodules=no",
+            remote,
+            "%s:refs/heads/%s" % (source_sha, branch),
+        ],
         timeout=timeout,
         check=False,
     )
@@ -234,6 +355,14 @@ def push_explicit(
         "remote": remote,
         "source": source_sha,
         "destination_ref": "refs/heads/%s" % branch,
+        "push_url": policy["push_url"],
+        "config": {
+            "follow_tags_overridden": policy["follow_tags_overridden"],
+            "recurse_submodules_overridden": bool(policy["recurse_submodules_overridden"]),
+            "mirror": policy["mirror"],
+            "url_rewrite": policy["url_rewrite"],
+            "configured_push_refspecs": policy["configured_push_refspecs"],
+        },
         "status": status,
         "returncode": result.returncode,
         "error_class": _git_error_class(result.stderr),

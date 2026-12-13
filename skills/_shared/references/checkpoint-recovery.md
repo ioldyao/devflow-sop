@@ -14,10 +14,23 @@ remain authority.
   report the residual race, and re-read after push.
 - Local-only work never claims remote recovery. A local object or caller-supplied
   ref does not prove remote recoverability; use a controlled fetch or clone.
+- Push mode validates the manifest and locator at the fixed source commit. A
+  valid worktree manifest is not proof that the pushed source contains recovery
+  state.
+- Remote checkpoint durability, reachability of referenced documents/evidence,
+  and confirmed remote recovery are separate claims. A successful push is not
+  by itself a full-recovery claim.
+- Only the authorized task ref is pushed: no tags, submodule updates, mirror
+  refs, additional push URLs, or URL-rewrite destinations.
+- Commit/push hooks and signing are project policy, not optional checkpoint
+  ceremony. If they are configured, stop with a typed error rather than
+  bypassing them.
 - Resume is read-only by default and never auto-claims, checks out, edits,
   pushes, or merges.
-- Ownership is a declaration/conflict check, not a lock. Handoff persistence is
-  a manifest-only operation under explicit authorization.
+- Ownership is a declaration/conflict check, not a lock. A first owner
+  declaration needs the authenticated actor, a compatible assignee, and
+  explicit authorization. Handoff persistence is a manifest-only operation
+  under explicit authorization; local and remote persistence are distinct.
 - Do not store live status/type/risk/labels/dependencies/milestone/PR/CI/board in
   the manifest.
 - On partial/unknown outcomes, report the durable boundary and stop. Never

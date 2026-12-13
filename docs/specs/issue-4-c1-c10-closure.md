@@ -85,3 +85,26 @@ This closure preserves:
   permission-model expansion.
 
 No new overall architecture change is introduced.
+
+## 5. Q1–Q9 limited final-review closure
+
+The Q1–Q9 review findings are closed without a schema or architecture change:
+
+1. Push validates the manifest/locator at the fixed source commit, not the
+   worktree.
+2. Checkpoint durability, artifact reachability, and remote recovery are
+   separate claims.
+3. First owner declaration requires authenticated actor, compatible assignee,
+   and explicit authorization; replacement requires handoff/takeover.
+4. Pending handoff is manifest-only; injected records are refused; local and
+   remote persistence are distinct.
+5. Custom manifests use the canonical committed locator and versioned names;
+   unsafe/untracked/unrelated targets stop.
+6. Only the authorized task ref is pushed; tag/submodule/mirror/extra-URL/
+   rewrite risks are refused or overridden.
+7. Post-side-effect exceptions preserve observed commits and unknown state.
+8. Recorded checkpoint, manifest commit, push source, and remote HEAD are
+   separate.
+9. Configured hooks/signing are respected or the operation is refused.
+
+Local evidence is in [`slice-b-local-tests.md`](../evidence/issue-4/slice-b-local-tests.md).

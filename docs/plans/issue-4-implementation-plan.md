@@ -327,3 +327,22 @@ No database migration/runtime state is involved.
 - Is ownership a declaration, not a lock?
 - Is the tool minimal rather than a general Git/GitHub wrapper?
 - Are Slice B and #5/#6 interfaces explicit and unimplemented?
+
+## 11. Limited final-review closure (Q1–Q9)
+
+The follow-up review bound to `4fee989` required a bounded closure without new
+architecture:
+
+| ID | Closure |
+|---|---|
+| Q1 | Push validates the manifest/locator in the fixed source commit, not the worktree. |
+| Q2 | Checkpoint durability, artifact reachability, and remote recovery are separate claims; unreachable docs/evidence prevent a recovery claim. |
+| Q3 | First owner needs authenticated actor, compatible assignee, and explicit authorization; existing owners change only by validated handoff/takeover. |
+| Q4 | Pending handoff is manifest-only; injected records are refused; local and remote persistence are distinct. |
+| Q5 | Canonical committed locator and versioned file names; untracked, unrelated, symlinked, or conflicting targets stop. |
+| Q6 | One explicit task ref is pushed; tags/submodules/mirror/extra URLs/rewrites are refused or overridden; actual push URL is reported. |
+| Q7 | Post-side-effect failures preserve observed commits and unknown remote state; no automatic repair. |
+| Q8 | Recorded checkpoint, actual manifest commit, push source, and remote HEAD are separate fields. |
+| Q9 | Configured hooks/signing are respected or the operation is refused; project gates are never disabled for a checkpoint. |
+
+No schema or overall architecture change is introduced.

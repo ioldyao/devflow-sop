@@ -1,10 +1,11 @@
 # Issue #4 — checkpoint-resume Skill and deterministic tool contract
 
-Status: **C1–C10 design closure; Slice A implementation authorized.** Slice A
-implements manifest validation, checkpoint plan/preflight, and read-only resume
-only. Production checkpoint commit/push, handoff mutation, and the full Skill
-remain Slice B under separate authorization. C1–C10 closure:
-[`issue-4-c1-c10-closure.md`](issue-4-c1-c10-closure.md).
+Status: **C1–C10 design closure; Slice A/B implemented and under final review.**
+Slice A implements manifest validation, checkpoint plan/preflight, and read-only
+resume. Slice B adds authorized local/remote/manifest-only/push apply, handoff
+persistence, partial/unknown reporting, and the native Skill. Q1–Q9 final-review
+fixes are recorded in
+[`issue-4-c1-c10-closure.md`](issue-4-c1-c10-closure.md) and the local evidence.
 
 ## 1. New native Skill
 
@@ -109,18 +110,29 @@ Procedure:
    actual index before and the actual commit range after. No directory/pathspec
    magic in v1; no reset/unstage/stash.
 4. Record CHK (new commit or an existing authorized HEAD). Write/validate the
-   manifest with locally verified data. Commit only the manifest (and locator
-   when custom) separately. `checkpoint.verified_at` is local-only.
-5. With push authorization, re-read the remote HEAD; if it differs from
-   expected, stop. Push with an explicit remote, source SHA, and destination
-   ref. Never bare-push, push tags/other branches, force, or force-with-lease.
+   manifest with locally verified data. Documents and verification/review
+   revisions must be reachable from CHK. Commit only the manifest (and locator
+   when custom) separately. A first owner declaration requires the
+   authenticated actor, a compatible assignee, and explicit owner authorization.
+   `checkpoint.verified_at` is local-only.
+5. With push authorization, re-read the committed manifest and locator from the
+   fixed source commit and re-read the remote HEAD. If the manifest is absent,
+   not a regular file, identity-mismatched, or conflicts with the worktree, or
+   the remote head differs, stop. Push with an explicit remote, source SHA, and
+   destination ref. Only the authorized task ref is sent: refuse or override
+   follow-tags, submodules, mirror, extra push URLs, URL rewrites, and configured
+   push refspecs. Never bare-push, push tags/other branches, force, or
+   force-with-lease.
 6. Verify actual post-push HEAD with `git ls-remote`. Report the residual
-   pre-push/push race; do not claim atomic CAS.
+   pre-push/push race; do not claim atomic CAS. Report checkpoint durability,
+   artifact reachability, and confirmed recovery separately; a remote-head match
+   alone is not a full-recovery claim.
 7. With tracker authorization, route the Issue snapshot update through
    `devflow-task` and verify the write.
-8. Report checkpoint SHA, manifest commit, actual remote HEAD, remote branch,
-   tracker outcome, recovery state, remaining/blockers/next, and the exact
-   durable boundary. Local-only checkpoints never claim remote recovery.
+8. Report recorded checkpoint SHA, actual manifest commit, push source, actual
+   remote HEAD, remote branch, tracker outcome, recovery/artifact state,
+   remaining/blockers/next, and the exact durable boundary. Local-only
+   checkpoints never claim remote recovery.
 
 ### 3.2 Resume mode
 
@@ -316,23 +328,22 @@ python3 -m devflow checkpoint --config <path> --issue <number> \
   --path <selected-file> [--path ...] [--manifest <path>] \
   --plan --json
 
-# Slice B only (not implemented in Slice A):
+# Apply (authorized; modes: local, remote, manifest-only, push)
 python3 -m devflow checkpoint --config <path> --issue <number> \
   --path <selected-file> [--path ...] [--manifest <path>] \
-  --local|--remote|--manifest-only \
-  --expect-remote-head <sha> --outgoing-digest <sha256> \
-  --authorize-commit [--authorize-push] --json
+  --apply --mode local|remote|manifest-only|push \
+  --expected-remote-head <sha> --approved-outgoing-digest <sha256> \
+  --authorize-commit [--authorize-push] \
+  [--authorize-owner-declaration] [--authorize-handoff] --json
 
 python3 -m devflow resume --config <path> --issue <number> \
-  [--branch <name>] [--manifest <path>] [--allow-fetch] --json
+  [--branch <name>] [--manifest <path>] [--fetch-authorized --fetch-ref <ref>] --json
 ```
 
-Slice A implements `manifest validate`, `checkpoint --plan`, and read-only
-`resume` (plus an explicitly authorized fetch for object acquisition in tests).
-It does not implement production checkpoint commit/push, handoff mutation, or
-`--local/--remote/--manifest-only` apply. Slice B adds those under separate
-authorization. Tracker updates are never performed by these commands; the Skill
-routes them through `devflow-task`.
+`manifest validate`, `checkpoint --plan`, and read-only `resume` are always
+available. `checkpoint --apply` performs the authorized local/remote/
+manifest-only/push modes. Tracker updates are never performed by these commands;
+the Skill routes them through `devflow-task`.
 
 `checkpoint --plan` reports the expected/pre-push remote HEAD, outgoing commit
 range/digest, index/staged conflicts, selected paths, manifest state, and the
@@ -390,6 +401,15 @@ Behavior:
 - unrelated pre-staged changes and post-commit range mismatch;
 - expected/pre-push remote HEAD change and residual-race reporting;
 - push target/push URL ambiguity and outgoing commits/tags/branches;
+- push source missing/untracked/uncommitted manifest or locator;
+- reachable-vs-unreachable documents/evidence and false recovery claims;
+- first owner declaration and existing-owner replacement refusal;
+- pending handoff with code staging or injected handoff record;
+- non-canonical/untracked/symlinked custom manifest or locator targets;
+- follow-tags, submodule, mirror, extra push-URL, and URL-rewrite push config;
+- staging/commit/manifest/post-push failure with preserved durable state;
+- configured hooks/signing policy;
+- separate checkpoint, manifest, push-source, and remote-head SHAs;
 - commit without push authorization;
 - push rejection/unknown;
 - push success + Issue update failure;

@@ -271,3 +271,27 @@ The design phase is complete when:
   performed;
 - links and sensitive-content checks pass;
 - the next action is independent design review, not implementation or merge.
+
+## 11. Q1–Q9 regression acceptance
+
+Temporary Git/bare-remote tests must demonstrate:
+
+- push refuses an untracked or uncommitted worktree manifest even when the
+  worktree manifest is locally valid;
+- a document committed only on another local branch is not remotely
+  recoverable, and push does not claim full recovery;
+- first-owner actor/assignee/authorization conflicts stop; existing owners
+  require handoff/takeover;
+- pending handoff allows only manifest-only persistence, with local and remote
+  persistence separately reported;
+- custom manifest/locator names and paths are canonical, committed together,
+  and safe against untracked, unrelated, symlinked, or conflicting targets;
+- follow-tags, submodule, mirror, extra push URL, URL rewrite, and pre-push
+  policy scenarios send only the authorized task ref or stop;
+- staging, commit-scope, manifest, push-timeout, and post-read failures preserve
+  observed SHAs and unknown state;
+- checkpoint, manifest, push-source, and remote-HEAD SHAs are distinct;
+- commit hooks and signing are not bypassed.
+
+Real GitHub E2E, clean-host installation, and A01–A28 acceptance remain Issue
+#6 and are not claimed by these local tests.

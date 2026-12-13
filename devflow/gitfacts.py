@@ -539,8 +539,8 @@ def manifest_path_from_locator(repo: str | Path, locator_sha: str, locator_path:
     resolved = path_at_commit(repo, locator_sha, locator_path)
     if not resolved["path_resolves_at_sha"]:
         return None
-    if resolved.get("type") != "blob":
-        raise DevflowError(MANIFEST_PATH_UNKNOWN, "manifest locator path is not a file", {})
+    if not resolved.get("is_file"):
+        raise DevflowError(MANIFEST_PATH_UNKNOWN, "manifest locator path is not a regular file", {})
     result = _run_git(repo, ["show", "%s:%s" % (locator_sha, locator_path)])
     if len(result.stdout) > 2048:
         raise DevflowError(MANIFEST_PATH_UNKNOWN, "manifest locator exceeds size limit", {})
@@ -658,17 +658,27 @@ def git_side_effects(repo: str | Path, selected: Sequence[str] = ()) -> dict[str
 def hooks_state(repo: str | Path) -> dict[str, Any]:
     result = _run_git(repo, ["config", "--get", "core.hooksPath"], check=False)
     configured = _decode(result.stdout, "hooks_path").strip() if result.returncode == 0 else None
-    git_dir = _run_git(repo, ["rev-parse", "--git-dir"])
-    path = Path(_decode(git_dir.stdout, "git_dir").strip())
-    if not path.is_absolute():
-        path = Path(repo).resolve() / path
-    hooks = path / "hooks"
+    if configured:
+        hooks = Path(configured)
+        if not hooks.is_absolute():
+            hooks = Path(repo).resolve() / hooks
+    else:
+        git_dir = _run_git(repo, ["rev-parse", "--git-dir"])
+        path = Path(_decode(git_dir.stdout, "git_dir").strip())
+        if not path.is_absolute():
+            path = Path(repo).resolve() / path
+        hooks = path / "hooks"
     executable = []
     if hooks.is_dir():
         for entry in sorted(hooks.iterdir()):
             if entry.is_file() and os.access(entry, os.X_OK) and not entry.name.endswith(".sample"):
                 executable.append(entry.name)
-    return {"core_hooks_path": configured, "executable_hooks": executable, "hooks_disabled_by_apply": True}
+    return {
+        "core_hooks_path": configured,
+        "executable_hooks": executable,
+        "hooks_present": bool(configured) or bool(executable),
+        "hooks_disabled_by_apply": False,
+    }
 
 
 def discover_task_branches(

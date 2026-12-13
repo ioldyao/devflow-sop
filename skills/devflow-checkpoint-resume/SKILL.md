@@ -103,18 +103,28 @@ Read:
    head, history and push ranges, and digest. If the digest is not approved,
    stop.
 5. **Local checkpoint, when authorized.** Use `devflow checkpoint --apply
-   --mode local --authorize-commit`. The tool commits only the selected paths,
-   then commits the manifest separately. It must not push.
+   --mode local --authorize-commit`. The first owner declaration also requires
+   `--authorize-owner-declaration` and must match the authenticated actor and
+   current assignee. The tool commits only the selected paths, then commits the
+   manifest separately. It must not push.
 6. **Remote push, when separately authorized.** Re-read the remote head and
-   compare it with the expected value. Use the explicit push mode or remote
-   mode with the approved digest. After push, verify the actual remote head.
-   Ordinary fast-forward protection is not CAS; force and force-with-lease are
-   forbidden.
+   compare it with the expected value. Push mode must find and validate the
+   manifest, custom locator, schema, and identity in the fixed source commit,
+   not merely in the worktree. Use the explicit push mode or remote mode with
+   the approved digest. After push, verify the actual remote head and that the
+   recorded checkpoint, documents, and evidence revisions are reachable from
+   that source. Push success alone is not a full recovery claim. Ordinary
+   fast-forward protection is not CAS; force and force-with-lease are
+   forbidden. Push configuration that could add tags, submodules, mirror refs,
+   other push URLs, or URL rewrites is refused or overridden; only the
+   authorized task ref is sent.
 7. **Manifest-only and handoff.** For an accepted handoff
    (`accept_pending_persistence`), require the current target assignee, target
-   actor/agent/session, branch, checkpoint, and explicit handoff authorization.
-   Persist through a manifest-only commit and record `persisted`; do not start
-   normal implementation automatically.
+   actor/agent/session, branch, checkpoint, current manifest handoff record,
+   and explicit handoff authorization. Only manifest-only persistence is
+   allowed; code staging and new checkpoints are refused. Persist through a
+   manifest-only commit, distinguish `local_only` from `remote_confirmed`, and
+   do not start normal implementation automatically.
 8. **Tracker update is separate.** If authorized, route the Issue snapshot
    through `devflow-task` with a fresh pre-read and conflict controls. Do not
    use `gh issue edit` directly; the `devflow-task` write contract owns the
@@ -144,6 +154,11 @@ Stop without writing when:
   explicit branch exception;
 - unrelated staged content, an unsafe Git environment, filters/diff helpers,
   symlinks, sensitive content, or a mutable manifest path is detected;
+- configured commit/push hooks or signing would be bypassed, or the push
+  configuration could add tags, submodules, mirror refs, additional push URLs,
+  or URL-rewritten destinations;
+- push mode lacks a committed manifest/locator at the fixed source commit, or
+  the worktree manifest conflicts with that commit;
 - owner/handoff conflicts or a historical manifest would authorize a write;
 - the expected remote head changed, the outgoing digest is unapproved, or the
   push target is ambiguous;
@@ -165,10 +180,13 @@ behavior.
 - Push response unknown: re-read the remote. Confirmed expected SHA means the
   remote checkpoint is durable; otherwise report unknown and do not claim
   recovery.
+- Push succeeded but post-push read failed: keep the push result, report the
+  remote write state as unknown, and do not infer either success or failure.
 - Tracker update failed/unknown: re-read the Issue; if the intended snapshot is
   absent, report `ISSUE_DRIFT`. Git remains the recovery source.
 - Handoff persistence failed: the accepted pending state remains; retry only
-  with the same explicit authorization.
+  with the same explicit authorization. A local-only persisted handoff is not
+  a completed remote handoff.
 
 ## Handoff
 

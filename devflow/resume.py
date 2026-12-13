@@ -87,8 +87,14 @@ def _manifest_at_path(
     resolved = path_at_commit(repo, sha, path)
     if not resolved["path_resolves_at_sha"]:
         return None, {"state": MANIFEST_MISSING, "error": MANIFEST_MISSING, "path": path, "sha": sha}
-    if resolved.get("type") != "blob":
-        return None, {"state": MANIFEST_MISSING, "error": MANIFEST_MISSING, "path": path, "sha": sha, "reason": "not_a_blob"}
+    if not resolved.get("is_file"):
+        return None, {
+            "state": MANIFEST_MISSING,
+            "error": MANIFEST_MISSING,
+            "path": path,
+            "sha": sha,
+            "reason": "not_a_regular_file",
+        }
     result = _run_git(repo, ["show", "%s:%s" % (sha, path)])
     manifest, report = validate_manifest_text(result.stdout, expected_identity=expected_identity)
     report["state"] = "valid"
@@ -147,6 +153,53 @@ def _document_evidence(
         "remote_recoverable_confirmed": remote_confirmed,
         "containing_refs": observed_containing,
         "confirmed_refs": confirmed_containing,
+        "state": state,
+    }
+
+
+def _revision_evidence(
+    repo: str | Path,
+    entry: dict[str, Any] | None,
+    observed_refs: list[dict[str, str]],
+    confirmation_refs: list[dict[str, str]],
+    live_remote_head: str,
+) -> dict[str, Any] | None:
+    if not isinstance(entry, dict):
+        return None
+    sha = entry.get("sha")
+    if not isinstance(sha, str):
+        return {"state": EVIDENCE_MISSING, "sha": None}
+    object_local = object_type(repo, sha) == "commit"
+    observed_containing: list[str] = []
+    confirmed_containing: list[str] = []
+    if object_local:
+        for ref in observed_refs:
+            try:
+                if ref_contains_commit(repo, ref["sha"], sha):
+                    observed_containing.append(ref["ref"])
+            except DevflowError:
+                continue
+        for ref in confirmation_refs:
+            try:
+                if ref_contains_commit(repo, ref["sha"], sha):
+                    confirmed_containing.append(ref["ref"])
+            except DevflowError:
+                continue
+    if confirmed_containing:
+        state = "remote_recoverable_confirmed"
+    elif not object_local:
+        state = EVIDENCE_MISSING
+    else:
+        state = EVIDENCE_UNRECOVERABLE
+    return {
+        **entry,
+        "sha": sha,
+        "object_local": object_local,
+        "remote_ref_contains": bool(observed_containing),
+        "remote_recoverable_confirmed": bool(confirmed_containing),
+        "containing_refs": observed_containing,
+        "confirmed_refs": confirmed_containing,
+        "stale": sha != live_remote_head,
         "state": state,
     }
 
@@ -255,6 +308,7 @@ def _no_manifest_report(
         "writes": {"checkout": False, "commit": False, "push": False, "tracker": False, "claim": False},
         "claims": {
             "remote_checkpoint_recoverable": False,
+            "recovery_artifacts_reachable": False,
             "remote_recovery": False,
             "engineering_acceptance": False,
             "done": False,
@@ -560,10 +614,20 @@ def build_resume_report(
     }
     verification = manifest.get("verification")
     review = manifest.get("review")
+    validation_evidence = _revision_evidence(
+        repo, verification, observed_refs, confirmation_refs, live_remote_head
+    )
+    review_evidence = _revision_evidence(
+        repo, review, observed_refs, confirmation_refs, live_remote_head
+    )
     stale_evidence = {
-        "validation": bool(verification and verification.get("sha") != live_remote_head),
-        "review": bool(review and review.get("sha") != live_remote_head),
+        "validation": bool(validation_evidence and validation_evidence.get("stale")),
+        "review": bool(review_evidence and review_evidence.get("stale")),
     }
+    evidence_blocking = any(
+        item is not None and item.get("state") in {EVIDENCE_MISSING, EVIDENCE_UNRECOVERABLE}
+        for item in (validation_evidence, review_evidence)
+    )
     owner = owner_status(
         manifest,
         issue,
@@ -613,6 +677,8 @@ def build_resume_report(
         blockers.append(EVIDENCE_MISSING)
     if any(stale_evidence.values()):
         blockers.append(EVIDENCE_STALE)
+    if evidence_blocking:
+        blockers.append(EVIDENCE_UNRECOVERABLE)
     if snapshot_drift and any(snapshot_drift.values()):
         blockers.append("ISSUE_DRIFT")
     if local_only:
@@ -624,7 +690,12 @@ def build_resume_report(
     documents_confirmed = all(
         item["remote_recoverable_confirmed"] for item in documents.values()
     ) if documents else True
-    checkpoint_recoverable = bool(checkpoint_remote_confirmed and documents_confirmed)
+    evidence_confirmed = all(
+        item is None or item.get("remote_recoverable_confirmed")
+        for item in (validation_evidence, review_evidence)
+    )
+    checkpoint_recoverable = bool(checkpoint_remote_confirmed and documents_confirmed and evidence_confirmed)
+    artifacts_reachable = checkpoint_recoverable
     blocker_set = set(blockers)
     issue_closed = bool(
         issue.get("issue_state") == "closed"
@@ -702,9 +773,10 @@ def build_resume_report(
         },
         "documents": documents,
         "evidence": {
-            "validation": verification,
-            "review": review,
+            "validation": validation_evidence,
+            "review": review_evidence,
             "stale": stale_evidence,
+            "revision_reachable": not evidence_blocking,
         },
         "owner": owner,
         "local_ref_claims": local_ref_claims,
@@ -717,7 +789,8 @@ def build_resume_report(
         "writes": {"checkout": False, "commit": False, "push": False, "tracker": False, "claim": False},
         "claims": {
             "remote_checkpoint_recoverable": checkpoint_recoverable,
-            "remote_recovery": bool(checkpoint_recoverable and manifest_report.get("recovery_state") == "complete"),
+            "recovery_artifacts_reachable": artifacts_reachable,
+            "remote_recovery": bool(artifacts_reachable and manifest_report.get("recovery_state") == "complete"),
             "engineering_acceptance": False,
             "done": False,
         },

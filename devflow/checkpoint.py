@@ -261,6 +261,7 @@ def build_checkpoint_plan(
     authorized_tracker: bool = False,
     authorized_branch_exception: bool = False,
     handoff_authorized: bool = False,
+    authorized_owner_declaration: bool = False,
     allow_empty_selected: bool = False,
     actor: str | None = None,
     agent: str | None = None,
@@ -423,10 +424,20 @@ def build_checkpoint_plan(
         owner["state"] == "HANDOFF_PENDING_PERSISTENCE" and not owner["can_continue_without_handoff"]
     ):
         raise DevflowError(CONFLICT, "checkpoint owner/handoff preflight did not pass", owner)
+    if owner["state"] == "OWNER_UNCLAIMED":
+        assignees = owner.get("issue_assignees") or []
+        if len(assignees) > 1 or (assignees and assignees != [actor]):
+            raise DevflowError(
+                CONFLICT,
+                "unclaimed manifest conflicts with the existing Issue assignee",
+                {"actor": actor, "assignees": assignees},
+            )
 
     missing_authorizations: list[str] = []
     if owner["state"] == "OWNER_UNCLAIMED":
         missing_authorizations.append("manifest owner declaration")
+        if not authorized_owner_declaration:
+            missing_authorizations.append("explicit owner declaration authorization")
     if dirty_selected and not authorized_commit:
         missing_authorizations.append("commit selected paths")
     if outgoing["push"]["commits"] and not authorized_push:
@@ -491,6 +502,8 @@ def build_checkpoint_plan(
             "commit": authorized_commit,
             "push": authorized_push,
             "tracker": authorized_tracker,
+            "handoff": handoff_authorized,
+            "owner_declaration": authorized_owner_declaration,
             "approved_outgoing_digest": approved_outgoing_digest,
             "missing": missing_authorizations,
         },

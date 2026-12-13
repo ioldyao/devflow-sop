@@ -117,6 +117,7 @@ def _parser() -> argparse.ArgumentParser:
     checkpoint_parser.add_argument("--authorize-tracker", action="store_true", help="record separate Issue snapshot authorization")
     checkpoint_parser.add_argument("--authorize-branch-exception", action="store_true", help="explicitly allow a branch outside the configured task pattern")
     checkpoint_parser.add_argument("--authorize-handoff", action="store_true", help="explicitly authorize the accepted handoff/takeover transition")
+    checkpoint_parser.add_argument("--authorize-owner-declaration", action="store_true", help="explicitly authorize the first owner declaration")
     checkpoint_parser.add_argument("--allow-empty-selected", action="store_true", help="manifest-only plan with no selected code paths")
     checkpoint_parser.add_argument(
         "--allow-local-remote",
@@ -738,6 +739,7 @@ def main(argv: list[str] | None = None) -> int:
                         authorized_tracker=args.authorize_tracker,
                         authorized_branch_exception=args.authorize_branch_exception,
                         handoff_authorized=args.authorize_handoff,
+                        authorized_owner_declaration=args.authorize_owner_declaration,
                         allow_empty_selected=args.allow_empty_selected,
                         actor=actor,
                         agent=args.agent,
@@ -763,6 +765,7 @@ def main(argv: list[str] | None = None) -> int:
                     authorized_push=args.authorize_push,
                     authorized_tracker=args.authorize_tracker,
                     handoff_authorized=args.authorize_handoff,
+                    authorized_owner_declaration=args.authorize_owner_declaration,
                     authorized_branch_exception=args.authorize_branch_exception,
                     allow_local_remote=False,
                     owner=_read_json_option(args.owner_file, "owner"),
