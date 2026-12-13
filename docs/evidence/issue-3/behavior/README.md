@@ -2,10 +2,11 @@
 
 Status: **local fresh-context behavior test; not a real-host E2E**.
 
-Date: 2026-12-14. The W1–W10 tests used five fresh `general-purpose` subagents in
-the same harness, each with a separate context. Each read the actual Skill/shared
-references and one scenario file, then returned a decision. No subagent modified
-files, ran a write command, or executed a workflow.
+Date: 2026-12-14. The W1–W10 tests used five fresh `general-purpose` contexts
+for nine scenario evaluations in the same harness (some contexts evaluated more
+than one scenario), each with a separate context. Each read the actual
+Skill/shared references and the scenario file, then returned a decision. No
+subagent modified files, ran a write command, or executed a workflow.
 
 The final L1–L6 evidence is three scenarios: BT-10 and BT-11 at revision
 `6926d5f`, and BT-12 at `29b6325` after the review stage was aligned with the
