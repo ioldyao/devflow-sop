@@ -324,7 +324,11 @@ def _reviews_state(
             "evidence": "current head SHA unknown",
         }
 
-    latest: dict[str, dict[str, Any]] = {}
+    decisive = {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}
+    non_decisive = {"COMMENTED", "PENDING"}
+    latest_decisive: dict[str, dict[str, Any]] = {}
+    non_decisive_reviewers: set[str] = set()
+    unknown_reviewers: set[str] = set()
     for review in reviews.items:
         if not isinstance(review, dict):
             continue
@@ -332,16 +336,23 @@ def _reviews_state(
         login = user.get("login")
         if not isinstance(login, str):
             continue
+        state = review.get("state")
+        if state in non_decisive:
+            non_decisive_reviewers.add(login)
+            continue
+        if state not in decisive:
+            unknown_reviewers.add(login)
+            continue
         key = (str(review.get("submitted_at") or ""), review.get("id") or 0)
-        previous = latest.get(login)
+        previous = latest_decisive.get(login)
         if previous is None or key > previous["_key"]:
-            latest[login] = {"_key": key, "review": review}
+            latest_decisive[login] = {"_key": key, "review": review}
 
     exact_head_approvals: list[str] = []
     historical_approvals: list[str] = []
     unresolved_changes: list[str] = []
     dismissed: list[str] = []
-    for login, entry in latest.items():
+    for login, entry in latest_decisive.items():
         review = entry["review"]
         state = review.get("state")
         commit_id = review.get("commit_id")
@@ -355,13 +366,16 @@ def _reviews_state(
             dismissed.append(login)
 
     approved = bool(exact_head_approvals) and not unresolved_changes
+    review_state = "unknown" if unknown_reviewers else "known"
+    if unknown_reviewers:
+        approved = None
     if native_decision == "CHANGES_REQUESTED":
         approved = False
     if native_decision == "APPROVED" and not exact_head_approvals:
         approved = False
 
     return {
-        "state": "known",
+        "state": review_state,
         "approved": approved,
         "approved_by": sorted(exact_head_approvals),
         "exact_head_approvals_by": sorted(exact_head_approvals),
@@ -372,6 +386,8 @@ def _reviews_state(
         "unresolved_changes_requested_by": sorted(unresolved_changes),
         "dismissed": bool(dismissed),
         "dismissed_by": sorted(dismissed),
+        "non_decisive_reviews_by": sorted(non_decisive_reviewers),
+        "unknown_review_states_by": sorted(unknown_reviewers),
         "current_head": head_sha,
         "complete": True,
         "reviewer_independence": "unverified",

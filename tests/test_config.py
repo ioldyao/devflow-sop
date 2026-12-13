@@ -84,6 +84,22 @@ class ConfigTests(unittest.TestCase):
         self.assertFalse(result.valid)
         self.assertTrue(any("must be unique" in error for error in result.errors))
 
+
+    def test_partial_risk_options_cannot_duplicate_defaults(self):
+        raw = load_fixture("config/valid.json")
+        raw["classification"]["risk_options"] = {"lightweight": "Standard"}
+        result = validate_config(raw)
+        self.assertFalse(result.valid)
+        self.assertTrue(any("merged values must be unique" in error for error in result.errors))
+
+    def test_partial_risk_options_with_unique_values_are_valid(self):
+        raw = load_fixture("config/valid.json")
+        raw["classification"]["risk_options"] = {"lightweight": "Low"}
+        result = validate_config(raw)
+        self.assertTrue(result.valid, result.errors)
+        self.assertEqual(result.effective["classification"]["risk_options"]["lightweight"], "Low")
+        self.assertEqual(result.effective["classification"]["risk_options"]["standard"], "Standard")
+
     def test_full_name_must_be_owner_repo(self):
         raw = load_fixture("config/valid.json")
         raw["repository"]["full_name"] = "not a repository"

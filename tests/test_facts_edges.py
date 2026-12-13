@@ -265,6 +265,41 @@ class ReviewHeadTests(unittest.TestCase):
         self.assertEqual(reviews["native_review_decision"]["state"], "unknown")
         self.assertTrue(reviews["approved"])
 
+
+    def test_commented_after_changes_requested_does_not_clear_block(self):
+        report = self._reviews(
+            [
+                review("alice", "CHANGES_REQUESTED", "oldsha", "2026-12-12T00:00:00Z", 1),
+                review("alice", "COMMENTED", "abc123", "2026-12-13T00:00:00Z", 2),
+                review("bob", "APPROVED", "abc123", "2026-12-13T01:00:00Z", 3),
+            ]
+        )
+        reviews = report["facts"]["prs"][0]["reviews"]
+        self.assertEqual(reviews["unresolved_changes_requested_by"], ["alice"])
+        self.assertIn("alice", reviews["non_decisive_reviews_by"])
+        self.assertFalse(reviews["approved"])
+        self.assertFalse(report["facts"]["review_approval"]["value"])
+
+    def test_pending_after_changes_requested_does_not_clear_block(self):
+        report = self._reviews(
+            [
+                review("alice", "CHANGES_REQUESTED", "oldsha", "2026-12-12T00:00:00Z", 1),
+                review("alice", "PENDING", "abc123", "2026-12-13T00:00:00Z", 2),
+            ]
+        )
+        reviews = report["facts"]["prs"][0]["reviews"]
+        self.assertEqual(reviews["unresolved_changes_requested_by"], ["alice"])
+        self.assertFalse(reviews["approved"])
+
+    def test_unknown_review_state_is_unknown(self):
+        report = self._reviews(
+            [review("alice", "MYSTERY_STATE", "abc123", "2026-12-13T00:00:00Z", 1)]
+        )
+        reviews = report["facts"]["prs"][0]["reviews"]
+        self.assertEqual(reviews["state"], "unknown")
+        self.assertIsNone(reviews["approved"])
+        self.assertEqual(reviews["unknown_review_states_by"], ["alice"])
+
     def test_reviewer_independence_is_unverified(self):
         report = self._reviews([review("alice", "APPROVED", "abc123", "2026-12-13T00:00:00Z", 1)])
         self.assertEqual(report["facts"]["prs"][0]["reviews"]["reviewer_independence"], "unverified")

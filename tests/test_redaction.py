@@ -84,6 +84,8 @@ class RedactionTests(unittest.TestCase):
         payload = json.dumps(error.to_dict())
         self.assertNotIn("supersecret", payload)
         self.assertNotIn("A" * 50, payload)
+        self.assertNotIn("detail", error.detail)
+        self.assertNotIn("redacted_detail", error.detail)
 
     def test_failure_detail_does_not_expose_credentials(self):
         error = classify_failure(

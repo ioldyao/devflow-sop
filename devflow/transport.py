@@ -244,8 +244,11 @@ def classify_failure(stderr: str, stdout: str = "", returncode: int | None = Non
         return DevflowError(TEMPORARILY_UNAVAILABLE, "GitHub API is temporarily unavailable", detail)
     if "could not resolve host" in low or "connection refused" in low or "timed out" in low:
         return DevflowError(OFFLINE, "GitHub API is unreachable", detail)
-    safe = redact_text(text[:300])
-    return DevflowError(GH_API_ERROR, "gh api failed", {"detail": safe, "returncode": returncode})
+    return DevflowError(
+        GH_API_ERROR,
+        "gh api failed",
+        {"status": status, "returncode": returncode, "error_class": "unclassified"},
+    )
 
 
 def _graphql_error(errors: list[dict[str, Any]]) -> DevflowError:

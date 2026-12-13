@@ -188,6 +188,13 @@ def validate_config(raw: Any, policy_mode: str = "configured") -> ConfigResult:
             ]
             if len(values) != len(set(values)):
                 errors.append("classification.risk_options values must be unique")
+            merged_values = [
+                str(value).strip().casefold()
+                for value in {**DEFAULT_RISK_OPTIONS, **risk_options}.values()
+                if _nonempty_string(value)
+            ]
+            if len(merged_values) != len(set(merged_values)):
+                errors.append("classification.risk_options merged values must be unique")
 
     board = _object(raw.get("board"))
     if board is None:

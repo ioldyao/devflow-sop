@@ -98,9 +98,9 @@ methods; a GraphQL mutation is refused before `gh` is invoked.
 | Finding | Disposition |
 |---|---|
 | J1 GraphQL variable contract | Each fixed operation has an allowlist of variable names, required fields, and types. Extra, missing, mistyped, or conflicting variables are rejected before subprocess. The generic public GraphQL document entry point was removed. |
-| J2 review semantics | Reviews are no longer filtered to HEAD before reviewer aggregation. Exact-head approvals, historical approvals, unresolved changes requested (including older revisions), dismissed reviews, native `reviewDecision`, and unverified reviewer independence are reported separately. A new commit does not auto-resolve older changes requested. |
-| J3 sensitive output | Full `Authorization` / `Proxy-Authorization` values are redacted, not just the scheme. Redaction happens before truncation. Unclassified API errors use minimal structured detail with redacted text. Synthetic bearer/basic/truncation tests. |
-| J4 risk options | Native risk values are mapped through configured `classification.risk_options` to canonical Lightweight/Standard/High-risk semantics. Raw value(s) are retained separately. Unmapped, unexpected, ambiguous, or conflicting values are not known risk. |
+| J2 review semantics | Reviews are aggregated across revisions per reviewer. Exact-head approvals, historical approvals, unresolved changes requested (including older revisions), dismissed reviews, native `reviewDecision`, and unverified reviewer independence are separate. COMMENTED/PENDING reviews do not clear an earlier CHANGES_REQUESTED; unknown review states make the review fact unknown. |
+| J3 sensitive output | Full `Authorization` / `Proxy-Authorization` values are redacted, not just the scheme. Redaction happens before truncation. Unclassified API errors contain no raw stdout/stderr, only status/returncode/error-class. Synthetic bearer/basic/truncation tests. |
+| J4 risk options | Native risk values map through configured `classification.risk_options` to canonical Lightweight/Standard/High-risk semantics. Raw value(s) remain separate. Unmapped/unexpected/ambiguous/conflicting values are not known. Merged custom/default option values must be unique. |
 | J5 compatible drift | For labels authority, native open/closed state is compared with terminal/non-terminal lifecycle labels. Closed+in-progress and open+done report drift/unknown; no label or issue write is attempted. |
 | J6 404 semantics | Only documented feature-level 404s (planning statuses, issue types) are `unsupported`. Ambiguous 404s on issue-scoped or GraphQL capabilities are `unknown`, with evidence that missing/not-visible/unsupported cannot be distinguished. No write probes. |
 
@@ -112,7 +112,7 @@ Command:
 python3 -m unittest discover -s tests -v
 ```
 
-Actual result: **156 tests passed** in 0.099 s on Python 3.13.5 (`OK`). The suite
+Actual result: **161 tests passed** in 0.097 s on Python 3.13.5 (`OK`). The suite
 covers config, identity, transport errors/pagination/read-only guard, capability
 states, S1/S2 normalization, facts, audit, prompt-injection text handling, and CLI
 config validation. No network is used.
