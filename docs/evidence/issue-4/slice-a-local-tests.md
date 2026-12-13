@@ -1,8 +1,8 @@
 # Issue #4 — Slice A local verification evidence
 
-Status: **LOCAL VERIFICATION — independent review pending.**
-Date: 2026-12-14. Scope: Slice A read-only manifest validation, Git fact
-queries, checkpoint planning, and resume discovery only.
+Status: **SLICE A LOCAL VERIFICATION — superseded by Slice B evidence for the
+final revision.** Date: 2026-12-14. See
+[`slice-b-local-tests.md`](slice-b-local-tests.md).
 
 This record contains actual commands and results from the task branch
 `design/issue-4-durable-checkpoint-handoff-recovery`. It is not independent

@@ -65,7 +65,8 @@ python3 -m devflow audit --config <path> --issue <n> --json
 python3 -m devflow audit --config <path> --issue <n> --search-term <term> --json
 python3 -m devflow manifest validate <manifest-path> --identity-json <identity.json> --json
 python3 -m devflow checkpoint --plan --config <path> --issue <n> --remote <name> --path <file> --json
-python3 -m devflow resume --config <path> --issue <n> --remote <name> --json
+python3 -m devflow checkpoint --apply --mode local --config <path> --issue <n> --remote <name> --path <file> --authorize-commit --json
+python3 -m devflow resume --config <path> --issue <n> --remote <name> --fetch-authorized --fetch-ref refs/devflow/fetch/<task> --json
 ```
 
 `--config` defaults to `<repo-root>/.devflow/config.json`. `--no-policy` is the explicit raw-facts mode for an intentional `--repo` target with no matching policy. `--no-policy` never borrows the mismatched project policy.

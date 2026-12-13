@@ -1,9 +1,11 @@
 # Issue #4 — C1–C10 design closure
 
-Status: **DESIGN CLOSURE — Slice A implementation authorized.** This record
-applies the C1–C10 review findings to the existing Issue #4 design set. It does
-not introduce a new state authority, lock, database, scheduler, controller,
-provider framework, or broader permission model.
+Status: **DESIGN CLOSURE; Slice A and Slice B implemented locally; final
+independent review pending.** This record applies the C1–C10 review findings to
+the existing Issue #4 design set. It does not introduce a new state authority,
+lock, database, scheduler, controller, provider framework, or broader
+permission model. R1–R10 review fixes and the local Slice B implementation are
+recorded in the evidence file; real GitHub E2E remains Issue #6.
 
 - Independent review binding: `15ae929bcd00c4a315dba5f94c39e484daca544e`
 - Branch: `design/issue-4-durable-checkpoint-handoff-recovery`
@@ -56,13 +58,17 @@ provider framework, or broader permission model.
 - Minimal CLI wiring.
 - Unit/mock/real temporary Git fixture tests.
 
-**Slice B (not authorized):**
+**Slice B (implemented locally; final review pending):**
 
-- Production checkpoint commit/push execution.
-- Handoff mutation.
-- Full `devflow-checkpoint-resume` Skill implementation.
-- Real GitHub checkpoint/E2E writes.
-- Any merge/close/release.
+- Local/remote/manifest-only/push checkpoint execution under explicit
+  authorization.
+- Controlled fetch/object acquisition and partial/unknown reporting.
+- Handoff `accept_pending_persistence` → `persisted` manifest-only flow.
+- `devflow-checkpoint-resume` Skill and shared reference.
+- Local failure-injection, fresh-clone, and Skill scenario tests.
+
+Real GitHub checkpoint/E2E writes and merge/close/release remain separately
+gated.
 
 ## 4. Architecture confirmation
 

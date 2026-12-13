@@ -1,10 +1,12 @@
 # Issue #4 — implementation plan
 
-Status: **C1–C10 design closure; Slice A authorized.** Slice A implements
-manifest validation, Git read/query mechanics, checkpoint preflight/plan, and
-read-only resume discovery. Production checkpoint commit/push, handoff mutation,
-the full Skill, and real GitHub E2E remain Slice B/Issue #6 under separate
-authorization.
+Status: **Slice A and Slice B implemented locally; independent final review
+pending.** Slice A implements manifest validation, Git read/query mechanics,
+checkpoint preflight/plan, and read-only resume discovery. Slice B implements
+authorized local/remote/manifest-only apply, controlled fetch, handoff
+persistence, partial/unknown outcomes, and the `devflow-checkpoint-resume`
+Skill. Real GitHub checkpoint E2E and clean-host/A01–A28 acceptance remain
+Issue #6 under separate authorization.
 
 - Design: [`../specs/issue-4-checkpoint-handoff-recovery-design.md`](../specs/issue-4-checkpoint-handoff-recovery-design.md)
 - Manifest schema: [`../specs/issue-4-task-manifest-schema.md`](../specs/issue-4-task-manifest-schema.md)
@@ -39,14 +41,16 @@ deterministic mechanics to make later write execution reviewable and safe:
 - Minimal CLI: `manifest validate`, `checkpoint --plan`, `resume`.
 - Unit/mock tests and real temporary Git/bare-remote/clone fixtures.
 
-### Slice B (not authorized now)
+### Slice B (implemented locally; final review pending)
 
-- Production checkpoint local/remote/manifest-only apply.
-- Commit/push execution, outgoing-range authorization, index verification.
-- Handoff mutation and `accept_pending_persistence` persistence.
-- `devflow-checkpoint-resume` Skill and behavior scenarios.
-- Real GitHub checkpoint/E2E writes (Issue #6).
-- Merge/close/release.
+- `devflow/apply.py`: local/remote/manifest-only/push modes.
+- `devflow/gitwrite.py`: fixed stage/commit/fetch/push operations.
+- Controlled Git object acquisition into `refs/devflow/fetch/`.
+- Handoff persistence and partial/unknown outcome reporting.
+- `skills/devflow-checkpoint-resume/` and shared checkpoint reference.
+- Failure-injection, fresh-clone, and Skill scenario tests.
+- Real GitHub checkpoint/E2E writes remain Issue #6.
+- Merge/close/release remain unauthorized.
 
 Semantic implementation risk: **High-risk** (persisted recovery, Git refs,
 ownership/concurrency, evidence durability, sensitive content). The native risk
@@ -76,19 +80,20 @@ tests/test_cli_checkpoint_resume.py
 ### Slice B (planned)
 
 ```text
-devflow/checkpoint.py      # apply/local/remote/manifest-only modes
-devflow/handoff.py         # only if the evidence requires a separate module
+devflow/apply.py           # local/remote/manifest-only/push execution
+devflow/gitwrite.py        # fixed stage/commit/fetch/push mechanics
 skills/devflow-checkpoint-resume/
   SKILL.md
   references/checkpoint-protocol.md
-  references/manifest-schema.md
   references/resume.md
   references/handoff.md
   references/partial-failure.md
+  references/manifest-schema.md
 skills/_shared/references/checkpoint-recovery.md
 tests/skill_scenarios/checkpoint-*.md
 tests/test_checkpoint_apply.py
-tests/test_handoff.py
+tests/test_checkpoint_base.py
+tests/test_cli_checkpoint_resume.py
 ```
 
 ## 4. Slice A task sequence

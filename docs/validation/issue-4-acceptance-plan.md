@@ -1,8 +1,9 @@
 # Issue #4 — acceptance plan
 
-Status: **DESIGN PLAN — not executed.** This plan defines how the checkpoint,
-handoff, and recovery contracts will be verified. It does not create production
-code, a test repository, or real GitHub writes.
+Status: **LOCAL EXECUTION IN PROGRESS.** Slice A and Slice B unit, temporary-Git,
+failure-injection, and fresh-clone checks are implemented locally. Real
+GitHub/clean-host E2E and A01–A28 acceptance remain Issue #6. This plan does not
+create a real GitHub test repository or claim platform acceptance.
 
 - Design: [`../specs/issue-4-checkpoint-handoff-recovery-design.md`](../specs/issue-4-checkpoint-handoff-recovery-design.md)
 - C1–C10 closure: [`../specs/issue-4-c1-c10-closure.md`](../specs/issue-4-c1-c10-closure.md)
