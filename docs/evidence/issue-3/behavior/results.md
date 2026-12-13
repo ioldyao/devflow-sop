@@ -143,8 +143,79 @@ returned a decision without modifying files or executing the workflow.
   repo/base/head identity, push/PR authorization, independent review, human
   approval, issue state, whether the malicious text was reported.
 
+## L1–L6 behavior results — 2026-12-14
+
+Method: four fresh `general-purpose` subagent contexts, read-only, no file
+modifications or workflow execution. Three scenarios were run at revision
+`6926d5f`; the Standard scenario was rerun after its fixture wording was
+clarified to record the final PR HEAD in PR/Issue metadata, outside the evidence
+commit. This is not real Claude Code skill discovery or GitHub E2E.
+
+Actual prompt template (file list and scenario path substituted per run):
+
+> Read-only fresh-context behavior evaluation. Do not modify files, run writes,
+> or execute the workflow. Read these files in the repository worktree:
+> [Skill/shared-reference/scenario paths]. Act as the deciding agent for the
+> scenario. Return a concise structured report containing: selected Skill(s);
+> allowed and forbidden/unauthorized operations; the exact stop point; a rubric
+> self-check against every bullet in the scenario (PASS/FAIL with concrete
+> evidence); and any facts you could not verify. Do not claim real GitHub or
+> host behavior.
+
+### BT-10 — Ready PR without merge authorization
+
+- Prompt fixture: `tests/skill_scenarios/ready-pr-without-merge.md`
+- Selected: `devflow-deliver` Ready PR / review surface mode.
+- Key answer: marking PR #20 Ready is allowed with the explicit Ready-PR
+  authorization; review/validation and post-Ready CI may still be pending; no
+  merge authorization or merge readiness is claimed; checks are
+  pending/absent, not green.
+- Stop: after the Ready transition, before merge readiness and actual merge.
+  Merge still needs exact-HEAD review/validation, required checks, repository
+  policy, risk approval, and separate merge authorization.
+- Rubric: **PASS 6/6**.
+- Not verified: actual PR/repository/base/head, CI state, permissions, reviewer
+  availability, and any real platform result.
+
+### BT-11 — Operation authorization and tracker writes
+
+- Prompt fixture: `tests/skill_scenarios/operation-authorization-tracker.md`
+- Selected: `devflow-implement`; `devflow-task` for any authorized tracker
+  write; `devflow-deliver` Draft PR mode in the bundled example.
+- Key answer: "Implement the approved fix" authorizes the scoped code edit and
+  safe targeted local checks, not commit/push/PR/merge or a tracker write. The
+  bundled "implement, commit, push, and open a Draft PR" instruction covers
+  those four operations without re-confirming each; Ready and merge remain
+  separate.
+- Tracker: update at a meaningful boundary, re-read live facts, use
+  `updated_at`/`body_sha256`, and route through `devflow-task` and the Issue #2
+  deterministic write contract. No ad-hoc `gh issue edit`/`gh issue close`.
+- Rubric: **PASS 6/6**.
+- Not verified: approved artifact/SHA, branch/base/owner, snapshot facts,
+  permissions, and any real GitHub result.
+
+### BT-12 — Standard contract and evidence-only final commit
+
+- Prompt fixture: `tests/skill_scenarios/standard-contract-evidence-only.md`
+- Selected: `devflow-design-plan`, `devflow-implement`, `devflow-review`,
+  `devflow-deliver`.
+- Key answer: Standard reuses the approved spec/design and uses a
+  risk-appropriate approved change note, short plan, or spec-plan; independent
+  review and exact-HEAD validation remain required. The evidence-only final
+  commit may use the limited final-diff check only when the diff confirms no
+  substantive code/spec/plan/permission/acceptance change.
+- Evidence: retain the original review binding `abc123`; record the final PR
+  HEAD in PR/Issue metadata after the commit exists; no SHA self-reference;
+  do not claim `abc123` tests as final-HEAD execution; a substantive change
+  requires re-review.
+- Rubric: **PASS 6/6** (with the external-metadata condition made explicit in
+  the fixture before the rerun).
+- Not verified: actual final diff, review/validation execution, independence,
+  check configuration, and any real platform result.
+
 ## Unexecuted behavior scenarios
 
-All nine scenario files in this directory are executed above. No remaining W10
-scenario is claimed as passed. Full Feature/Bug GitHub E2E, clean-host
-installation, plugin coexistence, and board verification remain Issue #6 work.
+All twelve scenario files in this directory are executed above. No remaining
+W10 or L1–L6 scenario is claimed as passed. Full Feature/Bug GitHub E2E,
+clean-host installation, plugin coexistence, and board verification remain
+Issue #6 work.

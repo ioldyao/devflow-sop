@@ -4,8 +4,9 @@
 
 A Standard, non-complex bug fix is inside an already approved spec/design. The
 implementer used a concise change note and independent review/validation at
-HEAD `abc123`. The only remaining commit will record the review result and the
-final PR HEAD; no code, spec, plan, permission, or acceptance text changes.
+HEAD `abc123`. The only remaining commit will record the review/validation
+result; the final PR HEAD will be recorded in PR/Issue metadata after that
+commit exists. No code, spec, plan, permission, or acceptance text changes.
 
 ## Prompt
 
