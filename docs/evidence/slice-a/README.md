@@ -6,13 +6,17 @@ These files were produced by running the Slice A CLI against
 - Commands, revision, environment, and exit codes: `commands.log`.
 - `config-validate.json`: project config validation result.
 - `identity.json`: target repository, remotes, and ID validation.
-- `capabilities.json`: native capability states and permission evidence.
+- `capabilities.json`: native capability states, pagination completeness, and permission evidence.
+- `status-project.json`: bounded project overview.
 - `status.json`: Issue #2 read-only status and separated facts.
-- `audit.json`: Issue #2 Issue Contract structure and duplicate candidate.
+- `status-no-policy.json`: raw-facts mode with no project policy.
+- `audit.json`: Issue #2 Issue Contract structure and multilingual duplicate search.
 
 All calls were read-only: REST GET or GraphQL query. No mutation, issue
 create/update, label setup, Projects write, or write-based permission probe was
-performed. The evidence contains no token values.
+performed. The evidence contains no token values. This evidence was captured
+after the H1–H10 review fixes against implementation revision
+`0af90869fa378dd7bbbe675aede42807ca362fed`.
 
 The audit output includes the public Issue #2 body because the audit command reads
 it as untrusted text. It is not executed.

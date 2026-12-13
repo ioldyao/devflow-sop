@@ -1,0 +1,416 @@
+{
+  "authority": {
+    "board_tier": null,
+    "classification": null,
+    "lifecycle": null
+  },
+  "capabilities": {
+    "auth": {
+      "actor": "ioldyao",
+      "method": "oauth",
+      "scopes": [
+        "admin:public_key",
+        "gist",
+        "read:org",
+        "repo"
+      ],
+      "source": "gh auth status"
+    },
+    "auth_error": null,
+    "authority": {
+      "board_tier": null,
+      "classification": null,
+      "lifecycle": null
+    },
+    "authority_mismatch": false,
+    "board_levels": {
+      "board_available": "unknown",
+      "board_verified": false,
+      "lifecycle_available": false,
+      "task_list_available": true
+    },
+    "features": {
+      "dependencies": {
+        "complete": true,
+        "count": 0,
+        "evidence": "HTTP 200; 0 blocked_by, 0 blocking",
+        "permission": {
+          "evidence": "HTTP 200; 0 blocked_by, 0 blocking",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "issue dependencies",
+          "state": "granted"
+        },
+        "state": "supported",
+        "truncated": false
+      },
+      "issue_fields": {
+        "complete": true,
+        "count": 0,
+        "evidence": "GraphQL HTTP 200; 0 fields",
+        "permission": {
+          "evidence": "GraphQL HTTP 200; 0 fields",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "repository issue fields",
+          "state": "granted"
+        },
+        "state": "supported",
+        "truncated": false
+      },
+      "issue_types": {
+        "complete": true,
+        "count": 3,
+        "evidence": "HTTP 200; 3 types",
+        "permission": {
+          "evidence": "HTTP 200; 3 types",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "repository issue types",
+          "state": "granted"
+        },
+        "state": "supported",
+        "truncated": false
+      },
+      "labels": {
+        "complete": true,
+        "count": 10,
+        "evidence": "HTTP 200; 10 labels on first page",
+        "permission": {
+          "evidence": "HTTP 200; 10 labels on first page",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "repository labels",
+          "state": "granted"
+        },
+        "state": "supported",
+        "truncated": false
+      },
+      "planning_statuses": {
+        "complete": true,
+        "count": 7,
+        "evidence": "HTTP 200; 7 statuses",
+        "permission": {
+          "evidence": "HTTP 200; 7 statuses",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "repository planning statuses",
+          "state": "granted"
+        },
+        "state": "supported",
+        "truncated": false
+      },
+      "projects": {
+        "complete": false,
+        "count": null,
+        "error": {
+          "code": "AUTH_MISSING",
+          "detail": {
+            "message": "Your token has not been granted the required scopes to execute this query. The 'projectsV2' field requires one of the following scopes: ['read:project'], but your token has only been granted the: ['admin:public_key', 'gist', 'read:org', 'repo'] scopes. Please modify your token's scopes at: https://github.com/settings/tokens.",
+            "type": "INSUFFICIENT_SCOPES"
+          },
+          "message": "GraphQL permission denied"
+        },
+        "evidence": "AUTH_MISSING: GraphQL permission denied",
+        "permission": {
+          "evidence": "AUTH_MISSING",
+          "http_status": null,
+          "operation": "read",
+          "resource": "repository projects",
+          "state": "denied"
+        },
+        "state": "unauthorized",
+        "truncated": false
+      },
+      "repository_board": {
+        "complete": false,
+        "count": null,
+        "evidence": "repository boards are UI-created and not API-discoverable",
+        "permission": {
+          "evidence": "UI-only",
+          "http_status": null,
+          "operation": "read",
+          "resource": "repository board",
+          "state": "unknown"
+        },
+        "state": "unknown",
+        "truncated": false,
+        "verified": false
+      },
+      "sub_issues": {
+        "complete": true,
+        "count": 0,
+        "evidence": "HTTP 200; 0 sub-issues",
+        "permission": {
+          "evidence": "HTTP 200; 0 sub-issues",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "issue sub-issues",
+          "state": "granted"
+        },
+        "state": "supported",
+        "truncated": false
+      }
+    },
+    "permission_counts": {
+      "denied": 1,
+      "granted": 6,
+      "unknown": 1
+    },
+    "policy_mode": "raw",
+    "repository": {
+      "database_id": 1494288900,
+      "default_branch": "main",
+      "full_name": "ioldyao/devflow-sop",
+      "has_issues": true,
+      "id": "R_kgDOWREKBA",
+      "node_id": "R_kgDOWREKBA",
+      "visibility": "PUBLIC"
+    },
+    "transport": {
+      "mode": "read_only",
+      "type": "gh"
+    },
+    "warnings": [
+      "no project policy; raw facts mode; lifecycle authority is not configured",
+      "optional Projects disabled; native lifecycle continues"
+    ]
+  },
+  "command": "status",
+  "facts": {
+    "association_state": "known",
+    "ci_green": {
+      "evidence": "no confirmed delivery pull request",
+      "state": "none",
+      "value": null
+    },
+    "closing_refs_complete": true,
+    "confirmed_delivery_prs": [],
+    "cross_referenced_prs": [
+      {
+        "association": "cross_reference",
+        "checks": {
+          "complete": true,
+          "evidence": "no check runs",
+          "observed": 0,
+          "pages": 1,
+          "sha": "0af90869fa378dd7bbbe675aede42807ca362fed",
+          "state": "none",
+          "total_count": 0,
+          "truncated": false,
+          "value": null
+        },
+        "commit_status": {
+          "complete": true,
+          "contexts": [],
+          "state": "none",
+          "value": null
+        },
+        "draft": true,
+        "head_sha": "0af90869fa378dd7bbbe675aede42807ca362fed",
+        "merged_at": null,
+        "number": 8,
+        "repository": "ioldyao/devflow-sop",
+        "reviews": {
+          "approved": false,
+          "approved_by": [],
+          "changes_requested": false,
+          "changes_requested_by": [],
+          "complete": true,
+          "current_head": "0af90869fa378dd7bbbe675aede42807ca362fed",
+          "dismissed": false,
+          "dismissed_by": [],
+          "historical_approvals": 0,
+          "pages": 1,
+          "review_count": 0,
+          "reviewer_independence": "unverified",
+          "state": "known"
+        },
+        "same_repository": true,
+        "state": "open",
+        "supported": true,
+        "title": "Issue #2: design, D5 decision, and Slice A read-only implementation",
+        "url": "https://github.com/ioldyao/devflow-sop/pull/8"
+      }
+    ],
+    "errors": [],
+    "issue_status": "Backlog",
+    "pr_merged": {
+      "evidence": "no confirmed delivery pull request",
+      "state": "none",
+      "value": null
+    },
+    "pr_ready": {
+      "evidence": "no confirmed delivery pull request",
+      "state": "none",
+      "value": null
+    },
+    "prs": [
+      {
+        "association": "cross_reference",
+        "checks": {
+          "complete": true,
+          "evidence": "no check runs",
+          "observed": 0,
+          "pages": 1,
+          "sha": "0af90869fa378dd7bbbe675aede42807ca362fed",
+          "state": "none",
+          "total_count": 0,
+          "truncated": false,
+          "value": null
+        },
+        "commit_status": {
+          "complete": true,
+          "contexts": [],
+          "state": "none",
+          "value": null
+        },
+        "draft": true,
+        "head_sha": "0af90869fa378dd7bbbe675aede42807ca362fed",
+        "merged_at": null,
+        "number": 8,
+        "repository": "ioldyao/devflow-sop",
+        "reviews": {
+          "approved": false,
+          "approved_by": [],
+          "changes_requested": false,
+          "changes_requested_by": [],
+          "complete": true,
+          "current_head": "0af90869fa378dd7bbbe675aede42807ca362fed",
+          "dismissed": false,
+          "dismissed_by": [],
+          "historical_approvals": 0,
+          "pages": 1,
+          "review_count": 0,
+          "reviewer_independence": "unverified",
+          "state": "known"
+        },
+        "same_repository": true,
+        "state": "open",
+        "supported": true,
+        "title": "Issue #2: design, D5 decision, and Slice A read-only implementation",
+        "url": "https://github.com/ioldyao/devflow-sop/pull/8"
+      }
+    ],
+    "prs_truncated": false,
+    "required_checks": {
+      "evidence": "required-check configuration is not queried",
+      "state": "unknown",
+      "value": null
+    },
+    "review_approval": {
+      "evidence": "no confirmed delivery pull request",
+      "state": "none",
+      "value": null
+    },
+    "state": "known",
+    "timeline_complete": true,
+    "timeline_pages": 1,
+    "validation_evidence": {
+      "evidence": "validation evidence is not derivable from GitHub facts alone",
+      "state": "not_evaluated",
+      "value": null
+    }
+  },
+  "issue": {
+    "dependencies": {
+      "blocked_by": [],
+      "blocking": [],
+      "complete": true,
+      "state": "known",
+      "state_kind": "known"
+    },
+    "issue_state": "open",
+    "labels": [],
+    "lifecycle": {
+      "authority": "none",
+      "category": "backlog",
+      "conflicts": [],
+      "source": "raw_native_status",
+      "state": "Backlog",
+      "state_kind": "known",
+      "warnings": [
+        "no project policy selected; native status is shown as a raw fact"
+      ]
+    },
+    "milestone": {
+      "evidence": "no milestone",
+      "state": "none",
+      "value": null
+    },
+    "number": 2,
+    "risk": {
+      "evidence": "classification mode is missing or invalid",
+      "mode": null,
+      "source": "config",
+      "state": "unknown",
+      "value": null
+    },
+    "sub_issues": {
+      "complete": true,
+      "completed": 0,
+      "items": [],
+      "state": "known",
+      "state_kind": "known",
+      "total": 0
+    },
+    "title": "Design GitHub-native task lifecycle and board integration",
+    "type": {
+      "evidence": "issue type missing or unavailable",
+      "source": "native_issue_type",
+      "state": "unknown",
+      "value": null
+    },
+    "unknown_facts": [
+      "type",
+      "risk"
+    ],
+    "updated_at": "2026-12-13T11:05:46Z",
+    "url": "https://github.com/ioldyao/devflow-sop/issues/2",
+    "warnings": [
+      "no project policy selected; native status is shown as a raw fact",
+      "issue type unknown; do not infer it from labels",
+      "risk unknown; authority is None"
+    ]
+  },
+  "ok": true,
+  "policy_mode": "raw",
+  "repository": {
+    "database_id": 1494288900,
+    "default_branch": "main",
+    "full_name": "ioldyao/devflow-sop",
+    "has_issues": true,
+    "id": "R_kgDOWREKBA",
+    "node_id": "R_kgDOWREKBA",
+    "visibility": "PUBLIC"
+  },
+  "signals": {
+    "authority_mismatch": false,
+    "ci_green": null,
+    "ci_green_state": "none",
+    "has_confirmed_delivery_pr": false,
+    "has_cross_referenced_pr": true,
+    "open_blockers": [],
+    "pr_association_state": "known",
+    "pr_merged": null,
+    "pr_merged_state": "none",
+    "pr_ready": null,
+    "pr_ready_state": "none",
+    "prs_truncated": false,
+    "required_checks_state": "unknown",
+    "review_approval": null,
+    "review_approval_state": "none",
+    "reviewer_independence": "unverified",
+    "unknown_facts": [
+      "risk",
+      "type"
+    ]
+  },
+  "warnings": [
+    "no project policy; raw facts mode; lifecycle authority is not configured",
+    "optional Projects disabled; native lifecycle continues",
+    "no project policy selected; native status is shown as a raw fact",
+    "issue type unknown; do not infer it from labels",
+    "risk unknown; authority is None"
+  ]
+}

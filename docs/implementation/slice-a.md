@@ -126,7 +126,7 @@ Results (7 commands, all exit 0):
   lifecycle authority `native_status`, classification `native_fields`, board tier
   `native`.
 - `identity`: target from config; origin `ioldyao/devflow-sop`; no upstream/fork;
-  repository ID matches; origin URL is sanitized and marked `url_redacted`.
+  repository ID matches; origin URL is sanitized (the conventional `git@` SSH user is preserved) and `url_redacted` records whether credential-bearing content was removed.
 - `capabilities`: planning statuses 7 supported, issue types 3 supported, labels
   supported (10 on first page), issue fields supported but count 0, sub-issues
   supported (0 on sample issue), dependencies supported (0), Projects unauthorized

@@ -31,6 +31,7 @@
     },
     "features": {
       "dependencies": {
+        "complete": true,
         "count": 0,
         "evidence": "HTTP 200; 0 blocked_by, 0 blocking",
         "permission": {
@@ -40,9 +41,11 @@
           "resource": "issue dependencies",
           "state": "granted"
         },
-        "state": "supported"
+        "state": "supported",
+        "truncated": false
       },
       "issue_fields": {
+        "complete": true,
         "count": 0,
         "evidence": "GraphQL HTTP 200; 0 fields",
         "permission": {
@@ -52,9 +55,11 @@
           "resource": "repository issue fields",
           "state": "granted"
         },
-        "state": "supported"
+        "state": "supported",
+        "truncated": false
       },
       "issue_types": {
+        "complete": true,
         "count": 3,
         "evidence": "HTTP 200; 3 types",
         "permission": {
@@ -64,21 +69,25 @@
           "resource": "repository issue types",
           "state": "granted"
         },
-        "state": "supported"
+        "state": "supported",
+        "truncated": false
       },
       "labels": {
-        "count": null,
-        "evidence": "HTTP 200",
+        "complete": true,
+        "count": 10,
+        "evidence": "HTTP 200; 10 labels on first page",
         "permission": {
-          "evidence": "HTTP 200",
+          "evidence": "HTTP 200; 10 labels on first page",
           "http_status": 200,
           "operation": "read",
           "resource": "repository labels",
           "state": "granted"
         },
-        "state": "supported"
+        "state": "supported",
+        "truncated": false
       },
       "planning_statuses": {
+        "complete": true,
         "count": 7,
         "evidence": "HTTP 200; 7 statuses",
         "permission": {
@@ -88,9 +97,11 @@
           "resource": "repository planning statuses",
           "state": "granted"
         },
-        "state": "supported"
+        "state": "supported",
+        "truncated": false
       },
       "projects": {
+        "complete": false,
         "count": null,
         "error": {
           "code": "AUTH_MISSING",
@@ -108,9 +119,11 @@
           "resource": "repository projects",
           "state": "denied"
         },
-        "state": "unauthorized"
+        "state": "unauthorized",
+        "truncated": false
       },
       "repository_board": {
+        "complete": false,
         "count": null,
         "evidence": "repository boards are UI-created and not API-discoverable",
         "permission": {
@@ -121,9 +134,11 @@
           "state": "unknown"
         },
         "state": "unknown",
+        "truncated": false,
         "verified": false
       },
       "sub_issues": {
+        "complete": true,
         "count": 0,
         "evidence": "HTTP 200; 0 sub-issues",
         "permission": {
@@ -133,7 +148,8 @@
           "resource": "issue sub-issues",
           "state": "granted"
         },
-        "state": "supported"
+        "state": "supported",
+        "truncated": false
       }
     },
     "permission_counts": {
@@ -141,6 +157,7 @@
       "granted": 6,
       "unknown": 1
     },
+    "policy_mode": "configured",
     "repository": {
       "database_id": 1494288900,
       "default_branch": "main",
@@ -162,49 +179,130 @@
   },
   "command": "status",
   "facts": {
+    "association_state": "known",
     "ci_green": {
-      "evidence": "no check runs on linked pull requests",
+      "evidence": "no confirmed delivery pull request",
       "state": "none",
       "value": null
     },
-    "errors": [],
-    "issue_status": "Backlog",
-    "pr_merged": {
-      "evidence": "linked pull requests",
-      "state": "known",
-      "value": false
-    },
-    "pr_ready": {
-      "evidence": "linked pull requests",
-      "state": "known",
-      "value": false
-    },
-    "prs": [
+    "closing_refs_complete": true,
+    "confirmed_delivery_prs": [],
+    "cross_referenced_prs": [
       {
+        "association": "cross_reference",
         "checks": {
+          "complete": true,
           "evidence": "no check runs",
+          "observed": 0,
+          "pages": 1,
+          "sha": "0af90869fa378dd7bbbe675aede42807ca362fed",
+          "state": "none",
+          "total_count": 0,
+          "truncated": false,
+          "value": null
+        },
+        "commit_status": {
+          "complete": true,
+          "contexts": [],
           "state": "none",
           "value": null
         },
         "draft": true,
-        "head_sha": "0d8452d45bda45e0eff897331b6ea78d17b7ddb5",
+        "head_sha": "0af90869fa378dd7bbbe675aede42807ca362fed",
         "merged_at": null,
         "number": 8,
+        "repository": "ioldyao/devflow-sop",
         "reviews": {
           "approved": false,
+          "approved_by": [],
           "changes_requested": false,
-          "count": 0,
+          "changes_requested_by": [],
+          "complete": true,
+          "current_head": "0af90869fa378dd7bbbe675aede42807ca362fed",
+          "dismissed": false,
+          "dismissed_by": [],
+          "historical_approvals": 0,
+          "pages": 1,
+          "review_count": 0,
+          "reviewer_independence": "unverified",
           "state": "known"
         },
+        "same_repository": true,
         "state": "open",
-        "title": "docs: Issue #2 task lifecycle design and implementation plan",
+        "supported": true,
+        "title": "Issue #2: design, D5 decision, and Slice A read-only implementation",
         "url": "https://github.com/ioldyao/devflow-sop/pull/8"
       }
     ],
+    "errors": [],
+    "issue_status": "Backlog",
+    "pr_merged": {
+      "evidence": "no confirmed delivery pull request",
+      "state": "none",
+      "value": null
+    },
+    "pr_ready": {
+      "evidence": "no confirmed delivery pull request",
+      "state": "none",
+      "value": null
+    },
+    "prs": [
+      {
+        "association": "cross_reference",
+        "checks": {
+          "complete": true,
+          "evidence": "no check runs",
+          "observed": 0,
+          "pages": 1,
+          "sha": "0af90869fa378dd7bbbe675aede42807ca362fed",
+          "state": "none",
+          "total_count": 0,
+          "truncated": false,
+          "value": null
+        },
+        "commit_status": {
+          "complete": true,
+          "contexts": [],
+          "state": "none",
+          "value": null
+        },
+        "draft": true,
+        "head_sha": "0af90869fa378dd7bbbe675aede42807ca362fed",
+        "merged_at": null,
+        "number": 8,
+        "repository": "ioldyao/devflow-sop",
+        "reviews": {
+          "approved": false,
+          "approved_by": [],
+          "changes_requested": false,
+          "changes_requested_by": [],
+          "complete": true,
+          "current_head": "0af90869fa378dd7bbbe675aede42807ca362fed",
+          "dismissed": false,
+          "dismissed_by": [],
+          "historical_approvals": 0,
+          "pages": 1,
+          "review_count": 0,
+          "reviewer_independence": "unverified",
+          "state": "known"
+        },
+        "same_repository": true,
+        "state": "open",
+        "supported": true,
+        "title": "Issue #2: design, D5 decision, and Slice A read-only implementation",
+        "url": "https://github.com/ioldyao/devflow-sop/pull/8"
+      }
+    ],
+    "prs_truncated": false,
+    "required_checks": {
+      "evidence": "required-check configuration is not queried",
+      "state": "unknown",
+      "value": null
+    },
     "review_approval": {
-      "evidence": "linked pull request reviews",
-      "state": "known",
-      "value": false
+      "evidence": "no confirmed delivery pull request",
+      "state": "none",
+      "value": null
     },
     "state": "known",
     "timeline_complete": true,
@@ -219,6 +317,7 @@
     "dependencies": {
       "blocked_by": [],
       "blocking": [],
+      "complete": true,
       "state": "known",
       "state_kind": "known"
     },
@@ -247,6 +346,7 @@
       "value": null
     },
     "sub_issues": {
+      "complete": true,
       "completed": 0,
       "items": [],
       "state": "known",
@@ -264,7 +364,7 @@
       "type",
       "risk"
     ],
-    "updated_at": "2026-12-13T02:29:58Z",
+    "updated_at": "2026-12-13T11:05:46Z",
     "url": "https://github.com/ioldyao/devflow-sop/issues/2",
     "warnings": [
       "issue type unknown; do not infer it from labels",
@@ -272,6 +372,7 @@
     ]
   },
   "ok": true,
+  "policy_mode": "configured",
   "repository": {
     "database_id": 1494288900,
     "default_branch": "main",
@@ -285,14 +386,19 @@
     "authority_mismatch": false,
     "ci_green": null,
     "ci_green_state": "none",
-    "has_linked_prs": true,
+    "has_confirmed_delivery_pr": false,
+    "has_cross_referenced_pr": true,
     "open_blockers": [],
-    "pr_merged": false,
-    "pr_merged_state": "known",
-    "pr_ready": false,
-    "pr_ready_state": "known",
-    "review_approval": false,
-    "review_approval_state": "known",
+    "pr_association_state": "known",
+    "pr_merged": null,
+    "pr_merged_state": "none",
+    "pr_ready": null,
+    "pr_ready_state": "none",
+    "prs_truncated": false,
+    "required_checks_state": "unknown",
+    "review_approval": null,
+    "review_approval_state": "none",
+    "reviewer_independence": "unverified",
     "unknown_facts": [
       "risk",
       "type"

@@ -8,8 +8,11 @@
     "name": "origin",
     "owner": "ioldyao",
     "repo": "devflow-sop",
-    "url": "git@github.com:ioldyao/devflow-sop.git"
+    "url": "git@github.com:ioldyao/devflow-sop.git",
+    "url_redacted": false
   },
+  "policy_match": true,
+  "policy_mismatch": null,
   "remotes": [
     {
       "full_name": "ioldyao/devflow-sop",
@@ -19,7 +22,8 @@
       "name": "origin",
       "owner": "ioldyao",
       "repo": "devflow-sop",
-      "url": "git@github.com:ioldyao/devflow-sop.git"
+      "url": "git@github.com:ioldyao/devflow-sop.git",
+      "url_redacted": false
     }
   ],
   "repo_root": ".",

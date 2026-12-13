@@ -26,6 +26,7 @@
     },
     "features": {
       "dependencies": {
+        "complete": true,
         "count": 0,
         "evidence": "HTTP 200; 0 blocked_by, 0 blocking",
         "permission": {
@@ -35,9 +36,11 @@
           "resource": "issue dependencies",
           "state": "granted"
         },
-        "state": "supported"
+        "state": "supported",
+        "truncated": false
       },
       "issue_fields": {
+        "complete": true,
         "count": 0,
         "evidence": "GraphQL HTTP 200; 0 fields",
         "permission": {
@@ -47,9 +50,11 @@
           "resource": "repository issue fields",
           "state": "granted"
         },
-        "state": "supported"
+        "state": "supported",
+        "truncated": false
       },
       "issue_types": {
+        "complete": true,
         "count": 3,
         "evidence": "HTTP 200; 3 types",
         "permission": {
@@ -59,21 +64,25 @@
           "resource": "repository issue types",
           "state": "granted"
         },
-        "state": "supported"
+        "state": "supported",
+        "truncated": false
       },
       "labels": {
-        "count": null,
-        "evidence": "HTTP 200",
+        "complete": true,
+        "count": 10,
+        "evidence": "HTTP 200; 10 labels on first page",
         "permission": {
-          "evidence": "HTTP 200",
+          "evidence": "HTTP 200; 10 labels on first page",
           "http_status": 200,
           "operation": "read",
           "resource": "repository labels",
           "state": "granted"
         },
-        "state": "supported"
+        "state": "supported",
+        "truncated": false
       },
       "planning_statuses": {
+        "complete": true,
         "count": 7,
         "evidence": "HTTP 200; 7 statuses",
         "permission": {
@@ -83,9 +92,11 @@
           "resource": "repository planning statuses",
           "state": "granted"
         },
-        "state": "supported"
+        "state": "supported",
+        "truncated": false
       },
       "projects": {
+        "complete": false,
         "count": null,
         "error": {
           "code": "AUTH_MISSING",
@@ -103,9 +114,11 @@
           "resource": "repository projects",
           "state": "denied"
         },
-        "state": "unauthorized"
+        "state": "unauthorized",
+        "truncated": false
       },
       "repository_board": {
+        "complete": false,
         "count": null,
         "evidence": "repository boards are UI-created and not API-discoverable",
         "permission": {
@@ -116,9 +129,11 @@
           "state": "unknown"
         },
         "state": "unknown",
+        "truncated": false,
         "verified": false
       },
       "sub_issues": {
+        "complete": true,
         "count": 0,
         "evidence": "HTTP 200; 0 sub-issues",
         "permission": {
@@ -128,7 +143,8 @@
           "resource": "issue sub-issues",
           "state": "granted"
         },
-        "state": "supported"
+        "state": "supported",
+        "truncated": false
       }
     },
     "permission_counts": {
@@ -136,6 +152,7 @@
       "granted": 6,
       "unknown": 1
     },
+    "policy_mode": "configured",
     "repository": {
       "database_id": 1494288900,
       "default_branch": "main",
@@ -162,10 +179,12 @@
       "Scope",
       "Acceptance",
       "Current snapshot (2026-12-13)",
-      "G1–G8 disposition",
-      "Design summary",
-      "D5 spike result",
-      "Design-stage acceptance",
+      "D5 decision",
+      "Slice A implementation",
+      "S1–S5 disposition",
+      "Tests and real read-only verification",
+      "Acceptance coverage",
+      "Design approval vs implementation acceptance",
       "Ownership",
       "Next action",
       "Verification",
@@ -176,24 +195,26 @@
       "current_snapshot": true,
       "outcome": true,
       "problem": true,
-      "why": true
+      "why": false
     },
     "links": [
-      "https://github.com/ioldyao/devflow-sop/blob/0d8452d45bda45e0eff897331b6ea78d17b7ddb5/docs/plans/issue-2-implementation-plan.md",
-      "https://github.com/ioldyao/devflow-sop/blob/0d8452d45bda45e0eff897331b6ea78d17b7ddb5/docs/specs/issue-2-task-lifecycle-design.md",
-      "https://github.com/ioldyao/devflow-sop/blob/0d8452d45bda45e0eff897331b6ea78d17b7ddb5/docs/spikes/d5-tool-language/results.md",
+      "https://github.com/ioldyao/devflow-sop/blob/f773a1eb0a2688abd0e7defedae241c63080335d/docs/decisions/d5-python-stdlib.md",
+      "https://github.com/ioldyao/devflow-sop/blob/f773a1eb0a2688abd0e7defedae241c63080335d/docs/implementation/slice-a.md",
+      "https://github.com/ioldyao/devflow-sop/blob/f773a1eb0a2688abd0e7defedae241c63080335d/docs/plans/issue-2-implementation-plan.md",
+      "https://github.com/ioldyao/devflow-sop/blob/f773a1eb0a2688abd0e7defedae241c63080335d/docs/specs/issue-2-task-lifecycle-design.md",
       "https://github.com/ioldyao/devflow-sop/pull/8",
-      "https://github.com/ioldyao/devflow-sop/tree/0d8452d45bda45e0eff897331b6ea78d17b7ddb5/docs/spikes/d5-tool-language"
+      "https://github.com/ioldyao/devflow-sop/tree/f773a1eb0a2688abd0e7defedae241c63080335d/docs/evidence/slice-a"
     ],
     "note": "Headings and keywords are hints only; readiness is a semantic judgment.",
     "semantic_verdict": "not_evaluated_by_tool",
-    "word_count": 1006
+    "word_count": 926
   },
   "issue": {
-    "body": "## Problem / outcome\n\nDefine the tracker contract without creating a second mutable state store.\n\n## Scope\n\nSpecify intake, readiness, task types, ownership, statuses, transitions, parent/sub-issues, dependencies, Projects projection, templates, failure handling and permissions. Verify GitHub capability and access before choosing implementation.\n\n## Acceptance\n\nLifecycle spec, example task records, deterministic board projection and tests for stale state, duplicates, blockers and unauthorized writes. Depends on foundation approval.\n\n## Current snapshot (2026-12-13)\n\nG1–G8 design revisions are applied and the local D5 language spike has been executed. No implementation is authorized.\n\n- Execution owner for this design round: `ioldyao` (maintainer-authorized; design/experiment only; no implementation).\n- Branch: `design/issue-2-task-lifecycle`\n- Full commit SHA: `0d8452d45bda45e0eff897331b6ea78d17b7ddb5`\n- Draft PR: https://github.com/ioldyao/devflow-sop/pull/8\n- Design: https://github.com/ioldyao/devflow-sop/blob/0d8452d45bda45e0eff897331b6ea78d17b7ddb5/docs/specs/issue-2-task-lifecycle-design.md\n- Implementation plan: https://github.com/ioldyao/devflow-sop/blob/0d8452d45bda45e0eff897331b6ea78d17b7ddb5/docs/plans/issue-2-implementation-plan.md\n- D5 spike: https://github.com/ioldyao/devflow-sop/tree/0d8452d45bda45e0eff897331b6ea78d17b7ddb5/docs/spikes/d5-tool-language\n- D5 results: https://github.com/ioldyao/devflow-sop/blob/0d8452d45bda45e0eff897331b6ea78d17b7ddb5/docs/spikes/d5-tool-language/results.md\n\n## G1–G8 disposition\n\n- **G1:** Separate explicit lifecycle authority, classification authority, and board display. Capability states are `supported`/`unsupported`/`unauthorized`/`unknown`/`temporarily_unavailable`. Temporary API, permission, rate-limit, or network failures never migrate authority.\n- **G2:** Complete Compatible-mode contract: canonical lifecycle labels, exactly-one-label rule, conflict/missing handling, close/reopen/Not planned/Duplicate semantics, unknown type/dependency reporting, and label-setup preview with explicit authorization. No dependency on Issue #5.\n- **G3:** Write outcomes are `confirmed_success`/`confirmed_failure`/`partial_success`/`unknown`. Non-idempotent creates are never blindly retried; remote facts are read first; unresolved creates stop for human confirmation. No idempotency framework or local queue.\n- **G4:** Permission evidence is auth-method-aware (classic PAT, fine-grained PAT, GitHub App, Actions token, OAuth). Classic scopes are not universal; no write probes; user task authorization and platform permission are both required.\n- **G5:** Semantic Issue Contract, duplicate, prerequisite, risk, and readiness judgment stay in the Skill. Deterministic tools read, validate, query, operate, and read back. Fixed headings are not required; no CLI framework for engineering judgment.\n- **G6:** Current repo vs target repo is explicit. Config/ID/explicit target precedence; remotes/forks/upstreams inspected; rename resolved by ID; writes never guess from `origin`; detector does not parse `AGENTS.md`/`CLAUDE.md`.\n- **G7:** Local D5 spike executed before formal tool implementation; actual results and recommendation recorded; spike source is throwaway evidence, not production code.\n- **G8:** Issue #2 acceptance mapping is partial and explicit; mock vs real platform evidence is distinguished; A25 Projects is optional and does not block native lifecycle.\n\n## Design summary\n\n- Project config: `.devflow/config.json` with `devflow.project/v1`; repository ID/full name, integration branch, task branch pattern, docs root, explicit lifecycle/classification authority, board tier, provider routing.\n- Repository identity: target is config or explicit flag; canonical GitHub repository ID; fork/upstream/rename validation; no origin-only write target.\n- Capability detection: transport/auth method, permission evidence, native statuses/types/fields, sub-issues/dependencies, Projects, and the four board capability levels.\n- Minimal GitHub transport: explicit read/write operations, `gh api` REST/GraphQL, typed errors, bounded pagination, unknown-result handling, no generic framework or second auth path.\n- Native mapping: lifecycle authority is explicit; native status/type/risk/dependencies/sub-issues where available; labels authority only when configured.\n- Issue body: current human-readable snapshot, not a machine state store; headings are recommended, not mandatory.\n- Board tiers: Native/Projects/Compatible; Compatible guarantees lifecycle/task-list, not a board layout; no manual dual entry.\n- Read-only status: no writes; reports authority, capabilities, blockers, stale evidence, facts, next action.\n- Issue Contract: Problem/Why/Outcome/Acceptance semantic elements; READY / NEEDS_CONTRACT_WORK / BLOCKED / NO_ACTION; audit/create/update.\n- Writes: explicit authorization, identity/permission preflight, pre/post read, conflict/partial/unknown reporting; no CAS claim for issue metadata.\n- Ownership: single execution owner declaration; no database, lock service, scheduler, or resident coordinator.\n- Fact semantics: issue Done, PR ready, CI green, PR merged, review approval, validation evidence are distinct.\n\n## D5 spike result\n\n- Compared POSIX shell + jq with Python 3 stdlib on identical local fixtures and expected outputs.\n- Seven fixture comparisons passed in three final runs; malformed JSON was rejected by both.\n- Observed single-run startup on WSL2: shell 7–9 ms, Python 26–32 ms.\n- Implementation size: shell 219 lines, Python 369 lines. Shell is denser; Python has the clearer test seam and error surface.\n- Recommendation: **Python 3 standard library** for deterministic tools; shell only for thin host wrappers if needed; do not maintain both.\n- No network, no `gh`/`git` transport calls, no remote writes, no test repository, no production code, no Windows-native run.\n\nThe recommendation is pending independent review and is not yet a formal D5 decision record.\n\n## Design-stage acceptance\n\n- Design and implementation plan are reviewed and approved, including G1–G8.\n- D5 recommendation is accepted.\n- Implementation authorization is recorded separately in this Issue.\n- D10 test repository/remote writes remain separate gates.\n- A01–A28 remain unexecuted; no implementation or acceptance is claimed.\n\n## Ownership\n\n`ioldyao` for this design round. Issue #2 snapshot maintenance is authorized. Issues #3–#6 are not claimed or modified.\n\n## Next action\n\nIndependent re-review of Draft PR #8, the G1–G8 revision, and the D5 recommendation. No implementation until the design is approved and Slice A is separately authorized. Do not merge.\n\n## Verification\n\n- D5 `run-all.sh`: all seven fixture comparisons pass; malformed JSON rejected.\n- `bash -n` and `python3 -m py_compile`: pass.\n- `jq empty` on non-malformed fixtures/expected outputs: pass.\n- Relative Markdown link check: 0 broken.\n- Sensitive-content scan: clean.\n- `git diff --cached --check`: clean.\n- Local HEAD = remote branch = PR head = `0d8452d45bda45e0eff897331b6ea78d17b7ddb5`.\n- Draft PR #8 verified open, draft, base `main`, 23 files.\n\nNot executed: A01–A28, implementation tests, live GitHub API checks, test repository creation, remote write tests, Windows-native D5 run.\n\n## Blockers\n\n- Independent re-review of Issue #2 design and D5 recommendation.\n- Separate Slice A implementation authorization.\n- D10 test-repository and remote write-test authorization.\n- Repository board/Projects setup is UI-only and must be observed before a board is claimed.\n",
+    "body": "## Problem / outcome\n\nDefine the tracker contract without creating a second mutable state store.\n\n## Scope\n\nSpecify intake, readiness, task types, ownership, statuses, transitions, parent/sub-issues, dependencies, Projects projection, templates, failure handling and permissions. Verify GitHub capability and access before choosing implementation.\n\n## Acceptance\n\nLifecycle spec, example task records, deterministic board projection and tests for stale state, duplicates, blockers and unauthorized writes. Depends on foundation approval.\n\n## Current snapshot (2026-12-13)\n\nDesign and D5 are approved. Slice A read-only implementation is complete and pending independent code review. Slice B writes are not authorized.\n\n- Execution owner for this round: `ioldyao` (maintainer-authorized; Slice A read-only implementation and authorized read-only verification only).\n- Branch: `design/issue-2-task-lifecycle`\n- Full remote HEAD: `f773a1eb0a2688abd0e7defedae241c63080335d`\n- Design/D5 revision: `0d8452d45bda45e0eff897331b6ea78d17b7ddb5`\n- Slice A implementation: `f77e2411114c0c2973a11e64c06c6eeb5d015421`\n- Slice A evidence commit: `f773a1eb0a2688abd0e7defedae241c63080335d`\n- Draft PR #8: https://github.com/ioldyao/devflow-sop/pull/8\n- Design: https://github.com/ioldyao/devflow-sop/blob/f773a1eb0a2688abd0e7defedae241c63080335d/docs/specs/issue-2-task-lifecycle-design.md\n- Plan: https://github.com/ioldyao/devflow-sop/blob/f773a1eb0a2688abd0e7defedae241c63080335d/docs/plans/issue-2-implementation-plan.md\n- D5 decision: https://github.com/ioldyao/devflow-sop/blob/f773a1eb0a2688abd0e7defedae241c63080335d/docs/decisions/d5-python-stdlib.md\n- Slice A implementation doc: https://github.com/ioldyao/devflow-sop/blob/f773a1eb0a2688abd0e7defedae241c63080335d/docs/implementation/slice-a.md\n- Evidence: https://github.com/ioldyao/devflow-sop/tree/f773a1eb0a2688abd0e7defedae241c63080335d/docs/evidence/slice-a\n\n## D5 decision\n\n- Deterministic tools use **Python 3 standard library**.\n- Minimum Python version: **3.10**; executed on Python 3.13.5.\n- No third-party packages, web framework, general CLI framework, Provider/Adapter framework, database, scheduler, or background runtime.\n- Shell only for thin host wrappers if needed.\n- Semantic engineering judgment stays in Skills.\n- D5 spike remains historical experiment evidence; its source is not promoted directly and no dual implementation is maintained.\n\n## Slice A implementation\n\nModules:\n\n- `devflow/config.py`: raw config, validation result, and effective read-only view; no rewrite.\n- `devflow/identity.py`: current/target repository, remote/fork/upstream, node/numeric ID validation, rename reporting.\n- `devflow/transport.py`: read-only `gh api` REST GET/GraphQL query, bounded pagination, typed errors, mutation refusal.\n- `devflow/capabilities.py`: capability states and per-resource permission evidence.\n- `devflow/normalize.py`: lifecycle, type, risk, dependencies, sub-issues, milestone.\n- `devflow/status.py`: status and separate PR/CI/merge/review/validation facts.\n- `devflow/audit.py`: Issue Contract structure and duplicate-candidate evidence; no verdict.\n- `devflow/cli.py`: explicit read-only commands; no write subcommands.\n- Skills: `skills/devflow-status/SKILL.md`, `skills/devflow-task/SKILL.md`.\n- Example config: `examples/devflow-sop/config.json`.\n\n## S1–S5 disposition\n\n- **S1:** Risk reads only the configured classification mode. Native field and labels are separate; missing/conflict/unavailable are distinct; no automatic switch.\n- **S2:** Unavailable dependencies/sub-issues are `unknown` with `total=None`, not empty/zero. Confirmed empty is `known`. Unknown facts are surfaced so the Skill does not return READY.\n- **S3:** Permission evidence is per target resource/operation; known OAuth credential does not imply a grant; missing Projects scope is `unauthorized`; no write probes.\n- **S4:** No write executor in Slice A. Slice B must verify target repository, issue, field, and expected value; a 2xx/non-empty post-read alone is not confirmation.\n- **S5:** Config loader preserves raw config, validation result, and effective view separately; it does not rewrite user configuration.\n\n## Tests and real read-only verification\n\n- `python3 -m unittest discover -s tests -v`: **66 tests passed** on Python 3.13.5; no network.\n- Real read-only commands against `ioldyao/devflow-sop`: 5/5 exit 0.\n- All real calls were REST GET or GraphQL query. No mutation, issue write, label setup, Projects write, or write-based permission probe.\n- Capabilities: 7 planning statuses, 3 issue types, issue fields supported but 0 defined, labels/sub-issues/dependencies supported, Projects unauthorized, repository board unknown/unverified.\n- Issue #2: lifecycle `Backlog`; type/risk unknown; dependencies/sub-issues known empty; linked PR #8 draft; no check runs; PR not merged; review approval false; validation evidence `not_evaluated`.\n- Audit: headings/keyword hints present; duplicate candidate Issue #1; `semantic_verdict` remains `not_evaluated_by_tool`.\n- Evidence contains no token values. The audit body is public issue text treated as untrusted data.\n\n## Acceptance coverage\n\nPartial only: A02, A07, A09, A12, A16, A18, A19, A22, A24, A27, A28. A25 is optional/unexecuted. Full A01–A28 is not claimed. A07/A12 depend on checkpoint work (#4); A16 has no live field write; A25 has no Projects scope. Mock/local results are not real platform acceptance.\n\n## Design approval vs implementation acceptance\n\n- Design and D5 are approved.\n- Slice A implementation is complete but **not yet independently code-reviewed**.\n- Slice A tests and read-only evidence are implementation evidence, not full Axx acceptance.\n- Slice B write behavior is not implemented and cannot be claimed.\n\n## Ownership\n\n`ioldyao` for this round. Issue #2 snapshot maintenance is authorized. Issues #3–#6 are not claimed or modified.\n\n## Next action\n\nIndependent code review of Slice A implementation, tests, Skills, and read-only evidence. Do not merge. Do not start Slice B without separate authorization. D10 test repository/remote writes remain separately gated.\n\n## Verification\n\n- 66 unittest cases: pass.\n- Real read-only CLI commands: 5/5 exit 0.\n- `python3 -m compileall`: pass.\n- Relative Markdown link check: 0 broken.\n- Sensitive-content scan: clean.\n- `git diff --check`: clean.\n- Remote HEAD = PR #8 head = `f773a1eb0a2688abd0e7defedae241c63080335d`.\n- Draft PR #8 remains open, draft, base `main`.\n\nNot executed: full A01–A28, Slice B writes, test repository creation, remote write tests, Windows-native run, Python 3.10 execution.\n\n## Blockers\n\n- Independent Slice A code review.\n- Separate Slice B authorization.\n- D10 test-repository and remote write-test authorization.\n- Repository board/Projects setup is UI-only and must be observed before a board is claimed.\n",
     "dependencies": {
       "blocked_by": [],
       "blocking": [],
+      "complete": true,
       "state": "known",
       "state_kind": "known"
     },
@@ -222,6 +243,7 @@
       "value": null
     },
     "sub_issues": {
+      "complete": true,
       "completed": 0,
       "items": [],
       "state": "known",
@@ -239,7 +261,7 @@
       "type",
       "risk"
     ],
-    "updated_at": "2026-12-13T02:29:58Z",
+    "updated_at": "2026-12-13T11:05:46Z",
     "url": "https://github.com/ioldyao/devflow-sop/issues/2",
     "warnings": [
       "issue type unknown; do not infer it from labels",
@@ -247,26 +269,23 @@
     ]
   },
   "ok": true,
+  "policy_mode": "configured",
   "readiness_evidence": {
     "authority_mismatch": false,
     "dependencies": {
       "blocked_by": [],
       "blocking": [],
+      "complete": true,
       "state": "known",
       "state_kind": "known"
     },
     "duplicate_candidates": {
       "error": null,
-      "items": [
-        {
-          "number": 1,
-          "state": "closed",
-          "title": "Review and approve product requirements and architecture",
-          "url": "https://github.com/ioldyao/devflow-sop/issues/1"
-        }
-      ],
-      "query": "repo:ioldyao/devflow-sop is:issue github native lifecycle board",
-      "state": "known"
+      "incomplete_results": false,
+      "items": [],
+      "query": "repo:ioldyao/devflow-sop is:issue 生命周期 状态",
+      "query_source": "skill_terms",
+      "state": "no_candidates"
     },
     "lifecycle": {
       "authority": "native_status",
@@ -291,6 +310,7 @@
       "value": null
     },
     "sub_issues": {
+      "complete": true,
       "completed": 0,
       "items": [],
       "state": "known",
@@ -319,49 +339,130 @@
   },
   "semantic_verdict": "not_evaluated_by_tool",
   "status_facts": {
+    "association_state": "known",
     "ci_green": {
-      "evidence": "no check runs on linked pull requests",
+      "evidence": "no confirmed delivery pull request",
       "state": "none",
       "value": null
     },
-    "errors": [],
-    "issue_status": "Backlog",
-    "pr_merged": {
-      "evidence": "linked pull requests",
-      "state": "known",
-      "value": false
-    },
-    "pr_ready": {
-      "evidence": "linked pull requests",
-      "state": "known",
-      "value": false
-    },
-    "prs": [
+    "closing_refs_complete": true,
+    "confirmed_delivery_prs": [],
+    "cross_referenced_prs": [
       {
+        "association": "cross_reference",
         "checks": {
+          "complete": true,
           "evidence": "no check runs",
+          "observed": 0,
+          "pages": 1,
+          "sha": "0af90869fa378dd7bbbe675aede42807ca362fed",
+          "state": "none",
+          "total_count": 0,
+          "truncated": false,
+          "value": null
+        },
+        "commit_status": {
+          "complete": true,
+          "contexts": [],
           "state": "none",
           "value": null
         },
         "draft": true,
-        "head_sha": "0d8452d45bda45e0eff897331b6ea78d17b7ddb5",
+        "head_sha": "0af90869fa378dd7bbbe675aede42807ca362fed",
         "merged_at": null,
         "number": 8,
+        "repository": "ioldyao/devflow-sop",
         "reviews": {
           "approved": false,
+          "approved_by": [],
           "changes_requested": false,
-          "count": 0,
+          "changes_requested_by": [],
+          "complete": true,
+          "current_head": "0af90869fa378dd7bbbe675aede42807ca362fed",
+          "dismissed": false,
+          "dismissed_by": [],
+          "historical_approvals": 0,
+          "pages": 1,
+          "review_count": 0,
+          "reviewer_independence": "unverified",
           "state": "known"
         },
+        "same_repository": true,
         "state": "open",
-        "title": "docs: Issue #2 task lifecycle design and implementation plan",
+        "supported": true,
+        "title": "Issue #2: design, D5 decision, and Slice A read-only implementation",
         "url": "https://github.com/ioldyao/devflow-sop/pull/8"
       }
     ],
+    "errors": [],
+    "issue_status": "Backlog",
+    "pr_merged": {
+      "evidence": "no confirmed delivery pull request",
+      "state": "none",
+      "value": null
+    },
+    "pr_ready": {
+      "evidence": "no confirmed delivery pull request",
+      "state": "none",
+      "value": null
+    },
+    "prs": [
+      {
+        "association": "cross_reference",
+        "checks": {
+          "complete": true,
+          "evidence": "no check runs",
+          "observed": 0,
+          "pages": 1,
+          "sha": "0af90869fa378dd7bbbe675aede42807ca362fed",
+          "state": "none",
+          "total_count": 0,
+          "truncated": false,
+          "value": null
+        },
+        "commit_status": {
+          "complete": true,
+          "contexts": [],
+          "state": "none",
+          "value": null
+        },
+        "draft": true,
+        "head_sha": "0af90869fa378dd7bbbe675aede42807ca362fed",
+        "merged_at": null,
+        "number": 8,
+        "repository": "ioldyao/devflow-sop",
+        "reviews": {
+          "approved": false,
+          "approved_by": [],
+          "changes_requested": false,
+          "changes_requested_by": [],
+          "complete": true,
+          "current_head": "0af90869fa378dd7bbbe675aede42807ca362fed",
+          "dismissed": false,
+          "dismissed_by": [],
+          "historical_approvals": 0,
+          "pages": 1,
+          "review_count": 0,
+          "reviewer_independence": "unverified",
+          "state": "known"
+        },
+        "same_repository": true,
+        "state": "open",
+        "supported": true,
+        "title": "Issue #2: design, D5 decision, and Slice A read-only implementation",
+        "url": "https://github.com/ioldyao/devflow-sop/pull/8"
+      }
+    ],
+    "prs_truncated": false,
+    "required_checks": {
+      "evidence": "required-check configuration is not queried",
+      "state": "unknown",
+      "value": null
+    },
     "review_approval": {
-      "evidence": "linked pull request reviews",
-      "state": "known",
-      "value": false
+      "evidence": "no confirmed delivery pull request",
+      "state": "none",
+      "value": null
     },
     "state": "known",
     "timeline_complete": true,

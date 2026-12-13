@@ -18,6 +18,7 @@
       "root": "docs/devflow/tasks"
     },
     "lifecycle_authority": "native_status",
+    "policy_mode": "configured",
     "providers": {
       "design": "native",
       "implement": "native",
@@ -33,6 +34,7 @@
   },
   "errors": [],
   "path": "examples/devflow-sop/config.json",
+  "policy_mode": "configured",
   "valid": true,
   "warnings": []
 }

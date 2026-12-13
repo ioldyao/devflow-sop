@@ -26,6 +26,7 @@
   "command": "capabilities",
   "features": {
     "dependencies": {
+      "complete": true,
       "count": 0,
       "evidence": "HTTP 200; 0 blocked_by, 0 blocking",
       "permission": {
@@ -35,9 +36,11 @@
         "resource": "issue dependencies",
         "state": "granted"
       },
-      "state": "supported"
+      "state": "supported",
+      "truncated": false
     },
     "issue_fields": {
+      "complete": true,
       "count": 0,
       "evidence": "GraphQL HTTP 200; 0 fields",
       "permission": {
@@ -47,9 +50,11 @@
         "resource": "repository issue fields",
         "state": "granted"
       },
-      "state": "supported"
+      "state": "supported",
+      "truncated": false
     },
     "issue_types": {
+      "complete": true,
       "count": 3,
       "evidence": "HTTP 200; 3 types",
       "permission": {
@@ -59,21 +64,25 @@
         "resource": "repository issue types",
         "state": "granted"
       },
-      "state": "supported"
+      "state": "supported",
+      "truncated": false
     },
     "labels": {
-      "count": null,
-      "evidence": "HTTP 200",
+      "complete": true,
+      "count": 10,
+      "evidence": "HTTP 200; 10 labels on first page",
       "permission": {
-        "evidence": "HTTP 200",
+        "evidence": "HTTP 200; 10 labels on first page",
         "http_status": 200,
         "operation": "read",
         "resource": "repository labels",
         "state": "granted"
       },
-      "state": "supported"
+      "state": "supported",
+      "truncated": false
     },
     "planning_statuses": {
+      "complete": true,
       "count": 7,
       "evidence": "HTTP 200; 7 statuses",
       "permission": {
@@ -83,9 +92,11 @@
         "resource": "repository planning statuses",
         "state": "granted"
       },
-      "state": "supported"
+      "state": "supported",
+      "truncated": false
     },
     "projects": {
+      "complete": false,
       "count": null,
       "error": {
         "code": "AUTH_MISSING",
@@ -103,9 +114,11 @@
         "resource": "repository projects",
         "state": "denied"
       },
-      "state": "unauthorized"
+      "state": "unauthorized",
+      "truncated": false
     },
     "repository_board": {
+      "complete": false,
       "count": null,
       "evidence": "repository boards are UI-created and not API-discoverable",
       "permission": {
@@ -116,9 +129,11 @@
         "state": "unknown"
       },
       "state": "unknown",
+      "truncated": false,
       "verified": false
     },
     "sub_issues": {
+      "complete": true,
       "count": 0,
       "evidence": "HTTP 200; 0 sub-issues",
       "permission": {
@@ -128,7 +143,8 @@
         "resource": "issue sub-issues",
         "state": "granted"
       },
-      "state": "supported"
+      "state": "supported",
+      "truncated": false
     }
   },
   "ok": true,
@@ -137,6 +153,7 @@
     "granted": 6,
     "unknown": 1
   },
+  "policy_mode": "configured",
   "repository": {
     "database_id": 1494288900,
     "default_branch": "main",
