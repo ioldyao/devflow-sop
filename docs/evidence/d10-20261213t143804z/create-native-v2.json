@@ -1,0 +1,94 @@
+{
+  "evidence": {
+    "authorization": {
+      "actor": "ioldyao",
+      "credential_method": "oauth",
+      "credential_scope_state": "scopes_present",
+      "credential_scopes": [
+        "admin:public_key",
+        "gist",
+        "read:org",
+        "repo"
+      ],
+      "policy_match": true,
+      "policy_mode": "configured",
+      "repository_permissions": {
+        "admin": true,
+        "maintain": true,
+        "pull": true,
+        "push": true,
+        "triage": true
+      },
+      "required_permission": "issue_write",
+      "target_permission_source": "repository.permissions push-or-higher",
+      "target_permission_state": "allowed",
+      "user_authorized": true,
+      "warnings": []
+    },
+    "created_issue_number": 2,
+    "duplicate_candidates": {
+      "error": null,
+      "incomplete_results": false,
+      "items": [],
+      "query": "repo:ioldyao/devflow-d10-20261213t143804z is:issue d10-native-lifecycle-v2",
+      "query_source": "skill_terms",
+      "state": "no_candidates"
+    },
+    "issue": {
+      "html_url": "https://github.com/ioldyao/devflow-d10-20261213t143804z/issues/2",
+      "number": 2,
+      "state": "open",
+      "updated_at": "2026-12-13T14:40:40Z"
+    },
+    "owner_contract": {
+      "authenticated_actor": "ioldyao",
+      "execution_owner_state": "new",
+      "requested_owner": "ioldyao"
+    },
+    "payload": {
+      "assignees": [
+        "ioldyao"
+      ],
+      "body": {
+        "length": 143,
+        "sha256": "8f405535c13f1a88e834a8eb7ecbe5750ff328cd958c26ad6842c45e169db288"
+      },
+      "status": "Todo",
+      "title": "[D10 20261213T143804Z] Native lifecycle v2",
+      "type": "Task"
+    }
+  },
+  "failed": [],
+  "not_attempted": [],
+  "ok": true,
+  "operation": "issue.create",
+  "outcome": "confirmed_success",
+  "requested": {
+    "labels": [],
+    "owner": "ioldyao",
+    "parent": null,
+    "risk": null,
+    "status": "Todo",
+    "title": "[D10 20261213T143804Z] Native lifecycle v2",
+    "type": "Task"
+  },
+  "target": {
+    "database_id": 1495130201,
+    "default_branch": null,
+    "full_name": "ioldyao/devflow-d10-20261213t143804z",
+    "has_issues": true,
+    "id": "R_kgDOWR3gWQ",
+    "node_id": "R_kgDOWR3gWQ",
+    "permissions": null,
+    "visibility": "PRIVATE"
+  },
+  "unverified": [],
+  "verified": [
+    "title",
+    "body",
+    "status",
+    "type",
+    "owner"
+  ],
+  "warnings": []
+}

@@ -1,0 +1,99 @@
+{
+  "evidence": {
+    "authorization": {
+      "actor": "ioldyao",
+      "credential_method": "oauth",
+      "credential_scope_state": "scopes_present",
+      "credential_scopes": [
+        "admin:public_key",
+        "gist",
+        "read:org",
+        "repo"
+      ],
+      "policy_match": true,
+      "policy_mode": "configured",
+      "repository_permissions": {
+        "admin": true,
+        "maintain": true,
+        "pull": true,
+        "push": true,
+        "triage": true
+      },
+      "required_permission": "issue_write",
+      "target_permission_source": "repository.permissions push-or-higher",
+      "target_permission_state": "allowed",
+      "user_authorized": true,
+      "warnings": []
+    },
+    "created_issue_number": 6,
+    "duplicate_candidates": {
+      "error": null,
+      "incomplete_results": false,
+      "items": [],
+      "query": "repo:ioldyao/devflow-d10-20261213t143804z is:issue d10-compatible-lifecycle",
+      "query_source": "skill_terms",
+      "state": "no_candidates"
+    },
+    "issue": {
+      "html_url": "https://github.com/ioldyao/devflow-d10-20261213t143804z/issues/6",
+      "number": 6,
+      "state": "open",
+      "updated_at": "2026-12-13T14:45:16Z"
+    },
+    "owner_contract": {
+      "authenticated_actor": "ioldyao",
+      "execution_owner_state": "new",
+      "requested_owner": null
+    },
+    "payload": {
+      "body": {
+        "length": 119,
+        "sha256": "2b0be1b6facd7253c285fb6b5a0717175a792cec2de278c49737bf491bcf7572"
+      },
+      "labels": [
+        "devflow:risk/standard",
+        "devflow:status/todo"
+      ],
+      "title": "[D10 20261213T143804Z] Compatible lifecycle"
+    }
+  },
+  "failed": [],
+  "not_attempted": [],
+  "ok": true,
+  "operation": "issue.create",
+  "outcome": "confirmed_success",
+  "requested": {
+    "labels": [
+      "devflow:risk/standard",
+      "devflow:status/todo"
+    ],
+    "owner": null,
+    "parent": null,
+    "risk": "Standard",
+    "status": "Todo",
+    "title": "[D10 20261213T143804Z] Compatible lifecycle",
+    "type": null
+  },
+  "target": {
+    "database_id": 1495130201,
+    "default_branch": null,
+    "full_name": "ioldyao/devflow-d10-20261213t143804z",
+    "has_issues": true,
+    "id": "R_kgDOWR3gWQ",
+    "node_id": "R_kgDOWR3gWQ",
+    "permissions": null,
+    "visibility": "PRIVATE"
+  },
+  "unverified": [],
+  "verified": [
+    "title",
+    "body",
+    "status",
+    "risk",
+    "label:devflow:risk/standard",
+    "label:devflow:status/todo"
+  ],
+  "warnings": [
+    "no execution owner was assigned; the authenticated actor is not treated as an execution owner"
+  ]
+}

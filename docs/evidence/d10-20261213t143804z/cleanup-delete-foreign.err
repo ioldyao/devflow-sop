@@ -1,0 +1,2 @@
+HTTP 403: Must have admin rights to Repository. (https://api.github.com/repos/ioldyao/devflow-d10-foreign-20261213t143804z)
+This API operation needs the "delete_repo" scope. To request it, run:  gh auth refresh -h github.com -s delete_repo

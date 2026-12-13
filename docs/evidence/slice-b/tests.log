@@ -225,6 +225,7 @@ test_preview_is_read_only (test_writes.LabelSetupTests.test_preview_is_read_only
 test_preview_not_applicable_for_native_authority (test_writes.LabelSetupTests.test_preview_not_applicable_for_native_authority) ... ok
 test_generic_write_method_is_rejected (test_writes.TransportBoundaryTests.test_generic_write_method_is_rejected) ... ok
 test_http_422_is_definite_but_5xx_is_unknown (test_writes.TransportBoundaryTests.test_http_422_is_definite_but_5xx_is_unknown) ... ok
+test_native_type_reads_real_api_type_field (test_writes.TransportBoundaryTests.test_native_type_reads_real_api_type_field) ... ok
 test_noncanonical_status_and_state_are_rejected_before_subprocess (test_writes.TransportBoundaryTests.test_noncanonical_status_and_state_are_rejected_before_subprocess) ... ok
 test_snapshot_replacement_preserves_other_sections (test_writes.TransportBoundaryTests.test_snapshot_replacement_preserves_other_sections) ... ok
 test_status_exposes_body_hash_without_body (test_writes.TransportBoundaryTests.test_status_exposes_body_hash_without_body) ... ok
@@ -234,6 +235,7 @@ test_compatible_close_and_reopen_consistency (test_writes.UpdateTests.test_compa
 test_conflict_on_expected_updated_at (test_writes.UpdateTests.test_conflict_on_expected_updated_at) ... ok
 test_dependency_and_sub_issue_add_remove (test_writes.UpdateTests.test_dependency_and_sub_issue_add_remove) ... ok
 test_direct_lifecycle_label_edit_is_refused (test_writes.UpdateTests.test_direct_lifecycle_label_edit_is_refused) ... ok
+test_duplicate_reference_unreadable_is_not_confirmed (test_writes.UpdateTests.test_duplicate_reference_unreadable_is_not_confirmed) ... ok
 test_duplicate_reference_without_status_refused (test_writes.UpdateTests.test_duplicate_reference_without_status_refused) ... ok
 test_duplicate_status_requires_reference (test_writes.UpdateTests.test_duplicate_status_requires_reference) ... ok
 test_incomplete_label_read_stops_update (test_writes.UpdateTests.test_incomplete_label_read_stops_update) ... ok
@@ -249,7 +251,7 @@ test_unknown_patch_result_verified_by_post_read (test_writes.UpdateTests.test_un
 test_update_native_status_and_snapshot_only (test_writes.UpdateTests.test_update_native_status_and_snapshot_only) ... ok
 
 ----------------------------------------------------------------------
-Ran 249 tests in 0.132s
+Ran 251 tests in 0.128s
 
 OK
 unittest exit=0

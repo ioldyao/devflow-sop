@@ -1,0 +1,11 @@
+{
+  "error": {
+    "code": "CONFLICT",
+    "detail": {
+      "actual_updated_at": "2026-12-13T14:46:50Z",
+      "expected_updated_at": "2020-01-01T00:00:00Z"
+    },
+    "message": "issue changed after the pre-read; re-read before writing"
+  },
+  "ok": false
+}

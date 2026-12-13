@@ -1,8 +1,8 @@
 # Slice B evidence commands
 
-Capture time: 2026-12-13T14:17:50Z
+Capture time: 2026-12-13T14:55:47Z
 Python: 3.13.5
-Implementation revision: 7857a400b763c743279c3042193f880c869d0adf
+Implementation revision: a71bd05db419d25dd6443f75b2776be2dcc91009
 Branch: design/issue-2-task-lifecycle
 
 No real devflow lifecycle write (issue create/update, label setup, field values,
@@ -19,8 +19,9 @@ The review findings were first written as failing regression tests, then fixed.
 
 ```bash
 python3 -m unittest tests.test_write_safety_regressions -v
-# before fixes: 28 failures/errors -> b-regressions-before.log
-# after fixes: 35 tests passed -> b-regressions-after.log
+# before B1-B10 fixes: 28 failures/errors -> b-regressions-before.log
+# before B2/B5/B10 supplements: 5 failures/errors -> b-supplements-before.log
+# after all fixes: 41 tests passed -> b-regressions-after.log
 ```
 
 ## Local checks
@@ -30,11 +31,13 @@ python3 -m compileall -q devflow tests
 # exit 0; see compileall.log
 
 python3 -m unittest discover -s tests -v
-# 243 tests passed, OK, exit 0; see tests.log
+# 251 tests passed, OK, exit 0; see tests.log
 ```
 
-- 47 original Slice B tests plus 35 B1-B10 regression tests.
-- 208 tests before this review round; 243 now.
+- 47 original Slice B tests plus 41 B1-B10 regression tests and two D10
+  API-shape regression tests.
+- 208 tests before the B1-B10 round; 251 now.
+- D10 real-platform evidence: `docs/evidence/d10-20261213t143804z/`.
 
 ## Authorized real read-only regression
 
@@ -78,12 +81,21 @@ Observed read-only facts at capture:
 - raw mode: lifecycle authority none; native Backlog shown as a raw fact;
 - audit: duplicate candidates `no_candidates`; semantic verdict not evaluated.
 
+## D10 execution
+
+D10 was authorized and executed against two disposable private repositories.
+See `docs/evidence/d10-20261213t143804z/` for identities, matrix, commands,
+real read-backs, API differences, and cleanup. Both repositories remain private
+because the existing token lacks `delete_repo`; test issues were closed and the
+10 `devflow:*` labels created by the run were deleted.
+
 ## Not executed
 
-- Real issue create/update, label setup, status/type/risk/dependency/sub-issue
-  writes, Projects writes, or any D10 matrix row.
-- Test repository creation, permission-denial tests with a second credential,
-  and remote unknown-response tests.
+- Projects writes, account-level Issue Fields/Types, or global settings.
+- Permission-denial/triage-only/App/Actions credential rows (no such credential;
+  permissions were not expanded).
+- Deliberate network-loss unknown-create tests and controlled concurrent writes
+  (local fault injection only).
 - Merge, installation, checkpoints, or Task Manifest work.
 
 ## Platform details reserved for D10

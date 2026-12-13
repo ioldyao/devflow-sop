@@ -1,0 +1,11 @@
+{
+  "error": {
+    "code": "CAPABILITY_MISSING",
+    "detail": {
+      "matches": 0,
+      "risk_field": "Risk"
+    },
+    "message": "configured native risk field is missing or ambiguous"
+  },
+  "ok": false
+}

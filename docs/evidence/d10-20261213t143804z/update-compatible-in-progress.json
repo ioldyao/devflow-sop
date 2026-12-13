@@ -1,0 +1,108 @@
+{
+  "evidence": {
+    "authorization": {
+      "actor": "ioldyao",
+      "credential_method": "oauth",
+      "credential_scope_state": "scopes_present",
+      "credential_scopes": [
+        "admin:public_key",
+        "gist",
+        "read:org",
+        "repo"
+      ],
+      "policy_match": true,
+      "policy_mode": "configured",
+      "repository_permissions": {
+        "admin": true,
+        "maintain": true,
+        "pull": true,
+        "push": true,
+        "triage": true
+      },
+      "required_permission": "status",
+      "target_permission_source": "repository.permissions push-or-higher",
+      "target_permission_state": "allowed",
+      "user_authorized": true,
+      "warnings": []
+    },
+    "issue": {
+      "html_url": "https://github.com/ioldyao/devflow-d10-20261213t143804z/issues/6",
+      "number": 6,
+      "state": "open",
+      "status": "Backlog",
+      "type": null,
+      "updated_at": "2026-12-13T14:45:35Z"
+    },
+    "owner_contract": {
+      "assignee": null,
+      "assignees": [],
+      "authenticated_actor": "ioldyao",
+      "execution_owner_state": "none",
+      "handoff_contract": "Issue #4",
+      "identity_scope": "github_account",
+      "requested_owner": null,
+      "session_lock_claimed": false,
+      "take_ownership": false
+    },
+    "pre_read": {
+      "body_sha256": "2b0be1b6facd7253c285fb6b5a0717175a792cec2de278c49737bf491bcf7572",
+      "labels": [
+        "devflow:status/todo",
+        "devflow:risk/standard"
+      ],
+      "state": "open",
+      "status": "Backlog",
+      "type": null,
+      "updated_at": "2026-12-13T14:45:16Z"
+    },
+    "steps": {
+      "attempted": [
+        "label_remove:devflow:status/todo",
+        "labels_add",
+        "patch"
+      ],
+      "stopped_at": null,
+      "total": 3
+    }
+  },
+  "failed": [],
+  "not_attempted": [],
+  "ok": true,
+  "operation": "issue.update",
+  "outcome": "confirmed_success",
+  "requested": {
+    "add_blocked_by": [],
+    "add_sub_issues": [],
+    "field_values": null,
+    "issue": 6,
+    "label_add": [
+      "devflow:status/in-progress"
+    ],
+    "label_remove": [
+      "devflow:status/todo"
+    ],
+    "patch": {
+      "state": "open"
+    },
+    "remove_blocked_by": [],
+    "remove_sub_issues": []
+  },
+  "target": {
+    "database_id": 1495130201,
+    "default_branch": null,
+    "full_name": "ioldyao/devflow-d10-20261213t143804z",
+    "has_issues": true,
+    "id": "R_kgDOWR3gWQ",
+    "node_id": "R_kgDOWR3gWQ",
+    "permissions": null,
+    "visibility": "PRIVATE"
+  },
+  "unverified": [],
+  "verified": [
+    "status",
+    "state",
+    "label+:devflow:status/in-progress",
+    "label-:devflow:status/todo"
+  ],
+  "warnings": []
+}

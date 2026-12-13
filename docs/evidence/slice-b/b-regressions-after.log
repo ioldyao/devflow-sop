@@ -41,7 +41,7 @@ test_inconsistent_total_count_stays_unknown (tests.test_write_safety_regressions
 test_truncated_result_set_stays_unknown (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_truncated_result_set_stays_unknown) ... ok
 
 ----------------------------------------------------------------------
-Ran 41 tests in 0.004s
+Ran 41 tests in 0.005s
 
 OK
 regression exit=0

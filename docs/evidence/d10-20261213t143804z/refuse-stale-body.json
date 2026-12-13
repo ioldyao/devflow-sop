@@ -1,0 +1,11 @@
+{
+  "error": {
+    "code": "STALE_SNAPSHOT",
+    "detail": {
+      "actual_sha256": "f628f79cf7c8fbdcbd7b5d443f3bc91c360c7eb4e388b214a9ab068769d9a854",
+      "expected_sha256": "deadbeef"
+    },
+    "message": "issue body changed after the pre-read; re-read before writing"
+  },
+  "ok": false
+}

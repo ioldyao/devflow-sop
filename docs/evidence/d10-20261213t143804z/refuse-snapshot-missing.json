@@ -1,0 +1,10 @@
+{
+  "error": {
+    "code": "POLICY_REFUSED",
+    "detail": {
+      "reason": "snapshot_section_missing"
+    },
+    "message": "no unique Current snapshot section was found; use --body for an explicit full-body update"
+  },
+  "ok": false
+}

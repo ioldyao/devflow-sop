@@ -1,0 +1,436 @@
+{
+  "capabilities": {
+    "auth": {
+      "actor": "ioldyao",
+      "method": "oauth",
+      "scopes": [
+        "admin:public_key",
+        "gist",
+        "read:org",
+        "repo"
+      ],
+      "source": "gh auth status"
+    },
+    "auth_error": null,
+    "authority": {
+      "board_tier": "native",
+      "classification": "native_fields",
+      "lifecycle": "native_status"
+    },
+    "authority_mismatch": false,
+    "board_levels": {
+      "board_available": "unknown",
+      "board_verified": false,
+      "lifecycle_available": true,
+      "task_list_available": true
+    },
+    "features": {
+      "dependencies": {
+        "complete": true,
+        "count": 2,
+        "evidence": "HTTP 200; 2 blocked_by, 0 blocking",
+        "permission": {
+          "evidence": "HTTP 200; 2 blocked_by, 0 blocking",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "issue dependencies",
+          "state": "granted"
+        },
+        "state": "supported",
+        "truncated": false
+      },
+      "issue_fields": {
+        "complete": true,
+        "count": 0,
+        "evidence": "GraphQL HTTP 200; 0 fields",
+        "permission": {
+          "evidence": "GraphQL HTTP 200; 0 fields",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "repository issue fields",
+          "state": "granted"
+        },
+        "state": "supported",
+        "truncated": false
+      },
+      "issue_types": {
+        "complete": true,
+        "count": 3,
+        "evidence": "HTTP 200; 3 types",
+        "permission": {
+          "evidence": "HTTP 200; 3 types",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "repository issue types",
+          "state": "granted"
+        },
+        "state": "supported",
+        "truncated": false
+      },
+      "labels": {
+        "complete": true,
+        "count": 20,
+        "evidence": "HTTP 200; 20 labels on first page",
+        "permission": {
+          "evidence": "HTTP 200; 20 labels on first page",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "repository labels",
+          "state": "granted"
+        },
+        "state": "supported",
+        "truncated": false
+      },
+      "planning_statuses": {
+        "complete": true,
+        "count": 7,
+        "evidence": "HTTP 200; 7 statuses",
+        "permission": {
+          "evidence": "HTTP 200; 7 statuses",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "repository planning statuses",
+          "state": "granted"
+        },
+        "state": "supported",
+        "truncated": false
+      },
+      "projects": {
+        "complete": false,
+        "count": null,
+        "error": {
+          "code": "AUTH_MISSING",
+          "detail": {
+            "message": "Your token has not been granted the required scopes to execute this query. The 'projectsV2' field requires one of the following scopes: ['read:project'], but your token has only been granted the: ['admin:public_key', 'gist', 'read:org', 'repo'] scopes. Please modify your token's scopes at: https://github.com/settings/tokens.",
+            "type": "INSUFFICIENT_SCOPES"
+          },
+          "message": "GraphQL permission denied"
+        },
+        "evidence": "AUTH_MISSING: GraphQL permission denied; permission or scope evidence is insufficient",
+        "permission": {
+          "evidence": "AUTH_MISSING",
+          "http_status": null,
+          "operation": "read",
+          "resource": "repository projects",
+          "state": "denied"
+        },
+        "state": "unauthorized",
+        "truncated": false
+      },
+      "repository_board": {
+        "complete": false,
+        "count": null,
+        "evidence": "repository boards are UI-created and not API-discoverable",
+        "permission": {
+          "evidence": "UI-only",
+          "http_status": null,
+          "operation": "read",
+          "resource": "repository board",
+          "state": "unknown"
+        },
+        "state": "unknown",
+        "truncated": false,
+        "verified": false
+      },
+      "sub_issues": {
+        "complete": true,
+        "count": 1,
+        "evidence": "HTTP 200; 1 sub-issues",
+        "permission": {
+          "evidence": "HTTP 200; 1 sub-issues",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "issue sub-issues",
+          "state": "granted"
+        },
+        "state": "supported",
+        "truncated": false
+      }
+    },
+    "permission_counts": {
+      "denied": 1,
+      "granted": 6,
+      "unknown": 1
+    },
+    "policy_mode": "configured",
+    "repository": {
+      "database_id": 1495130201,
+      "default_branch": null,
+      "full_name": "ioldyao/devflow-d10-20261213t143804z",
+      "has_issues": true,
+      "id": "R_kgDOWR3gWQ",
+      "node_id": "R_kgDOWR3gWQ",
+      "permissions": null,
+      "visibility": "PRIVATE"
+    },
+    "transport": {
+      "mode": "read_only",
+      "type": "gh"
+    },
+    "warnings": [
+      "no issue fields are defined; the configured risk field may be absent",
+      "optional Projects disabled; native lifecycle continues",
+      "repository board not verified; do not claim a board"
+    ]
+  },
+  "command": "audit",
+  "contract_structure": {
+    "headings": [
+      "Problem"
+    ],
+    "keyword_presence": {
+      "acceptance": false,
+      "current_snapshot": false,
+      "outcome": false,
+      "problem": true,
+      "why": false
+    },
+    "links": [],
+    "note": "Headings and keywords are hints only; readiness is a semantic judgment.",
+    "semantic_verdict": "not_evaluated_by_tool",
+    "word_count": 4
+  },
+  "issue": {
+    "body": "## Problem\n\nD10 blocker issue.\n",
+    "body_sha256": "f628f79cf7c8fbdcbd7b5d443f3bc91c360c7eb4e388b214a9ab068769d9a854",
+    "dependencies": {
+      "blocked_by": [
+        {
+          "number": 5,
+          "state": "open",
+          "title": "[D10 20261213T143804Z] Child",
+          "url": "https://github.com/ioldyao/devflow-d10-20261213t143804z/issues/5"
+        },
+        {
+          "number": 1,
+          "state": "open",
+          "title": "[D10 foreign] Issue 1",
+          "url": "https://github.com/ioldyao/devflow-d10-foreign-20261213t143804z/issues/1"
+        }
+      ],
+      "blocking": [],
+      "complete": true,
+      "state": "known",
+      "state_kind": "known"
+    },
+    "issue_state": "open",
+    "labels": [
+      "devflow:risk/high"
+    ],
+    "lifecycle": {
+      "authority": "native_status",
+      "category": "backlog",
+      "conflicts": [],
+      "source": "native_status",
+      "state": "Backlog",
+      "state_kind": "known",
+      "warnings": []
+    },
+    "milestone": {
+      "evidence": "no milestone",
+      "state": "none",
+      "value": null
+    },
+    "number": 4,
+    "risk": {
+      "evidence": "configured risk field is missing",
+      "mode": "native_fields",
+      "raw_value": null,
+      "raw_values": [],
+      "source": "native_fields",
+      "state": "unknown",
+      "value": null
+    },
+    "sub_issues": {
+      "complete": true,
+      "completed": 0,
+      "items": [
+        {
+          "number": 5,
+          "state": "open",
+          "title": "[D10 20261213T143804Z] Child",
+          "url": "https://github.com/ioldyao/devflow-d10-20261213t143804z/issues/5"
+        }
+      ],
+      "state": "known",
+      "state_kind": "known",
+      "total": 1
+    },
+    "title": "[D10 20261213T143804Z] Blocker",
+    "type": {
+      "source": "native_issue_type",
+      "state": "known",
+      "value": "Bug"
+    },
+    "unknown_facts": [
+      "risk"
+    ],
+    "updated_at": "2026-12-13T14:46:50Z",
+    "url": "https://github.com/ioldyao/devflow-d10-20261213t143804z/issues/4",
+    "warnings": [
+      "risk unknown; authority is native_fields"
+    ]
+  },
+  "ok": true,
+  "policy_mode": "configured",
+  "readiness_evidence": {
+    "authority_mismatch": false,
+    "dependencies": {
+      "blocked_by": [
+        {
+          "number": 5,
+          "state": "open",
+          "title": "[D10 20261213T143804Z] Child",
+          "url": "https://github.com/ioldyao/devflow-d10-20261213t143804z/issues/5"
+        },
+        {
+          "number": 1,
+          "state": "open",
+          "title": "[D10 foreign] Issue 1",
+          "url": "https://github.com/ioldyao/devflow-d10-foreign-20261213t143804z/issues/1"
+        }
+      ],
+      "blocking": [],
+      "complete": true,
+      "state": "known",
+      "state_kind": "known"
+    },
+    "duplicate_candidates": {
+      "error": null,
+      "incomplete_results": false,
+      "items": [
+        {
+          "number": 7,
+          "state": "open",
+          "title": "[D10 20261213T143804Z] Blocker candidate",
+          "url": "https://github.com/ioldyao/devflow-d10-20261213t143804z/issues/7"
+        }
+      ],
+      "query": "repo:ioldyao/devflow-d10-20261213t143804z is:issue Blocker",
+      "query_source": "skill_terms",
+      "state": "known"
+    },
+    "lifecycle": {
+      "authority": "native_status",
+      "category": "backlog",
+      "conflicts": [],
+      "source": "native_status",
+      "state": "Backlog",
+      "state_kind": "known",
+      "warnings": []
+    },
+    "open_blockers": [
+      {
+        "number": 5,
+        "state": "open",
+        "title": "[D10 20261213T143804Z] Child",
+        "url": "https://github.com/ioldyao/devflow-d10-20261213t143804z/issues/5"
+      },
+      {
+        "number": 1,
+        "state": "open",
+        "title": "[D10 foreign] Issue 1",
+        "url": "https://github.com/ioldyao/devflow-d10-foreign-20261213t143804z/issues/1"
+      }
+    ],
+    "permission_counts": {
+      "denied": 1,
+      "granted": 6,
+      "unknown": 1
+    },
+    "risk": {
+      "evidence": "configured risk field is missing",
+      "mode": "native_fields",
+      "raw_value": null,
+      "raw_values": [],
+      "source": "native_fields",
+      "state": "unknown",
+      "value": null
+    },
+    "sub_issues": {
+      "complete": true,
+      "completed": 0,
+      "items": [
+        {
+          "number": 5,
+          "state": "open",
+          "title": "[D10 20261213T143804Z] Child",
+          "url": "https://github.com/ioldyao/devflow-d10-20261213t143804z/issues/5"
+        }
+      ],
+      "state": "known",
+      "state_kind": "known",
+      "total": 1
+    },
+    "type": {
+      "source": "native_issue_type",
+      "state": "known",
+      "value": "Bug"
+    },
+    "unknown_facts": [
+      "risk"
+    ]
+  },
+  "repository": {
+    "database_id": 1495130201,
+    "default_branch": null,
+    "full_name": "ioldyao/devflow-d10-20261213t143804z",
+    "has_issues": true,
+    "id": "R_kgDOWR3gWQ",
+    "node_id": "R_kgDOWR3gWQ",
+    "permissions": null,
+    "visibility": "PRIVATE"
+  },
+  "semantic_verdict": "not_evaluated_by_tool",
+  "status_facts": {
+    "association_state": "known",
+    "ci_green": {
+      "evidence": "no confirmed delivery pull request",
+      "state": "none",
+      "value": null
+    },
+    "closing_refs_complete": true,
+    "confirmed_delivery_prs": [],
+    "cross_referenced_prs": [],
+    "errors": [],
+    "issue_status": "Backlog",
+    "pr_merged": {
+      "evidence": "no confirmed delivery pull request",
+      "state": "none",
+      "value": null
+    },
+    "pr_ready": {
+      "evidence": "no confirmed delivery pull request",
+      "state": "none",
+      "value": null
+    },
+    "prs": [],
+    "prs_truncated": false,
+    "required_checks": {
+      "evidence": "required-check configuration is not queried",
+      "state": "unknown",
+      "value": null
+    },
+    "review_approval": {
+      "evidence": "no confirmed delivery pull request",
+      "state": "none",
+      "value": null
+    },
+    "state": "known",
+    "timeline_complete": true,
+    "timeline_pages": 1,
+    "validation_evidence": {
+      "evidence": "validation evidence is not derivable from GitHub facts alone",
+      "state": "not_evaluated",
+      "value": null
+    }
+  },
+  "warnings": [
+    "git remote discovery failed: GIT_MISSING",
+    "no git remotes discovered",
+    "no issue fields are defined; the configured risk field may be absent",
+    "optional Projects disabled; native lifecycle continues",
+    "repository board not verified; do not claim a board",
+    "risk unknown; authority is native_fields"
+  ]
+}

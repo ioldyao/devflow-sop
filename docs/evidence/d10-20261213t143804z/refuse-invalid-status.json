@@ -1,0 +1,19 @@
+{
+  "error": {
+    "code": "POLICY_REFUSED",
+    "detail": {
+      "allowed": [
+        "Backlog",
+        "Todo",
+        "In progress",
+        "In review",
+        "Done",
+        "Not planned",
+        "Duplicate"
+      ],
+      "status": "Shipped"
+    },
+    "message": "unknown lifecycle status"
+  },
+  "ok": false
+}

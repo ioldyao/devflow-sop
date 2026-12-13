@@ -1,0 +1,118 @@
+{
+  "evidence": {
+    "authorization": {
+      "actor": "ioldyao",
+      "credential_method": "oauth",
+      "credential_scope_state": "scopes_present",
+      "credential_scopes": [
+        "admin:public_key",
+        "gist",
+        "read:org",
+        "repo"
+      ],
+      "policy_match": true,
+      "policy_mode": "configured",
+      "repository_permissions": {
+        "admin": true,
+        "maintain": true,
+        "pull": true,
+        "push": true,
+        "triage": true
+      },
+      "required_permission": "issue_write",
+      "target_permission_source": "repository.permissions push-or-higher",
+      "target_permission_state": "allowed",
+      "user_authorized": true,
+      "warnings": []
+    },
+    "errors": [
+      {
+        "error": {
+          "code": "GH_API_ERROR",
+          "detail": {
+            "error_class": "unclassified",
+            "returncode": 1,
+            "status": 422
+          },
+          "message": "gh api failed"
+        },
+        "item": "patch"
+      }
+    ],
+    "failed_operations": [
+      "patch"
+    ],
+    "issue": {
+      "html_url": "https://github.com/ioldyao/devflow-d10-20261213t143804z/issues/2",
+      "number": 2,
+      "state": "closed",
+      "status": "Duplicate",
+      "type": "Task",
+      "updated_at": "2026-12-13T14:42:54Z"
+    },
+    "owner_contract": {
+      "assignee": "ioldyao",
+      "assignees": [
+        "ioldyao"
+      ],
+      "authenticated_actor": "ioldyao",
+      "execution_owner_state": "self",
+      "handoff_contract": "Issue #4",
+      "identity_scope": "github_account",
+      "requested_owner": null,
+      "session_lock_claimed": false,
+      "take_ownership": false
+    },
+    "pre_read": {
+      "body_sha256": "8dc5db583b1b3f3b82546f20c936fa1daabe91192673c5c6f79a84510d161d73",
+      "labels": [],
+      "state": "closed",
+      "status": "Duplicate",
+      "type": "Task",
+      "updated_at": "2026-12-13T14:42:54Z"
+    },
+    "steps": {
+      "attempted": [
+        "patch"
+      ],
+      "stopped_at": "patch",
+      "total": 1
+    }
+  },
+  "failed": [],
+  "not_attempted": [],
+  "ok": true,
+  "operation": "issue.update",
+  "outcome": "confirmed_success",
+  "requested": {
+    "add_blocked_by": [],
+    "add_sub_issues": [],
+    "field_values": null,
+    "issue": 2,
+    "label_add": [],
+    "label_remove": [],
+    "patch": {
+      "duplicate_issue_id": 6981942505,
+      "status": "Duplicate"
+    },
+    "remove_blocked_by": [],
+    "remove_sub_issues": []
+  },
+  "target": {
+    "database_id": 1495130201,
+    "default_branch": null,
+    "full_name": "ioldyao/devflow-d10-20261213t143804z",
+    "has_issues": true,
+    "id": "R_kgDOWR3gWQ",
+    "node_id": "R_kgDOWR3gWQ",
+    "permissions": null,
+    "visibility": "PRIVATE"
+  },
+  "unverified": [],
+  "verified": [
+    "status",
+    "state",
+    "duplicate_reference"
+  ],
+  "warnings": []
+}

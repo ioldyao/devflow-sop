@@ -1,0 +1,11 @@
+{
+  "error": {
+    "code": "POLICY_REFUSED",
+    "detail": {
+      "count": 2,
+      "reason": "snapshot_section_ambiguous"
+    },
+    "message": "multiple Current snapshot sections were found; refusing automatic replacement"
+  },
+  "ok": false
+}

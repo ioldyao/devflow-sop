@@ -1,0 +1,10 @@
+{
+  "error": {
+    "code": "POLICY_REFUSED",
+    "detail": {
+      "reason": "duplicate_issue_id_required"
+    },
+    "message": "Duplicate status requires an explicit duplicate issue reference"
+  },
+  "ok": false
+}

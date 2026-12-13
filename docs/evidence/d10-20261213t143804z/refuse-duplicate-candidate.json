@@ -1,0 +1,25 @@
+{
+  "error": {
+    "code": "POLICY_REFUSED",
+    "detail": {
+      "duplicate_candidates": {
+        "error": null,
+        "incomplete_results": false,
+        "items": [
+          {
+            "number": 4,
+            "state": "open",
+            "title": "[D10 20261213T143804Z] Blocker",
+            "url": "https://github.com/ioldyao/devflow-d10-20261213t143804z/issues/4"
+          }
+        ],
+        "query": "repo:ioldyao/devflow-d10-20261213t143804z is:issue Blocker",
+        "query_source": "skill_terms",
+        "state": "known"
+      },
+      "reason": "duplicate_candidates_present"
+    },
+    "message": "duplicate candidates exist; review them and pass explicit acknowledgement to create"
+  },
+  "ok": false
+}

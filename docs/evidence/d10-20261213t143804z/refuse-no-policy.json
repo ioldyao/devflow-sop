@@ -1,0 +1,10 @@
+{
+  "error": {
+    "code": "POLICY_REFUSED",
+    "detail": {
+      "reason": "raw_mode_read_only"
+    },
+    "message": "writes require a project policy; raw-facts mode is read-only"
+  },
+  "ok": false
+}

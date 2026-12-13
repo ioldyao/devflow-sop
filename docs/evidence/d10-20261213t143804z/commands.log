@@ -1,0 +1,216 @@
+# D10 commands and exit codes
+
+Run ID: `d10-20261213t143804z`
+UTC start: 2026-12-13T14:38:04Z
+Final implementation SHA: `a71bd05db419d25dd6443f75b2776be2dcc91009`
+Initial D10 SHA: `2c79448d359dabc6048280c85d85d38f4caeda0a`
+Local tests at final SHA: 251 passed, `OK`.
+
+All `python3 -m devflow` commands below used `--repo-root /tmp/devflow-d10-run`.
+The configs were local files targeting only the D10 repository; no devflow-sop
+write target was used.
+
+## Repository setup
+
+```bash
+gh api /repos/ioldyao/devflow-d10-20261213t143804z          # 404 before create
+gh repo create ioldyao/devflow-d10-20261213t143804z --private
+# exit 0; id 1495130201, node R_kgDOWR3gWQ, private true
+gh api /repos/ioldyao/devflow-d10-foreign-20261213t143804z  # 404 before create
+gh repo create ioldyao/devflow-d10-foreign-20261213t143804z --private
+# exit 0; id 1495141944, node R_kgDOWR4OOA, private true
+```
+
+Permissions evidence: both repositories reported
+`admin/maintain/push/triage/pull=true`; credential method OAuth, scopes
+`admin:public_key`, `gist`, `read:org`, `repo`. No scope was added.
+
+## Configs
+
+```bash
+python3 -m devflow config validate --config /tmp/devflow-d10-run/native-fields.json
+python3 -m devflow config validate --config /tmp/devflow-d10-run/labels-both.json
+python3 -m devflow config validate --config /tmp/devflow-d10-run/native-status-risk-labels.json
+# all exit 0, valid
+```
+
+## Identity, capabilities, labels
+
+```bash
+python3 -m devflow identity --config .../native-fields.json --json
+# exit 0 -> identity-native.json
+python3 -m devflow capabilities --config .../native-fields.json --sample-issue 4 --json
+# exit 0 -> capabilities.json; 0 issue fields, 3 types, 7 statuses
+python3 -m devflow labels preview --config .../labels-both.json --json
+# exit 0 -> labels-preview.json; 10 missing
+python3 -m devflow labels ensure --config .../labels-both.json --authorize --json
+# exit 0 -> labels-ensure-1.json; 10 created
+python3 -m devflow labels ensure --config .../labels-both.json --authorize --json
+# exit 0 -> labels-ensure-2.json; 10 preserved
+```
+
+## Create
+
+```bash
+python3 -m devflow issue create --config .../native-fields.json \
+  --title "[D10 20261213T143804Z] Native lifecycle" \
+  --body-file /tmp/devflow-d10-run/body-native.md \
+  --type Task --status Todo --owner ioldyao \
+  --search-term d10-native-lifecycle --authorize --json
+# exit 4 at 2c79448: partial_success; type reported failed
+# root cause: live REST type is top-level `type`, not `issue_type`
+
+python3 -m devflow issue create ... # same request with search d10-native-lifecycle-v2
+# exit 0 at e854cc8: confirmed_success; issue #2; title/body/status/type/owner verified
+
+python3 -m devflow issue create --config .../native-fields.json \
+  --title "[D10 ...] Risk field attempt" --body-file .../body-native.md \
+  --risk Standard --search-term d10-risk-field --authorize --json
+# exit 3 -> CAPABILITY_MISSING (no account-level Risk field)
+
+python3 -m devflow issue create --config .../labels-both.json \
+  --title "[D10 ...] Compatible lifecycle" --body-file .../body-compatible.md \
+  --status Todo --risk Standard --search-term d10-compatible-lifecycle --authorize --json
+# exit 0 -> issue #6; status/risk labels verified
+
+python3 -m devflow issue create --config .../native-fields.json \
+  --title "[D10 ...] Parent child" --body-file .../body-child.md \
+  --parent 4 --search-term d10-parent-child --authorize --json
+# exit 0 -> issue #9; parent sub-issue verified
+
+python3 -m devflow issue create ... --type Epic ...
+# exit 3 -> UNSUPPORTED
+```
+
+Other create rows: duplicate candidate refusal exit 3; acknowledged create exit 0
+(issue #7); terminal initial status exit 3; two-snapshot creation exit 0
+(issue #8); fenced-snapshot creation exit 0 (issue #10).
+
+## Native and Compatible lifecycle
+
+```bash
+python3 -m devflow status --config .../native-fields.json --issue 2 --json
+# exit 0 -> status-native-before.json
+
+python3 -m devflow issue update --config .../native-fields.json --issue 2 \
+  --status "In progress" --snapshot-file .../snapshot-in-progress.md \
+  --expect-updated-at 2026-12-13T14:40:40Z \
+  --expect-body-sha256 8f405535... --authorize --json
+# exit 0 -> update-in-progress.json; body/status/state verified
+
+python3 -m devflow issue update ... --issue 2 --status "In review" --authorize --json
+# exit 0 -> update-in-review.json
+python3 -m devflow issue update ... --issue 2 --status "Done" --authorize --json
+# exit 0 -> update-done.json; closed; tracker-only warning present
+python3 -m devflow issue update ... --issue 2 --status "Todo" --authorize --json
+# exit 0 -> update-reopen-todo.json; open
+python3 -m devflow issue update ... --issue 2 --status "Not planned" --authorize --json
+# exit 0 -> update-not-planned.json; closed/not_planned
+python3 -m devflow issue update ... --issue 2 --status "Duplicate" --duplicate-of 3 --authorize --json
+# exit 0 -> update-duplicate.json; closed/duplicate
+# rerun at a71bd05 with duplicateOf verification:
+# exit 0 -> update-duplicate-verified.json; status/state/duplicate_reference verified
+gh api graphql ... issue(number:2){ duplicateOf { number url } }
+# exit 0 -> issue-2-duplicate-verified.json; duplicateOf #3
+
+python3 -m devflow issue update --config .../labels-both.json --issue 6 --status "In progress" --authorize --json
+python3 -m devflow issue update ... --issue 6 --status "Done" --authorize --json
+python3 -m devflow issue update ... --issue 6 --status "Todo" --authorize --json
+# all exit 0; lifecycle labels swapped; state open/closed/reopened verified
+```
+
+## Type, labels, risk, relationships
+
+```bash
+python3 -m devflow issue update ... --issue 4 --type Bug --authorize --json
+# exit 0 -> update-type-bug.json
+python3 -m devflow issue update ... --issue 4 --add-label bug --authorize --json
+# exit 0
+python3 -m devflow issue update ... --issue 4 --remove-label bug --authorize --json
+# exit 0
+python3 -m devflow issue update --config .../native-status-risk-labels.json --issue 4 --risk Standard --authorize --json
+# exit 0; label devflow:risk/standard added/verified
+python3 -m devflow issue update ... --issue 4 --risk High-risk --authorize --json
+# exit 0; standard removed, high added/verified
+
+python3 -m devflow issue update ... --issue 4 --add-blocked-by 5 --add-sub-issue 5 --authorize --json
+# exit 0; both relationships verified
+python3 -m devflow issue update ... --issue 4 --remove-blocked-by 5 --remove-sub-issue 5 --authorize --json
+# exit 0
+```
+
+## Foreign same-number relationship
+
+```bash
+gh api --method POST /repos/ioldyao/devflow-d10-foreign-20261213t143804z/issues \
+  -f title="[D10 foreign] Issue 1" -f body="Foreign identity test."
+# exit 0; foreign issue id 6982044444
+
+gh api --method POST /repos/ioldyao/devflow-d10-20261213t143804z/issues/4/dependencies/blocked_by \
+  -F issue_id=6982044444
+# exit 0; GitHub accepted the cross-repository dependency
+
+python3 -m devflow issue update ... --issue 4 --add-blocked-by 1 --authorize --json
+# exit 0; local #1 added by stable ID; foreign #1 reported and preserved
+python3 -m devflow issue update ... --issue 4 --remove-blocked-by 1 --authorize --json
+# exit 0; local #1 removed; foreign #1 preserved
+```
+
+## Refusals and conflict controls
+
+All of these exited 3 and produced no issue mutation:
+
+```bash
+python3 -m devflow issue update ... --issue 4 --title x --expect-updated-at 2020-01-01T00:00:00Z --authorize --json
+# CONFLICT
+python3 -m devflow issue update ... --issue 4 --title x --expect-body-sha256 deadbeef --authorize --json
+# STALE_SNAPSHOT
+python3 -m devflow issue update ... --issue 4 --title x --json
+# POLICY_REFUSED missing_user_authorization
+python3 -m devflow issue update ... --issue 4 --title x --no-policy --authorize --json
+# POLICY_REFUSED raw_mode_read_only
+python3 -m devflow issue update ... --repo ioldyao/devflow-sop --issue 4 --title x --authorize --json
+# IDENTITY_MISMATCH
+python3 -m devflow issue update ... --issue 4 --status Shipped --authorize --json
+# POLICY_REFUSED
+python3 -m devflow issue update ... --issue 4 --status Duplicate --authorize --json
+# POLICY_REFUSED duplicate_issue_id_required
+python3 -m devflow issue update ... --issue 4 --add-label devflow:status/todo --authorize --json
+# POLICY_REFUSED
+python3 -m devflow issue update ... --issue 4 --snapshot-file ... --authorize --json
+# POLICY_REFUSED snapshot_section_missing
+python3 -m devflow issue update ... --issue 8 --snapshot-file ... --authorize --json
+# POLICY_REFUSED snapshot_section_ambiguous
+```
+
+## Label conflict
+
+```bash
+gh api --method PATCH /repos/.../labels/devflow%3Arisk%2Fhigh -f description="A different meaning"
+# exit 0
+python3 -m devflow labels preview --config .../labels-both.json --json
+# exit 0; conflict_type=semantic
+python3 -m devflow labels ensure ... --authorize --json
+# exit 3 -> CONFLICT
+python3 -m devflow labels ensure ... --authorize --accept-existing-definitions --json
+# exit 0; existing definition preserved
+```
+
+## Cleanup
+
+```bash
+gh repo delete ioldyao/devflow-d10-20261213t143804z --yes
+# exit 1 -> HTTP 403; token lacks delete_repo
+gh repo delete ioldyao/devflow-d10-foreign-20261213t143804z --yes
+# exit 1 -> HTTP 403; token lacks delete_repo
+
+# Fallback cleanup, main test repo only:
+gh api --method PATCH /repos/.../issues/{1,3..10} -f state=closed
+gh api --method PATCH /repos/...foreign.../issues/1 -f state=closed
+gh api --method DELETE /repos/.../labels/devflow%3A...
+# exit 0 for all; 10 devflow labels deleted
+```
+
+Both repositories remain private; no other repository or global setting was
+touched. Evidence was saved before cleanup. The token was not refreshed and no
+scope was expanded.

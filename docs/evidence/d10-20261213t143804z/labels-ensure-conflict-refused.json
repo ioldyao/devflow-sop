@@ -1,0 +1,20 @@
+{
+  "error": {
+    "code": "CONFLICT",
+    "detail": {
+      "conflicts": [
+        {
+          "conflict_type": "semantic",
+          "existing": {
+            "color": "cf222e",
+            "description": "A different meaning",
+            "name": "devflow:risk/high"
+          },
+          "name": "devflow:risk/high"
+        }
+      ]
+    },
+    "message": "existing label definitions conflict semantically; explicitly accept or resolve them before setup"
+  },
+  "ok": false
+}

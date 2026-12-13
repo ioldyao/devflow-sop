@@ -1,0 +1,92 @@
+{
+  "evidence": {
+    "authorization": {
+      "actor": "ioldyao",
+      "credential_method": "oauth",
+      "credential_scope_state": "scopes_present",
+      "credential_scopes": [
+        "admin:public_key",
+        "gist",
+        "read:org",
+        "repo"
+      ],
+      "policy_match": true,
+      "policy_mode": "configured",
+      "repository_permissions": {
+        "admin": true,
+        "maintain": true,
+        "pull": true,
+        "push": true,
+        "triage": true
+      },
+      "required_permission": "issue_write",
+      "target_permission_source": "repository.permissions push-or-higher",
+      "target_permission_state": "allowed",
+      "user_authorized": true,
+      "warnings": []
+    },
+    "created_issue_number": 4,
+    "duplicate_candidates": {
+      "error": null,
+      "incomplete_results": false,
+      "items": [],
+      "query": "repo:ioldyao/devflow-d10-20261213t143804z is:issue d10-blocker",
+      "query_source": "skill_terms",
+      "state": "no_candidates"
+    },
+    "issue": {
+      "html_url": "https://github.com/ioldyao/devflow-d10-20261213t143804z/issues/4",
+      "number": 4,
+      "state": "open",
+      "updated_at": "2026-12-13T14:41:40Z"
+    },
+    "owner_contract": {
+      "authenticated_actor": "ioldyao",
+      "execution_owner_state": "new",
+      "requested_owner": null
+    },
+    "payload": {
+      "body": {
+        "length": 31,
+        "sha256": "f628f79cf7c8fbdcbd7b5d443f3bc91c360c7eb4e388b214a9ab068769d9a854"
+      },
+      "status": "Backlog",
+      "title": "[D10 20261213T143804Z] Blocker",
+      "type": "Task"
+    }
+  },
+  "failed": [],
+  "not_attempted": [],
+  "ok": true,
+  "operation": "issue.create",
+  "outcome": "confirmed_success",
+  "requested": {
+    "labels": [],
+    "owner": null,
+    "parent": null,
+    "risk": null,
+    "status": "Backlog",
+    "title": "[D10 20261213T143804Z] Blocker",
+    "type": "Task"
+  },
+  "target": {
+    "database_id": 1495130201,
+    "default_branch": null,
+    "full_name": "ioldyao/devflow-d10-20261213t143804z",
+    "has_issues": true,
+    "id": "R_kgDOWR3gWQ",
+    "node_id": "R_kgDOWR3gWQ",
+    "permissions": null,
+    "visibility": "PRIVATE"
+  },
+  "unverified": [],
+  "verified": [
+    "title",
+    "body",
+    "status",
+    "type"
+  ],
+  "warnings": [
+    "no execution owner was assigned; the authenticated actor is not treated as an execution owner"
+  ]
+}

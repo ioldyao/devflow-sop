@@ -1,0 +1,10 @@
+{
+  "error": {
+    "code": "POLICY_REFUSED",
+    "detail": {
+      "reason": "missing_user_authorization"
+    },
+    "message": "explicit user authorization is required for writes"
+  },
+  "ok": false
+}

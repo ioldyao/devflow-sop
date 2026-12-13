@@ -1,7 +1,11 @@
-# D10 — remote write test plan (not executed)
+# D10 — remote write test plan (executed 2026-12-13)
 
-Status: **PLANNED ONLY.** No test repository was created and no real GitHub
-write was performed. Execution requires separate, explicit authorization.
+Status: **EXECUTED** on 2026-12-13 under run ID
+`d10-20261213t143804z` against two disposable private repositories. Results:
+[`docs/evidence/d10-20261213t143804z/matrix.md`](../evidence/d10-20261213t143804z/matrix.md).
+The repositories remain private because the existing token lacks `delete_repo`;
+test issues were closed and the created `devflow:*` labels were deleted. No
+scope was expanded. This document remains the plan of record.
 
 ## 1. Purpose
 

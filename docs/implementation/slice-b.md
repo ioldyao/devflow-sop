@@ -1,8 +1,11 @@
 # Slice B — authorized issue lifecycle
 
-Status: **IMPLEMENTED with local mocks on 2026-12-13; independent code review and
-D10 remote-write authorization pending.** No real devflow lifecycle write, test repository,
-Projects write, checkpoint, installation, or merge was performed.
+Status: **IMPLEMENTED and D10-tested on 2026-12-13; final integration review
+pending.** D10 executed against two disposable private repositories. No Projects
+write, checkpoint, installation, or merge was performed. Both D10 repositories
+remain private because the token lacks `delete_repo`; test issues were closed
+and created labels removed. Results:
+[`docs/evidence/d10-20261213t143804z/matrix.md`](../evidence/d10-20261213t143804z/matrix.md).
 
 ## Scope
 
@@ -121,7 +124,8 @@ A write proceeds only when all gates pass:
 - Risk is written in exactly one configured mode. Native field writes are non-destructive: all field-value pages are read, only the target field is sent with `POST`, unsupported/incomplete shapes are refused, and every unrelated field is checked after the write. The replace-all `PUT` path is not exposed.
 - Direct edits to lifecycle/risk labels through `--add-label`/`--remove-label` are refused.
 - Dependencies and sub-issues use repository identity, issue number, and stable issue ID. Same-number issues from another repository are reported as foreign and are never treated as local relations. Ambiguous identity stops the relationship write.
-- `--status Done` is a tracker mutation, not engineering review, validation, integration, release, or delivery acceptance. Delivery gates remain Issue #3.
+- `--status Done` is a tracker mutation, not engineering review, validation, integration, release, or delivery acceptance.
+- `Duplicate` verifies the target through the fixed GraphQL `Issue.duplicateOf` field; an unreadable reference is unverified, not success. Delivery gates remain Issue #3.
 - Snapshot replacement accepts one `## Current snapshot` heading, optionally with a parenthetical date/qualifier. Fence tracking uses the actual marker character and length, so a shorter inner fence does not close a longer outer fence. An H1 or H2 heading ends the section. Unclosed fences, zero candidates, or multiple candidates are refused.
 - Label setup is generated independently for lifecycle and risk authorities. Existing labels are preserved; `color_only` differences are warnings, while `semantic`/`unknown` definition conflicts require `--accept-existing-definitions` or stop with `CONFLICT`.
 - The execution owner contract is checked on every update, including snapshot/lifecycle-only updates. Multiple assignees require explicit `--owner` plus `--take-ownership`; co-assignees are never removed silently.
@@ -147,8 +151,8 @@ python3 -m compileall -q devflow tests
 python3 -m unittest discover -s tests -v
 ```
 
-Actual result on 2026-12-13: **249 tests passed** on Python 3.13.5, including
-47 original Slice B tests plus 41 B1–B10 regression tests. Before the fixes,
+Actual result on 2026-12-13: **251 tests passed** on Python 3.13.5, including
+47 original Slice B tests plus 41 B1–B10 regression tests and two D10 API-shape regression tests. Before the fixes,
 the new regression file reproduced 28 failures/errors; after the fixes it
 passes. The B2/B5/B10 supplements then reproduced 5 failures/errors before
 their fixes. The evidence retains `b-regressions-before.log`,
@@ -184,8 +188,9 @@ Evidence: [`docs/evidence/slice-b/`](../evidence/slice-b/).
 
 ## Limits and non-claims
 
-- No real devflow lifecycle write (issue create/update, labels, fields, dependencies, sub-issues, or Projects), test repository, or D10 execution has occurred. Authorized Issue #2/PR #8 metadata maintenance was performed separately.
-- No real-platform acceptance of create/update/labels/fields/dependencies/sub-issues is claimed.
+- D10 performed real create/update/labels/dependencies/sub-issues/Compatible lifecycle/type/risk-label writes in disposable private repositories. Native field writes were blocked because the test account has no Issue Field definitions; creating account-level fields was out of scope.
+- Projects writes, account-level Issue Fields/Types, permission-denial/triage-only credentials, deliberate network-loss unknown-create, and controlled concurrent writes were not executed. See the D10 matrix for blocked/unexecuted rows.
+- Full A01–A28 acceptance is not claimed.
 - Projects writes, board setup, comments, milestones, multi-assignee, and cross-repository relationships are not implemented.
 - Fine-grained/app/actions permission evidence without repository permissions fails closed; a repository permission read may be required in D10.
 - GitHub search indexing delay can make an unknown create unresolved; the tool stops rather than risk a duplicate.
@@ -196,5 +201,5 @@ Evidence: [`docs/evidence/slice-b/`](../evidence/slice-b/).
 ## Next gates
 
 1. Independent code review of Slice B at the exact remote HEAD.
-2. D10 authorization for a disposable private test repository and remote write matrix; see [`d10-remote-write-test-plan.md`](../plans/d10-remote-write-test-plan.md).
+2. Final integration review of the D10 matrix, including the retained private repositories and cleanup limitation; see [`d10-remote-write-test-plan.md`](../plans/d10-remote-write-test-plan.md).
 3. Separate authorization for merge, installation, and checkpoint work.

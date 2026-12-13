@@ -1,0 +1,142 @@
+{
+  "applicable": true,
+  "complete": true,
+  "conflicts": [],
+  "items": [
+    {
+      "action": "create",
+      "canonical": "Backlog",
+      "color": "6e7781",
+      "conflict_type": "none",
+      "description": "Captured but not ready",
+      "existing": null,
+      "kind": "lifecycle",
+      "name": "devflow:status/backlog",
+      "state": "missing"
+    },
+    {
+      "action": "create",
+      "canonical": "Todo",
+      "color": "0969da",
+      "conflict_type": "none",
+      "description": "Ready or planned",
+      "existing": null,
+      "kind": "lifecycle",
+      "name": "devflow:status/todo",
+      "state": "missing"
+    },
+    {
+      "action": "create",
+      "canonical": "In progress",
+      "color": "bf8700",
+      "conflict_type": "none",
+      "description": "Design, planning, or implementation",
+      "existing": null,
+      "kind": "lifecycle",
+      "name": "devflow:status/in-progress",
+      "state": "missing"
+    },
+    {
+      "action": "create",
+      "canonical": "In review",
+      "color": "8250df",
+      "conflict_type": "none",
+      "description": "Review or validation",
+      "existing": null,
+      "kind": "lifecycle",
+      "name": "devflow:status/in-review",
+      "state": "missing"
+    },
+    {
+      "action": "create",
+      "canonical": "Done",
+      "color": "1a7f37",
+      "conflict_type": "none",
+      "description": "Integrated and closed as completed",
+      "existing": null,
+      "kind": "lifecycle",
+      "name": "devflow:status/done",
+      "state": "missing"
+    },
+    {
+      "action": "create",
+      "canonical": "Not planned",
+      "color": "cf222e",
+      "conflict_type": "none",
+      "description": "Rejected or obsolete; closed as not planned",
+      "existing": null,
+      "kind": "lifecycle",
+      "name": "devflow:status/not-planned",
+      "state": "missing"
+    },
+    {
+      "action": "create",
+      "canonical": "Duplicate",
+      "color": "6e7781",
+      "conflict_type": "none",
+      "description": "Duplicate; closed with a duplicate reference",
+      "existing": null,
+      "kind": "lifecycle",
+      "name": "devflow:status/duplicate",
+      "state": "missing"
+    },
+    {
+      "action": "create",
+      "canonical": "Lightweight",
+      "color": "2da44e",
+      "conflict_type": "none",
+      "description": "Lightweight risk",
+      "existing": null,
+      "kind": "risk",
+      "name": "devflow:risk/lightweight",
+      "state": "missing"
+    },
+    {
+      "action": "create",
+      "canonical": "Standard",
+      "color": "bf8700",
+      "conflict_type": "none",
+      "description": "Standard risk",
+      "existing": null,
+      "kind": "risk",
+      "name": "devflow:risk/standard",
+      "state": "missing"
+    },
+    {
+      "action": "create",
+      "canonical": "High-risk",
+      "color": "cf222e",
+      "conflict_type": "none",
+      "description": "High-risk change",
+      "existing": null,
+      "kind": "risk",
+      "name": "devflow:risk/high",
+      "state": "missing"
+    }
+  ],
+  "missing": [
+    "devflow:status/backlog",
+    "devflow:status/todo",
+    "devflow:status/in-progress",
+    "devflow:status/in-review",
+    "devflow:status/done",
+    "devflow:status/not-planned",
+    "devflow:status/duplicate",
+    "devflow:risk/lightweight",
+    "devflow:risk/standard",
+    "devflow:risk/high"
+  ],
+  "ok": true,
+  "operation": "labels.preview",
+  "repository": {
+    "database_id": 1495130201,
+    "default_branch": null,
+    "full_name": "ioldyao/devflow-d10-20261213t143804z",
+    "has_issues": true,
+    "id": "R_kgDOWR3gWQ",
+    "node_id": "R_kgDOWR3gWQ",
+    "permissions": null,
+    "visibility": "PRIVATE"
+  },
+  "warnings": []
+}
