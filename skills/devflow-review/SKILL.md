@@ -35,7 +35,9 @@ merge.
 ## Preconditions
 
 - A reviewable revision/SHA and a base.
-- Approved spec/design/plan or a Lightweight change note.
+- A risk-appropriate approved contract: Lightweight explicit change note;
+  Standard approved change note, short plan, or spec-plan; High-risk approved
+  design plus the necessary plan, risks, and rollback.
 - A reviewer role/context independent of the implementer for Standard/
   High-risk. A fresh session, another agent, or a human may satisfy this.
   The GitHub actor may be the same account; record the role/context evidence,
@@ -53,7 +55,7 @@ Read:
 ## Inputs
 
 - Issue contract and acceptance criteria.
-- Approved spec/design/plan/change note + SHA.
+- Approved contract (spec/design/plan/change note) + SHA.
 - Base/head SHAs and diff.
 - Test/validation commands and actual output, with execution mode.
 - Prior review findings/dispositions.
@@ -62,7 +64,7 @@ Read:
 
 ## Procedure
 
-1. **Bind the revision.** Record issue, base, head, spec/design/plan SHA,
+1. **Bind the revision.** Record issue, base, head, approved-contract SHA,
    GitHub actor, implementer/reviewer roles, and whether the reviewer context
    is fresh. If the head contains an evidence-only commit after the reviewed
    SHA, allow only the limited final-diff check from the evidence contract;
@@ -92,7 +94,7 @@ Read:
 
 ## Outputs
 
-- Review report with review SHA, base SHA, plan/spec SHA, actor/roles,
+- Review report with review SHA, base SHA, approved-contract SHA, actor/roles,
   independence evidence, findings, dispositions, validation modes, and verdict.
 - When an evidence-only commit follows the reviewed SHA, the original review
   binding and the final PR HEAD are recorded separately.

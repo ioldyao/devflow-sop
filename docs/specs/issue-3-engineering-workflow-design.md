@@ -116,7 +116,7 @@ scan may later supply inputs, but the final classification is semantic.
 | Level | Definition | Default obligations |
 |---|---|---|
 | **Lightweight** | Documentation/test-only, or a few-line change with no wire format, schema, persisted state, data-loss path, isolation boundary, security surface, dependency, CI/release change, or public contract change. | Change note in the issue/PR; targeted verification; self-review. No design document or plan file. |
-| **Standard** | Normal code change, feature, bug fix, refactor, test-infrastructure change, or contract-adjacent documentation. | Concise spec/plan when nontrivial; TDD or verification-first; independent review; exact-HEAD validation; PR evidence. |
+| **Standard** | Normal code change, feature, bug fix, refactor, test-infrastructure change, or contract-adjacent documentation. | Risk-appropriate approved change note/short plan/spec-plan; TDD or verification-first; independent review; exact-HEAD validation; PR evidence. |
 | **High-risk** | Authentication/authorization, secrets, permissions, persisted data or migrations, public API/CLI/wire contracts, destructive operations, dependency/supply-chain, CI/CD/release, concurrency/ownership, cross-repository work, security-sensitive behavior, or broad architecture used by other tasks. | Approved design, rollback plan, independent review (human/security where applicable), full validation, and explicit human merge approval. |
 
 Rules:
@@ -214,8 +214,8 @@ snapshot carry the detail.
 | **Intake** | `Backlog` → `Todo` | Issue, project rules, config, live status, dependency facts | Readiness verdict, type/risk, spec decision, recommended stage | Contract is ready, risk is classified, no blocker | `NEEDS_CONTRACT_WORK`, `BLOCKED`, or `NO_ACTION`; stop | Audit is read-only; tracker writes need explicit authorization |
 | **Investigation / diagnosis** | Current status (usually `Todo`/`In progress`) | Authorized symptom, reproduction, logs, code, environment | Read-only diagnosis, reproduction evidence, root cause, risk re-evaluation, recommended fix artifact | Root cause is supported by evidence; no production fix is claimed | Cannot reproduce or insufficient evidence → report; do not design a speculative fix | Read-only investigation only; not a fix authorization |
 | **Design / spec / plan** | `In progress` | Issue, code evidence, diagnostic evidence, existing specs, risk | Spec/design/plan/change note, acceptance, verification strategy, rollback (High-risk) | Required artifacts approved at a revision | Unresolved decision, missing evidence, risk escalation; return to intake/investigation or revise | Design artifacts only; no implementation; no merge |
-| **Implement** | `In progress` | Approved plan/spec or change note, code, test commands | Code, tests, commits, implementation evidence, deviations | All plan tasks complete; RED/GREEN and affected checks pass | Plan/spec conflict, missing primitive, risk escalation, repeated failed fix; return to design | Code/tests/commit within task authorization; no merge/release |
-| **Review** | `In review` | Exact HEAD, spec/plan, diff, tests, issue contract | Review report, findings and terminal dispositions, verdict | Every finding has a disposition; review bound to exact HEAD | No independent context → pending review; new commit invalidates; return to implement | Review only; reviewer does not author the fix; no merge |
+| **Implement** | `In progress` | Risk-appropriate approved contract, code, test commands | Code, tests, commits, implementation evidence, deviations | All plan tasks complete; RED/GREEN and affected checks pass | Plan/spec conflict, missing primitive, risk escalation, repeated failed fix; return to design | Code/tests/commit within task authorization; no merge/release |
+| **Review** | `In review` | Exact HEAD, risk-appropriate approved contract, diff, tests, issue contract | Review report, findings and terminal dispositions, verdict | Every finding has a disposition; review bound to exact HEAD | No independent context → pending review; new substantive commit invalidates; return to implement | Review only; reviewer does not author the fix; no merge |
 | **Validate** | `In review` | Exact HEAD, acceptance criteria, commands, environment | Command/output/exit evidence; unexecuted/failed list | Applicable acceptance evidence exists and is bound to SHA | Missing capability or failed check → report; return to implement/design | Run only authorized, trusted commands; no false pass |
 | **Deliver** | `In review` → `Done`/termination | Approved review/validation, authorization, delivery mode | Draft/Ready PR, push-only record, design/investigation artifact, or termination; check/merge facts | The selected delivery mode is authorized and verified; issue state is correct | Checks/review stale, authorization missing, merge conflict; stop | Draft PR may precede review; Ready PR needs Ready authorization; merge readiness/actual merge require exact-HEAD review/validation/checks and separate merge authorization; release/deploy separate |
 | **Pause / handoff** | Current status unchanged | Issue snapshot, docs/SHAs, evidence, remaining work | Recoverable snapshot and next action; Task Manifest input for #4 | A fresh reader can reconstruct state | Missing recovery context → not a valid handoff | No write beyond authorized snapshot/checkpoint |
@@ -747,7 +747,7 @@ No second state store is added.
 
 The review report records:
 
-- review SHA, base SHA, spec/design/plan SHA, and issue number;
+- review SHA, base SHA, approved-contract SHA, and issue number;
 - GitHub actor, implementer role, reviewer role, and whether the reviewer used
   a fresh context;
 - independence evidence: a different execution context/agent/session or a

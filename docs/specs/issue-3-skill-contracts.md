@@ -506,7 +506,7 @@ verification, blockers, and next action. Do not write on every command.
 ### 7.1 Purpose
 
 Provide an independent, exact-HEAD review and validation verdict against the
-approved spec/design/plan, with terminal findings and honest evidence.
+risk-appropriate approved contract, with terminal findings and honest evidence.
 
 ### 7.2 Trigger examples
 
@@ -525,7 +525,9 @@ approved spec/design/plan, with terminal findings and honest evidence.
 ### 7.4 Preconditions
 
 - A reviewable revision/SHA and a base.
-- Approved spec/design/plan or a Lightweight change note.
+- A risk-appropriate approved contract: Lightweight explicit change note;
+  Standard approved change note, short plan, or spec-plan; High-risk approved
+  design plus the necessary plan, risks, and rollback.
 - A reviewer role/context independent of the implementer for Standard/
   High-risk. The GitHub actor may be the same account; record the independence
   evidence, not the account name alone.
@@ -535,7 +537,8 @@ approved spec/design/plan, with terminal findings and honest evidence.
 ### 7.5 Inputs
 
 - Issue contract and acceptance criteria.
-- Approved spec/design/plan/change note and SHA.
+- Approved contract (spec/design/plan or change note/short plan/spec-plan) and
+  SHA.
 - Base/head SHAs and diff.
 - Test/validation commands and actual output, with execution mode.
 - Prior review findings and dispositions.
@@ -544,7 +547,7 @@ approved spec/design/plan, with terminal findings and honest evidence.
 
 ### 7.6 Procedure
 
-1. **Bind the revision.** Record issue, base, head, spec/design/plan SHA,
+1. **Bind the revision.** Record issue, base, head, approved-contract SHA,
    GitHub actor, implementer/reviewer roles, and whether the reviewer context
    is fresh.
 2. **Read the contract and diff.** Review changed behavior, not just style.
@@ -572,7 +575,7 @@ approved spec/design/plan, with terminal findings and honest evidence.
 
 ### 7.7 Outputs
 
-- Review report with review SHA, base SHA, plan/spec SHA, GitHub actor,
+- Review report with review SHA, base SHA, approved-contract SHA, GitHub actor,
   implementer/reviewer roles, independence evidence, findings, dispositions,
   validation evidence modes, and verdict.
 - List of unverified/skipped checks.

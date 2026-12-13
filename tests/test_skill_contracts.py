@@ -264,6 +264,9 @@ class SkillContractTests(unittest.TestCase):
         )
         self.assertIn("| Spec decision | Explicit change note |", design)
         self.assertNotIn("Change note or none", design)
+        review = skill_text("devflow-review")
+        self.assertIn("Standard approved change note, short plan, or spec-plan", review)
+        self.assertIn("approved-contract SHA", review)
 
     def test_tracker_writes_delegate_to_task(self) -> None:
         for name in NEW_SKILLS:

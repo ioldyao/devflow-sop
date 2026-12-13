@@ -2,15 +2,18 @@
 
 ## Revision and independence
 
-- Review SHA, base SHA, spec/design/plan SHA recorded.
+- Review SHA, base SHA, approved-contract SHA recorded (spec/design/plan or
+  risk-appropriate change note/short plan/spec-plan).
 - Implementer/reviewer roles and fresh-context evidence recorded.
 - Same GitHub account is not automatic proof of independence or
   non-independence.
-- New commit invalidates prior review/validation.
+- New substantive commit invalidates prior review/validation; an evidence-only
+  commit uses the limited final-diff policy.
 
 ## Contract and drift
 
-- The change matches the approved spec/design/plan.
+- The change matches the risk-appropriate approved contract (spec/design/plan
+  or change note/short plan/spec-plan).
 - Deviations are recorded/approved.
 - Acceptance scenarios map to tests/checks.
 - Spec drift is resolved by code fix, approved amendment, or recorded
