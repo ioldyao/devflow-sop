@@ -17,7 +17,7 @@ $ python3 -m compileall -q devflow tests
 (exit 0)
 
 $ python3 -m unittest discover -s tests -v
-Ran 357 tests in 11.492s
+Ran 357 tests in 11.493s
 OK
 
 $ git diff --check
