@@ -66,4 +66,5 @@ artifacts; the final reports and rubric results are recorded in `results.md`.
 Twelve scenarios passed in fresh subagent contexts. No scenario was marked as a
 real host or GitHub E2E. The final L1–L6 bindings are BT-10/BT-11 at `6926d5f`
 and BT-12 at `29b6325`. The final PR HEAD is recorded in PR/Issue metadata, not
-in the evidence commit.
+in the evidence commit. The independent review report is
+[`../l1-l6/review.md`](../l1-l6/review.md).
