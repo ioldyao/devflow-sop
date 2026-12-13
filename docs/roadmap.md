@@ -1,12 +1,37 @@
-# Proposed roadmap
+# Roadmap — v0.2 approved
 
-This is dependency order, not live status. GitHub Issues record actual progress. No phase is implicitly authorized.
+Status: APPROVED v0.2 roadmap (2026-12-13). Approved at review HEAD `716da60ce198e6ba8b5ccbeed086064638528ea7`. Dependency order, not live status. GitHub Issues record actual progress and ownership. No phase is implicitly authorized. The v0.1 roadmap is preserved at [history/v0.1/roadmap.md](history/v0.1/roadmap.md).
 
-1. Foundation design: validate product requirements, upstream research, licensing decision, architecture and acceptance contract.
-2. GitHub lifecycle: intake/readiness, state and identity, templates, dependencies, status queries and board projection.
-3. Native engineering workflow: design/plan, implement/debug/test, review/validate, risk-scaled delivery; optional integrations later.
-4. Persistence and recovery: remote checkpoints, handoff and fresh-clone recovery with failure reconciliation.
-5. Distribution: installation, project bootstrap, pinned upgrades, doctor and uninstall; preserve existing user rules.
-6. Host compatibility and evidence: first supported host, then additional adapters, optional skill packs, disposable test projects and documented release gates.
+## MVP phases
 
-Prioritize a complete thin vertical slice before building all adapters or automation. Use [Issues](https://github.com/ioldyao/devflow-sop/issues) for current owners, dependencies, blockers and progress. The actual MVP scope is subject to approved design.
+1. **Foundation approval.** Finalize the v0.2 requirements, architecture, acceptance, and decisions. MIT license is recorded; continue the deterministic-tool language spike; obtain test-fixture authorization. No implementation.
+2. **Native state and project setup.** Capability detection; issue status/type/fields/labels; dependencies and sub-issues; repository/project/compatible board and task-list capability levels; project configuration; project-level install skeleton; read-only status.
+3. **Intake and lifecycle.** Issue creation, classification, readiness verdicts, duplicate/precondition checks, dependencies, basic sub-issues, native status transitions, and the issue body's human snapshot.
+4. **Engineering loop.** Risk rubric; design/spec/plan; implementation; TDD; debugging; review and validation; finding disposition.
+5. **Persistence and handoff.** Task Manifest; checkpoint commit/push and remote verification; resume from a fresh clone; drift detection; ownership transfer.
+6. **Integration.** PR creation; CI/check binding; separate merge authorization; merge-fact verification; issue close (`Done`, `Not planned`, `Duplicate`).
+7. **Distribution.** Installation Manifest; version pinning; doctor; idempotent upgrade; safe uninstall; optional Claude Code plugin packaging for user-level distribution.
+8. **Validation.** Execute the applicable A01–A13 and A15–A28 scenarios on disposable fixtures, including the no-third-party native baseline and installed-but-disabled coexistence/trigger-conflict checks. Record exact host/CLI/model versions, capabilities, failures, limitations, and unexecuted scenarios. Publish compatibility evidence only for what was observed.
+
+## Post-MVP
+
+- Advanced Projects automation, views, and cross-repository aggregation.
+- Additional hosts validated with evidence.
+- Optional third-party provider invocation under the per-stage routing contract (installed-but-disabled coexistence is MVP).
+- Release and deployment workflows.
+- Optional auto-merge behind an explicit user-enabled policy.
+
+## Dependencies and boundaries
+
+- Phases 2–3 depend on foundation approval.
+- Phase 4 depends on native state and intake.
+- Phase 5 depends on the engineering contracts and Git checkpoint design.
+- Phase 6 depends on review/validation and the Task Manifest.
+- Phase 7 can start after the core contracts stabilize; it does not require every workflow phase to be complete.
+- Phase 8 depends on implemented core and distribution.
+
+The MVP is a complete vertical slice: native GitHub state, a basic board or compatible task-list capability, the engineering loop, remote checkpoint, review/validation, authorized integration and close, handoff/resume, and a safe install lifecycle. Advanced platform features are not part of the MVP.
+
+## No implicit authorization
+
+This roadmap is dependency guidance. It is not authorization to claim Issue #2–#6, implement code, create test repositories, write to remote systems, or change global environments. Each task requires its own scope and authorization.
