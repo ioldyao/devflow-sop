@@ -166,6 +166,7 @@ class CheckpointResumeCliTests(unittest.TestCase):
                 "--issue", "4",
                 "--remote", "origin",
                 "--actor", "owner",
+                "--allow-local-remote",
                 "--json",
             ]
         )
@@ -175,6 +176,21 @@ class CheckpointResumeCliTests(unittest.TestCase):
         self.assertFalse(report["claims"]["remote_recovery"])
         self.assertEqual(report["manifest"]["path"], "docs/devflow/tasks/4/manifest.json")
         self.assertEqual(report["manifest"]["head_state"], "HEAD_MATCH")
+
+    def test_declared_actor_cannot_impersonate_authenticated_actor(self):
+        code, report = self.run_cli(
+            [
+                "resume",
+                "--repo-root", str(self.work),
+                "--issue", "4",
+                "--remote", "origin",
+                "--actor", "other",
+                "--allow-local-remote",
+                "--json",
+            ]
+        )
+        self.assertEqual(code, 3)
+        self.assertEqual(report["error"]["code"], "IDENTITY_MISMATCH")
 
     def test_checkpoint_cli_plan_does_not_write(self):
         (self.work / "docs/design.md").write_text("changed\n", encoding="utf-8")

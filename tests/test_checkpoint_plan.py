@@ -102,7 +102,9 @@ class CheckpointPlanTests(unittest.TestCase):
         report = self.plan()
         self.assertFalse(report["write_performed"])
         self.assertEqual(report["durable_boundary"], "none")
-        self.assertEqual(report["outgoing"]["count"], 1)
+        self.assertEqual(report["outgoing"]["history"]["count"], 1)
+        self.assertEqual(report["outgoing"]["push"]["count"], 0)
+        self.assertEqual(report["outgoing"]["already_pushed"]["count"], 1)
         self.assertIn("notes.txt", report["outgoing"]["unselected_paths_in_history"])
         self.assertFalse(report["outgoing"]["approved"])
         self.assertEqual(self.git("rev-parse", "HEAD"), head_before)
@@ -137,6 +139,39 @@ class CheckpointPlanTests(unittest.TestCase):
         with self.assertRaises(DevflowError) as caught:
             self.plan(selected_paths=[".env"])
         self.assertEqual(caught.exception.code, PATH_INVALID)
+
+    def test_integration_branch_is_refused(self):
+        self.git("checkout", "main", cwd=self.work)
+        with self.assertRaises(DevflowError) as caught:
+            self.plan(selected_paths=["tasks/plan.md"])
+        self.assertEqual(caught.exception.code, "BRANCH_NOT_TASK")
+
+    def test_non_task_branch_requires_explicit_exception(self):
+        self.git("checkout", "-b", "feature/wrong", cwd=self.work)
+        with self.assertRaises(DevflowError) as caught:
+            self.plan(selected_paths=["tasks/plan.md"])
+        self.assertEqual(caught.exception.code, "BRANCH_NOT_TASK")
+        report = self.plan(
+            selected_paths=["tasks/plan.md"],
+            authorized_branch_exception=True,
+        )
+        self.assertTrue(report["ok"])
+
+    def test_subdirectory_worktree_is_refused(self):
+        (self.work / "nested").mkdir()
+        with self.assertRaises(DevflowError) as caught:
+            self.plan(repo=self.work / "nested")
+        self.assertEqual(caught.exception.code, "WORKTREE_INVALID")
+
+    def test_push_range_excludes_already_pushed_commits(self):
+        (self.work / "tasks/plan.md").write_text("plan v2\n", encoding="utf-8")
+        new_head = self.commit("second task commit")
+        report = self.plan(expected_remote_head=self.git("rev-parse", "refs/remotes/origin/devflow/4-task", cwd=self.work))
+        self.assertEqual(report["outgoing"]["history"]["count"], 2)
+        self.assertEqual(report["outgoing"]["already_pushed"]["count"], 1)
+        self.assertEqual(report["outgoing"]["push"]["count"], 1)
+        self.assertEqual(report["outgoing"]["push"]["commits"], [new_head])
+        self.assertNotEqual(report["outgoing"]["push"]["digest"], report["outgoing"]["history"]["digest"])
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -46,6 +47,7 @@ RECOVERY_KEYS = {"completed", "remaining", "blockers", "next"}
 HANDOFF_KEYS = {
     "from_actor", "from_agent", "from_session", "to_actor", "to_agent",
     "to_session", "state", "requested_at", "resolved_at", "note",
+    "branch", "checkpoint_sha",
 }
 HANDOFF_STATES = {
     "offered", "accept_pending_persistence", "persisted", "rejected",
@@ -101,6 +103,12 @@ def _is_int(value: Any) -> bool:
 def _validate_timestamp(value: Any, path: str) -> None:
     if not isinstance(value, str) or not TIMESTAMP_RE.fullmatch(value):
         raise _error(SCHEMA_INVALID, "timestamp must be UTC YYYY-MM-DDTHH:MM:SSZ", {"field": path})
+    try:
+        parsed = datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError as exc:
+        raise _error(SCHEMA_INVALID, "timestamp is not a real UTC date", {"field": path}) from exc
+    if parsed.strftime("%Y-%m-%dT%H:%M:%SZ") != value:
+        raise _error(SCHEMA_INVALID, "timestamp is not canonical UTC", {"field": path})
 
 
 def validate_sha(value: Any, field: str) -> str:
@@ -384,6 +392,12 @@ def validate_manifest_data(
         _validate_timestamp(handoff["requested_at"], "handoff.requested_at")
         if "resolved_at" in handoff:
             _validate_timestamp(handoff["resolved_at"], "handoff.resolved_at")
+        if "branch" in handoff:
+            handoff_branch = _validate_string(handoff["branch"], "handoff.branch", max_length=241)
+            if not BRANCH_RE.fullmatch(handoff_branch) or ".." in handoff_branch:
+                raise _error(SCHEMA_INVALID, "invalid handoff branch", {"field": "handoff.branch"})
+        if "checkpoint_sha" in handoff:
+            validate_sha(handoff["checkpoint_sha"], "handoff.checkpoint_sha")
 
     _scan_sensitive(data)
     identity = _validate_identity(data, expected_identity)
@@ -418,6 +432,9 @@ def validate_manifest_text(
         raise _error(SCHEMA_INVALID, "manifest input must be text or bytes")
     if raw_bytes > MAX_MANIFEST_BYTES:
         raise _error(MANIFEST_TOO_LARGE, "manifest exceeds maximum size", {"size": raw_bytes, "max": MAX_MANIFEST_BYTES})
-    data = _reject_duplicate_json_keys(text)
-    report = validate_manifest_data(data, expected_identity=expected_identity, raw_bytes=raw_bytes)
+    try:
+        data = _reject_duplicate_json_keys(text)
+        report = validate_manifest_data(data, expected_identity=expected_identity, raw_bytes=raw_bytes)
+    except RecursionError as exc:
+        raise _error(SCHEMA_INVALID, "manifest nesting is too deep", {"reason": "nesting_too_deep"}) from exc
     return data, report

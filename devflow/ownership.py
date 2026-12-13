@@ -28,6 +28,10 @@ def owner_status(
     *,
     agent: str | None = None,
     session: str | None = None,
+    branch: str | None = None,
+    checkpoint_sha: str | None = None,
+    handoff_authorized: bool = False,
+    manifest_historical: bool = False,
 ) -> dict[str, Any]:
     owner = (manifest or {}).get("owner") if isinstance((manifest or {}).get("owner"), dict) else {}
     handoff = (manifest or {}).get("handoff") if isinstance((manifest or {}).get("handoff"), dict) else {}
@@ -61,26 +65,52 @@ def owner_status(
         if not assignees:
             reasons.append("issue has no assignee; manifest owner is the only declaration")
 
-        if actor is None:
+        handoff_state = handoff.get("state")
+        target_actor = handoff.get("to_actor")
+        target_agent = handoff.get("to_agent")
+        target_session = handoff.get("to_session")
+        pending_candidate = (
+            handoff_state == "accept_pending_persistence"
+            and actor is not None
+            and actor == target_actor
+        )
+        if pending_candidate:
+            state = "HANDOFF_PENDING_PERSISTENCE"
+            can_continue = False
+            reasons.append("accepted handoff is pending manifest persistence")
+            if manifest_historical:
+                state = "HANDOFF_CONFLICT"
+                reasons.append("historical manifest cannot authorize current handoff persistence")
+            elif handoff.get("from_actor") != owner_actor:
+                state = "HANDOFF_CONFLICT"
+                reasons.append("handoff source does not match the manifest owner")
+            elif assignees != [target_actor]:
+                state = "HANDOFF_CONFLICT"
+                reasons.append("current issue assignee does not match the handoff target")
+            elif target_agent and agent != target_agent:
+                state = "HANDOFF_CONFLICT"
+                reasons.append("handoff target agent does not match the current agent")
+            elif target_session and session != target_session:
+                state = "HANDOFF_CONFLICT"
+                reasons.append("handoff target session does not match the current session")
+            elif handoff.get("branch") and handoff["branch"] != branch:
+                state = "HANDOFF_CONFLICT"
+                reasons.append("handoff branch does not match the current task branch")
+            elif handoff.get("checkpoint_sha") and handoff["checkpoint_sha"] != checkpoint_sha:
+                state = "HANDOFF_CONFLICT"
+                reasons.append("handoff checkpoint does not match the current checkpoint")
+            elif not handoff_authorized:
+                reasons.append("explicit handoff/takeover authorization is missing")
+            else:
+                can_continue = True
+        elif actor is None:
             state = "OWNER_CONFLICT"
             can_continue = False
             reasons.append("authenticated actor is unknown")
         elif actor != owner_actor:
-            handoff_state = handoff.get("state")
-            target_actor = handoff.get("to_actor")
-            target_session = handoff.get("to_session")
-            if handoff_state == "accept_pending_persistence" and actor == target_actor:
-                state = "HANDOFF_PENDING_PERSISTENCE"
-                can_continue = True
-                reasons.append("accepted handoff is pending manifest persistence")
-                if target_session and session and target_session != session:
-                    state = "HANDOFF_CONFLICT"
-                    can_continue = False
-                    reasons.append("handoff target session does not match current session")
-            else:
-                state = "HANDOFF_REQUIRED"
-                can_continue = False
-                reasons.append("current actor is not the manifest owner")
+            state = "HANDOFF_REQUIRED"
+            can_continue = False
+            reasons.append("current actor is not the manifest owner")
         else:
             if owner_agent and agent and owner_agent != agent:
                 state = "SESSION_CHANGED"

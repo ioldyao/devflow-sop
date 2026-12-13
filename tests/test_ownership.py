@@ -39,9 +39,99 @@ class OwnershipTests(unittest.TestCase):
                 "requested_at": "2026-12-14T00:00:00Z",
             },
         }
-        status = owner_status(manifest, issue("other"), "other")
+        status = owner_status(manifest, issue("other"), "other", handoff_authorized=True)
         self.assertEqual(status["state"], "HANDOFF_PENDING_PERSISTENCE")
         self.assertTrue(status["can_continue_without_handoff"])
+
+    def test_accept_pending_without_authorization_does_not_continue(self):
+        manifest = {
+            "owner": {"actor": "owner", "claimed_at": "2026-12-14T00:00:00Z"},
+            "handoff": {
+                "from_actor": "owner",
+                "to_actor": "other",
+                "state": "accept_pending_persistence",
+                "requested_at": "2026-12-14T00:00:00Z",
+            },
+        }
+        status = owner_status(manifest, issue("other"), "other")
+        self.assertEqual(status["state"], "HANDOFF_PENDING_PERSISTENCE")
+        self.assertFalse(status["can_continue_without_handoff"])
+
+    def test_accept_pending_requires_target_assignee(self):
+        manifest = {
+            "owner": {"actor": "owner", "claimed_at": "2026-12-14T00:00:00Z"},
+            "handoff": {
+                "from_actor": "owner",
+                "to_actor": "other",
+                "state": "accept_pending_persistence",
+                "requested_at": "2026-12-14T00:00:00Z",
+            },
+        }
+        status = owner_status(manifest, issue("owner"), "other", handoff_authorized=True)
+        self.assertEqual(status["state"], "HANDOFF_CONFLICT")
+        self.assertFalse(status["can_continue_without_handoff"])
+
+    def test_historical_handoff_cannot_authorize_current_write(self):
+        manifest = {
+            "owner": {"actor": "owner", "claimed_at": "2026-12-14T00:00:00Z"},
+            "handoff": {
+                "from_actor": "owner",
+                "to_actor": "other",
+                "state": "accept_pending_persistence",
+                "requested_at": "2026-12-14T00:00:00Z",
+            },
+        }
+        status = owner_status(
+            manifest,
+            issue("other"),
+            "other",
+            handoff_authorized=True,
+            manifest_historical=True,
+        )
+        self.assertEqual(status["state"], "HANDOFF_CONFLICT")
+
+    def test_same_actor_different_agent_handoff_is_allowed_with_authorization(self):
+        manifest = {
+            "owner": {
+                "actor": "owner",
+                "agent": "agent-a",
+                "session": "session-a",
+                "claimed_at": "2026-12-14T00:00:00Z",
+            },
+            "handoff": {
+                "from_actor": "owner",
+                "from_agent": "agent-a",
+                "to_actor": "owner",
+                "to_agent": "agent-b",
+                "to_session": "session-b",
+                "state": "accept_pending_persistence",
+                "requested_at": "2026-12-14T00:00:00Z",
+            },
+        }
+        status = owner_status(
+            manifest,
+            issue("owner"),
+            "owner",
+            agent="agent-b",
+            session="session-b",
+            handoff_authorized=True,
+        )
+        self.assertEqual(status["state"], "HANDOFF_PENDING_PERSISTENCE")
+        self.assertTrue(status["can_continue_without_handoff"])
+
+    def test_pending_session_missing_is_rejected(self):
+        manifest = {
+            "owner": {"actor": "owner", "claimed_at": "2026-12-14T00:00:00Z"},
+            "handoff": {
+                "from_actor": "owner",
+                "to_actor": "other",
+                "to_session": "session-b",
+                "state": "accept_pending_persistence",
+                "requested_at": "2026-12-14T00:00:00Z",
+            },
+        }
+        status = owner_status(manifest, issue("other"), "other", handoff_authorized=True)
+        self.assertEqual(status["state"], "HANDOFF_CONFLICT")
 
     def test_agent_session_mismatch(self):
         manifest = {

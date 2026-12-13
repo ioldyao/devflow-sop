@@ -4,14 +4,19 @@ import json
 import os
 import subprocess
 import tempfile
+import types
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from devflow.errors import DevflowError, PATH_INVALID
+from devflow.errors import DevflowError, GIT_ENV_UNSAFE, PATH_INVALID
 from devflow.gitfacts import (
+    _run_git,
+    branch_matches_pattern,
     commit_paths,
     discover_manifest_path,
     discover_task_branches,
+    git_side_effects,
     index_paths,
     local_head,
     object_type,
@@ -22,7 +27,9 @@ from devflow.gitfacts import (
     status_porcelain,
     symbolic_branch,
     validate_selected_files,
+    worktree_root,
 )
+from devflow.gitwrite import commit_staged, stage_literals
 
 
 class GitFixture:
@@ -117,6 +124,70 @@ class GitFactsTests(unittest.TestCase):
         found = discover_manifest_path(self.work, commit, "docs/devflow/tasks", 4)
         self.assertEqual(found["path"], "docs/devflow/tasks/4/manifest.json")
         self.assertFalse(found["historical"])
+
+    def test_merge_commit_paths_include_both_parent_changes(self):
+        self.fixture.git("checkout", "-b", "side", cwd=self.work)
+        (self.work / "side.txt").write_text("side\n", encoding="utf-8")
+        side_commit = self.fixture.commit(self.work, "side")
+        self.fixture.git("checkout", "main", cwd=self.work)
+        (self.work / "main.txt").write_text("main\n", encoding="utf-8")
+        self.fixture.commit(self.work, "main")
+        self.fixture.git("merge", "--no-ff", "side", "-m", "merge", cwd=self.work)
+        merge = self.fixture.git("rev-parse", "HEAD", cwd=self.work)
+        paths = {entry["path"] for entry in commit_paths(self.work, merge)}
+        self.assertEqual(paths, {"main.txt", "side.txt"})
+        self.assertEqual(side_commit, self.fixture.git("rev-parse", "side", cwd=self.work))
+
+    def test_branch_pattern_is_anchored(self):
+        self.assertTrue(branch_matches_pattern("devflow/4-task", 4, "devflow/<issue-number>-<slug>"))
+        self.assertFalse(branch_matches_pattern("feature/4-task", 4, "devflow/<issue-number>-<slug>"))
+        self.assertFalse(branch_matches_pattern("devflow/40-task", 4, "devflow/<issue-number>-<slug>"))
+
+    def test_worktree_root_rejects_subdirectory(self):
+        nested = self.work / "nested"
+        nested.mkdir()
+        with self.assertRaises(DevflowError) as caught:
+            worktree_root(nested)
+        self.assertEqual(caught.exception.code, "WORKTREE_INVALID")
+
+    def test_unsafe_git_environment_is_rejected(self):
+        with patch.dict(os.environ, {"GIT_DIR": "/tmp/evil"}, clear=False):
+            with self.assertRaises(DevflowError) as caught:
+                local_head(self.work)
+        self.assertEqual(caught.exception.code, GIT_ENV_UNSAFE)
+
+    def test_git_errors_do_not_expose_raw_stderr_credentials(self):
+        fake = types.SimpleNamespace(returncode=1, stdout=b"", stderr=b"fatal: https://user:ghp_SECRETTOKEN@example.com/repo")
+        with patch("devflow.gitfacts.subprocess.run", return_value=fake):
+            with self.assertRaises(DevflowError) as caught:
+                _run_git(self.work, ["status"])
+        serialized = json.dumps(caught.exception.to_dict())
+        self.assertNotIn("ghp_SECRETTOKEN", serialized)
+        self.assertNotIn("example.com", serialized)
+        self.assertIn("error_class", caught.exception.detail)
+
+    def test_path_entry_distinguishes_symlink_and_file(self):
+        (self.work / "real.md").write_text("real\n", encoding="utf-8")
+        (self.work / "link.md").symlink_to("real.md")
+        commit = self.fixture.commit(self.work, "file and symlink")
+        real = path_at_commit(self.work, commit, "real.md")
+        link = path_at_commit(self.work, commit, "link.md")
+        self.assertTrue(real["is_file"])
+        self.assertTrue(link["is_symlink"])
+        self.assertFalse(link["is_file"])
+
+    def test_git_side_effects_are_reported(self):
+        self.fixture.git("config", "diff.external", "/bin/false", cwd=self.work)
+        effects = git_side_effects(self.work)
+        self.assertFalse(effects["clean"])
+        self.assertIn("diff.external", effects["configured_side_effects"])
+
+    def test_literal_pathspec_commits_exact_unusual_filename(self):
+        weird = ":(glob)*.txt"
+        (self.work / weird).write_text("weird\n", encoding="utf-8")
+        stage_literals(self.work, [weird])
+        commit = commit_staged(self.work, "weird path")
+        self.assertEqual({row["path"] for row in commit_paths(self.work, commit)}, {weird})
 
 
 if __name__ == "__main__":

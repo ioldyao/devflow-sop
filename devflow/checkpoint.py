@@ -25,6 +25,7 @@ from .errors import (
     DevflowError,
 )
 from .gitfacts import (
+    assert_task_branch,
     commit_paths,
     discover_manifest_path,
     expected_remote_head_matches,
@@ -41,6 +42,7 @@ from .gitfacts import (
     validate_repo_relative_path,
     validate_selected_files,
     verify_remote_identity,
+    worktree_root,
 )
 from .manifest import validate_manifest_text
 from .ownership import owner_status
@@ -155,6 +157,19 @@ def _resolve_base_sha(
     base_branch: str,
     explicit_base_sha: str | None,
 ) -> tuple[str, str]:
+    remote_base = remote_head(root, remote, base_branch)
+    if remote_base is None:
+        raise DevflowError(
+            CAPABILITY_MISSING,
+            "configured integration branch is not present on the remote",
+            {"remote": remote, "branch": base_branch},
+        )
+    if object_type(root, remote_base) != "commit":
+        raise DevflowError(
+            CAPABILITY_MISSING,
+            "base branch tip is not a locally available commit; a separately authorized fetch is required",
+            {"remote": remote, "branch": base_branch, "base_sha": remote_base},
+        )
     if explicit_base_sha is not None:
         if not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", explicit_base_sha):
             raise DevflowError(
@@ -168,35 +183,64 @@ def _resolve_base_sha(
                 "explicit base SHA is not a locally available commit",
                 {"base_sha": explicit_base_sha},
             )
+        if not is_ancestor(root, explicit_base_sha, remote_base):
+            raise DevflowError(
+                CONFLICT,
+                "explicit base SHA is not on the observed integration branch history",
+                {"base_sha": explicit_base_sha, "integration_head": remote_base},
+            )
         return explicit_base_sha, "explicit"
-    observed = remote_head(root, remote, base_branch)
-    if observed is None:
-        raise DevflowError(
-            CAPABILITY_MISSING,
-            "configured integration branch is not present on the remote",
-            {"remote": remote, "branch": base_branch},
-        )
-    if object_type(root, observed) != "commit":
-        raise DevflowError(
-            CAPABILITY_MISSING,
-            "base branch tip is not a locally available commit; a separately authorized fetch is required",
-            {"remote": remote, "branch": base_branch, "base_sha": observed},
-        )
-    return observed, "remote_integration_branch"
+    return remote_base, "remote_integration_branch"
 
 
-def _outgoing_evidence(root: Path, base_sha: str, head: str) -> dict[str, Any]:
-    commits = outgoing_commits(root, base_sha, head)
+def _commit_evidence(root: Path, commits: Sequence[str]) -> dict[str, Any]:
     paths: dict[str, list[dict[str, str]]] = {}
     for commit in commits:
         paths[commit] = commit_paths(root, commit)
-    payload = json.dumps({"commits": commits, "paths": paths}, sort_keys=True, separators=(",", ":"))
+    payload = json.dumps({"commits": list(commits), "paths": paths}, sort_keys=True, separators=(",", ":"))
     return {
         "count": len(commits),
-        "commits": commits,
+        "commits": list(commits),
         "paths": paths,
         "digest": hashlib.sha256(payload.encode("utf-8")).hexdigest(),
-        "authorization_required": bool(commits),
+    }
+
+
+def _outgoing_evidence(
+    root: Path,
+    base_sha: str,
+    head: str,
+    remote_task_head: str | None,
+) -> dict[str, Any]:
+    history = outgoing_commits(root, base_sha, head)
+    history_evidence = _commit_evidence(root, history)
+    if remote_task_head is None:
+        already_pushed: list[str] = []
+        push_commits = history
+        push_base = base_sha
+    else:
+        if not is_ancestor(root, remote_task_head, head):
+            raise DevflowError(
+                CONFLICT,
+                "remote task head is not an ancestor of local HEAD",
+                {"remote_task_head": remote_task_head, "local_head": head},
+            )
+        if not is_ancestor(root, base_sha, remote_task_head):
+            raise DevflowError(
+                CONFLICT,
+                "remote task head is not on the configured base history",
+                {"base_sha": base_sha, "remote_task_head": remote_task_head},
+            )
+        already_pushed = outgoing_commits(root, base_sha, remote_task_head)
+        push_commits = outgoing_commits(root, remote_task_head, head)
+        push_base = remote_task_head
+    push_evidence = _commit_evidence(root, push_commits)
+    already_evidence = _commit_evidence(root, already_pushed)
+    return {
+        "history": history_evidence,
+        "push": {**push_evidence, "base": push_base},
+        "already_pushed": already_evidence,
+        "authorization_required": bool(push_commits),
     }
 
 
@@ -215,12 +259,16 @@ def build_checkpoint_plan(
     authorized_commit: bool = False,
     authorized_push: bool = False,
     authorized_tracker: bool = False,
+    authorized_branch_exception: bool = False,
+    handoff_authorized: bool = False,
+    allow_empty_selected: bool = False,
     actor: str | None = None,
     agent: str | None = None,
     session: str | None = None,
     allow_local_remote: bool = False,
 ) -> dict[str, Any]:
     root = Path(repo).resolve()
+    worktree_root(root)
     branch = symbolic_branch(root)
     if not branch:
         raise DevflowError(
@@ -229,9 +277,9 @@ def build_checkpoint_plan(
             {},
         )
     head = local_head(root)
-    selected = validate_selected_files(root, selected_paths)
+    selected = validate_selected_files(root, selected_paths, allow_empty=allow_empty_selected)
     selected_set = set(selected)
-    index = staged_path_conflicts(root, selected)
+    index = staged_path_conflicts(root, selected, allow_empty=allow_empty_selected)
     if not index["ok"]:
         raise DevflowError(
             INDEX_CONFLICT,
@@ -268,6 +316,14 @@ def build_checkpoint_plan(
     base_branch = repository.get("integration_branch")
     if not isinstance(base_branch, str) or not base_branch:
         raise DevflowError(CAPABILITY_MISSING, "configured integration branch is unavailable", {})
+    task_branch_pattern = repository.get("task_branch_pattern", "devflow/<issue-number>-<slug>")
+    assert_task_branch(
+        branch,
+        issue["number"],
+        task_branch_pattern,
+        base_branch,
+        authorized_exception=authorized_branch_exception,
+    )
     docs_root = (config.get("docs") or {}).get("root", "docs/devflow/tasks")
     try:
         validate_repo_relative_path(docs_root)
@@ -330,11 +386,17 @@ def build_checkpoint_plan(
             "configured base revision is not an ancestor of local HEAD",
             {"base_sha": resolved_base_sha, "local_head": head},
         )
-    outgoing = _outgoing_evidence(root, resolved_base_sha, head)
-    range_paths = {entry["path"] for paths in outgoing["paths"].values() for entry in paths}
-    unselected_range_paths = sorted(range_paths - selected_set)
+    outgoing = _outgoing_evidence(root, resolved_base_sha, head, observed_head)
+    push_paths = {entry["path"] for paths in outgoing["push"]["paths"].values() for entry in paths}
+    history_paths = {
+        entry["path"]
+        for paths in outgoing["history"]["paths"].values()
+        for entry in paths
+    }
+    unselected_push_paths = sorted(push_paths - selected_set)
+    unselected_history_paths = sorted(history_paths - selected_set)
     outgoing_approved = bool(
-        approved_outgoing_digest and approved_outgoing_digest == outgoing["digest"]
+        approved_outgoing_digest and approved_outgoing_digest == outgoing["push"]["digest"]
     )
     if approved_outgoing_digest and not outgoing_approved:
         raise DevflowError(
@@ -342,13 +404,24 @@ def build_checkpoint_plan(
             "approved outgoing digest does not match the inspected commit range",
             {
                 "approved": approved_outgoing_digest,
-                "observed": outgoing["digest"],
-                "commits": outgoing["commits"],
+                "observed": outgoing["push"]["digest"],
+                "commits": outgoing["push"]["commits"],
             },
         )
 
-    owner = owner_status(manifest, issue, actor, agent=agent, session=session)
-    if owner["state"] in OWNER_BLOCKING_STATES:
+    owner = owner_status(
+        manifest,
+        issue,
+        actor,
+        agent=agent,
+        session=session,
+        branch=branch,
+        checkpoint_sha=(manifest or {}).get("checkpoint", {}).get("recorded_sha", head),
+        handoff_authorized=handoff_authorized,
+    )
+    if owner["state"] in OWNER_BLOCKING_STATES or (
+        owner["state"] == "HANDOFF_PENDING_PERSISTENCE" and not owner["can_continue_without_handoff"]
+    ):
         raise DevflowError(CONFLICT, "checkpoint owner/handoff preflight did not pass", owner)
 
     missing_authorizations: list[str] = []
@@ -356,9 +429,9 @@ def build_checkpoint_plan(
         missing_authorizations.append("manifest owner declaration")
     if dirty_selected and not authorized_commit:
         missing_authorizations.append("commit selected paths")
-    if outgoing["commits"] and not authorized_push:
+    if outgoing["push"]["commits"] and not authorized_push:
         missing_authorizations.append("push outgoing commit range")
-    if outgoing["commits"] and not outgoing_approved:
+    if outgoing["push"]["commits"] and not outgoing_approved:
         missing_authorizations.append("approve outgoing commit range digest")
     if authorized_push and dirty_selected and not authorized_commit:
         missing_authorizations.append("commit selected paths before push")
@@ -408,7 +481,8 @@ def build_checkpoint_plan(
             "source_revision": head,
             "destination_ref": "refs/heads/%s" % branch,
             "remote": remote,
-            "unselected_paths_in_history": unselected_range_paths,
+            "unselected_paths_in_history": unselected_history_paths,
+            "unselected_paths_in_push": unselected_push_paths,
             "approved": outgoing_approved,
             "approval_digest": approved_outgoing_digest,
         },

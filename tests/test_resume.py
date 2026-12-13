@@ -64,7 +64,7 @@ class ResumeTests(unittest.TestCase):
         self.git("commit", "-m", message, cwd=self.work)
         return self.git("rev-parse", "HEAD", cwd=self.work)
 
-    def write_manifest(self, checkpoint_sha: str, *, issue_number: int = 4) -> str:
+    def write_manifest(self, checkpoint_sha: str, *, issue_number: int = 4, document_path: str = "docs/design.md") -> str:
         manifest = {
             "schema": "devflow.task-manifest/v1",
             "task": {
@@ -82,7 +82,7 @@ class ResumeTests(unittest.TestCase):
             },
             "documents": {
                 "design": {
-                    "path": "docs/design.md",
+                    "path": document_path,
                     "sha": checkpoint_sha,
                 }
             },
@@ -125,6 +125,8 @@ class ResumeTests(unittest.TestCase):
             "branch_pattern": "devflow/<issue-number>-<slug>",
             "docs_root": "docs/devflow/tasks",
             "current_actor": "owner",
+            "allow_local_remote": True,
+            "integration_branch": "main",
         }
         arguments.update(overrides)
         return build_resume_report(**arguments)
@@ -140,8 +142,8 @@ class ResumeTests(unittest.TestCase):
         self.assertIn("EVIDENCE_UNRECOVERABLE", report["blockers"])
         self.assertEqual(report["writes"], {"checkout": False, "commit": False, "push": False, "tracker": False, "claim": False})
 
-    def test_authorized_fetch_evidence_and_independent_clone_confirm_recovery(self):
-        checkpoint_sha, _manifest_commit = self.make_history()
+    def test_local_ref_claim_does_not_prove_remote_recoverability(self):
+        _checkpoint_sha, _manifest_commit = self.make_history()
         remote_head = self.git("rev-parse", "devflow/4-task", cwd=self.work)
         self.git(
             "fetch",
@@ -152,9 +154,20 @@ class ResumeTests(unittest.TestCase):
         report = self.resume(
             fetched_refs=[{"ref": "refs/devflow/fetch/issue-4", "sha": remote_head}]
         )
+        self.assertTrue(report["documents"]["design"]["remote_ref_contains"])
+        self.assertFalse(report["documents"]["design"]["remote_recoverable_confirmed"])
+        self.assertFalse(report["claims"]["remote_recovery"])
+
+    def test_authorized_controlled_fetch_and_independent_clone_confirm_recovery(self):
+        checkpoint_sha, _manifest_commit = self.make_history()
+        report = self.resume(
+            fetch_authorized=True,
+            fetch_ref="refs/devflow/fetch/issue-4",
+        )
         self.assertTrue(report["documents"]["design"]["remote_recoverable_confirmed"])
         self.assertTrue(report["claims"]["remote_recovery"])
         self.assertNotIn("EVIDENCE_UNRECOVERABLE", report["blockers"])
+        self.assertEqual(report["remote"]["fetch"]["method"], "controlled_fetch")
 
         clone = self.root / "independent-clone"
         self.git("clone", "--quiet", str(self.bare), str(clone), cwd=self.root)
@@ -222,6 +235,58 @@ class ResumeTests(unittest.TestCase):
         report = self.resume()
         self.assertTrue(report["local"]["local_only"])
         self.assertIn("LOCAL_ONLY", report["blockers"])
+
+    def test_local_remote_is_refused_without_test_isolation(self):
+        self.make_history()
+        with self.assertRaises(DevflowError) as caught:
+            self.resume(allow_local_remote=False)
+        self.assertEqual(caught.exception.code, "IDENTITY_MISMATCH")
+
+    def test_fresh_clone_on_main_is_not_local_only(self):
+        self.make_history()
+        clone = self.root / "fresh-clone"
+        self.git("clone", "--quiet", "--branch", "main", str(self.bare), str(clone), cwd=self.root)
+        report = self.resume(repo=clone)
+        self.assertEqual(report["local"]["current_branch"], "main")
+        self.assertEqual(report["local"]["state"], "different_branch")
+        self.assertFalse(report["local"]["local_only"])
+        self.assertNotIn("LOCAL_ONLY", report["blockers"])
+        self.assertEqual(report["remote"]["identity"]["kind"], "local")
+
+    def test_recommendation_does_not_continue_when_evidence_is_unconfirmed(self):
+        self.make_history()
+        report = self.resume()
+        self.assertFalse(report["eligible_for_implementation"])
+        self.assertNotEqual(report["recommended_stage"], "devflow-implement")
+        self.assertIn("EVIDENCE_UNRECOVERABLE", report["blockers"])
+        self.assertEqual(report["live_facts"]["pull_requests"], "not_collected")
+        self.assertEqual(report["live_facts"]["checks"], "not_collected")
+
+    def test_historical_manifest_fallback_after_tip_deletion(self):
+        _checkpoint_sha, manifest_commit = self.make_history()
+        (self.work / "docs/devflow/tasks/4/manifest.json").unlink()
+        self.commit("delete manifest at tip")
+        self.git("push", cwd=self.work)
+        report = self.resume()
+        self.assertTrue(report["manifest"]["historical"])
+        self.assertEqual(report["manifest"]["manifest_commit"], manifest_commit)
+        self.assertIn("MANIFEST_HISTORICAL", report["blockers"])
+
+    def test_symlink_document_is_not_a_recoverable_document_file(self):
+        (self.work / "docs").mkdir()
+        (self.work / "docs/design.md").write_text("design\n", encoding="utf-8")
+        checkpoint_sha = self.commit("checkpoint")
+        (self.work / "docs/link.md").symlink_to("design.md")
+        symlink_commit = self.commit("symlink")
+        self.write_manifest(symlink_commit, document_path="docs/link.md")
+        self.git("push", "-u", "origin", "devflow/4-task", cwd=self.work)
+        report = self.resume()
+        evidence = report["documents"]["design"]
+        self.assertTrue(evidence["is_symlink"])
+        self.assertFalse(evidence["path_resolves_at_sha"])
+        self.assertEqual(evidence["state"], "EVIDENCE_MISSING")
+        self.assertIn("EVIDENCE_MISSING", report["blockers"])
+        self.assertNotEqual(checkpoint_sha, symlink_commit)
 
 
 if __name__ == "__main__":

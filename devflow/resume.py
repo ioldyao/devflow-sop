@@ -8,6 +8,7 @@ from typing import Any
 from .errors import (
     BRANCH_AMBIGUOUS,
     BRANCH_MISSING,
+    BRANCH_NOT_TASK,
     EVIDENCE_MISSING,
     EVIDENCE_STALE,
     EVIDENCE_UNRECOVERABLE,
@@ -28,6 +29,7 @@ from .errors import (
 )
 from .gitfacts import (
     _run_git,
+    assert_task_branch,
     discover_manifest_path,
     discover_task_branches,
     is_ancestor,
@@ -40,8 +42,12 @@ from .gitfacts import (
     remote_head,
     resolve_ref,
     status_porcelain,
+    symbolic_branch,
     validate_repo_relative_path,
+    verify_remote_identity,
+    worktree_root,
 )
+from .gitwrite import TEMP_FETCH_PREFIX, controlled_fetch
 from .manifest import validate_manifest_text
 from .ownership import owner_status
 
@@ -102,7 +108,9 @@ def _document_evidence(
         "object_local": False,
         "path_resolves_at_sha": False,
         "type": None,
+        "is_file": False,
     }
+    document_file = bool(resolved["path_resolves_at_sha"] and resolved.get("is_file"))
     observed_containing: list[str] = []
     confirmed_containing: list[str] = []
     if object_local:
@@ -119,7 +127,7 @@ def _document_evidence(
             except DevflowError:
                 continue
     remote_confirmed = bool(confirmed_containing)
-    if not resolved["path_resolves_at_sha"] or resolved.get("type") != "blob":
+    if not document_file:
         state = EVIDENCE_MISSING
     elif remote_confirmed:
         state = "remote_recoverable_confirmed"
@@ -129,7 +137,11 @@ def _document_evidence(
         "path": path,
         "sha": sha,
         "object_local": object_local,
-        "path_resolves_at_sha": bool(resolved["path_resolves_at_sha"] and resolved.get("type") == "blob"),
+        "path_resolves_at_sha": document_file,
+        "object_mode": resolved.get("mode"),
+        "is_symlink": bool(resolved.get("is_symlink")),
+        "is_gitlink": bool(resolved.get("is_gitlink")),
+        "is_tree": bool(resolved.get("is_tree")),
         "remote_ref_contains": bool(observed_containing),
         "remote_recoverable_confirmed": remote_confirmed,
         "containing_refs": observed_containing,
@@ -151,7 +163,14 @@ def _validate_supplied_refs(refs: list[dict[str, str]]) -> list[dict[str, str]]:
             )
         if object_id_invalid(ref["sha"]):
             raise DevflowError(REMOTE_OBJECTS_UNREADABLE, "supplied fetched ref evidence is invalid", {})
-        normalized.append({"ref": ref["ref"], "sha": ref["sha"]})
+        normalized.append(
+            {
+                "ref": ref["ref"],
+                "sha": ref["sha"],
+                "source": "caller_local_ref_claim",
+                "remote_recoverability_proof": False,
+            }
+        )
     return normalized
 
 
@@ -165,6 +184,7 @@ def _no_manifest_report(
     identity: dict[str, Any],
     issue: dict[str, Any],
     remote: str,
+    remote_identity: dict[str, Any],
     branch: str,
     live_remote_head: str,
     candidates: list[dict[str, str]],
@@ -175,14 +195,10 @@ def _no_manifest_report(
     fetch_required: bool = False,
 ) -> dict[str, Any]:
     current_head = local_head(repo)
-    try:
-        dirty = status_porcelain(repo)
-    except DevflowError:
-        dirty = [{"status": "??", "path": "<unreadable>", "original_path": None}]
-    local_only = bool(dirty) or current_head != live_remote_head
+    local = _local_task_state(repo, branch, live_remote_head, current_head)
     owner = owner_status(None, issue, current_actor, agent=current_agent, session=current_session)
     blockers = [blocker]
-    if local_only and not fetch_required:
+    if local["local_only"] and not fetch_required:
         blockers.append("LOCAL_ONLY")
     return {
         "ok": True,
@@ -196,8 +212,15 @@ def _no_manifest_report(
             "snapshot_drift": None,
         },
         "branch": {"name": branch, "candidates": candidates},
-        "remote": {"name": remote, "head": live_remote_head, "refs": [], "remote_tip_recoverability_confirmed": False},
-        "local": {"head": current_head, "dirty": dirty, "local_only": local_only},
+        "remote": {
+            "name": remote,
+            "identity": remote_identity,
+            "head": live_remote_head,
+            "refs": [],
+            "remote_tip_recoverability_confirmed": False,
+            "fetch": None,
+        },
+        "local": {"head": current_head, **{key: value for key, value in local.items() if key != "dirty"}},
         "manifest": {
             "path": None,
             "source": None,
@@ -215,11 +238,75 @@ def _no_manifest_report(
         "documents": {},
         "evidence": {"validation": None, "review": None, "stale": {"validation": False, "review": False}},
         "owner": owner,
+        "local_ref_claims": [],
         "fetched_refs": [],
+        "live_facts": {
+            "issue_status": (issue.get("lifecycle") or {}).get("state"),
+            "pull_requests": "not_collected",
+            "checks": "not_collected",
+            "dependencies": "not_collected",
+            "collection": "issue_facts_only",
+        },
         "blockers": sorted(set(blockers)),
+        "eligible_for_implementation": False,
+        "recommended_stage": "devflow-task",
         "recommended_next": "devflow-task",
         "writes": {"checkout": False, "commit": False, "push": False, "tracker": False, "claim": False},
-        "claims": {"remote_recovery": False, "engineering_acceptance": False, "done": False},
+        "claims": {
+            "remote_checkpoint_recoverable": False,
+            "remote_recovery": False,
+            "engineering_acceptance": False,
+            "done": False,
+        },
+    }
+
+
+def _local_task_state(
+    repo: str | Path,
+    branch: str,
+    live_remote_head: str,
+    current_head: str,
+) -> dict[str, Any]:
+    current_branch = symbolic_branch(repo)
+    local_task_ref = resolve_ref(repo, "refs/heads/%s" % branch)
+    try:
+        dirty = status_porcelain(repo)
+    except DevflowError:
+        dirty = [{"status": "??", "path": "<unreadable>", "original_path": None}]
+
+    def relationship(local_sha: str | None) -> str:
+        if local_sha is None:
+            return "absent"
+        if local_sha == live_remote_head:
+            return "equal"
+        if is_ancestor(repo, live_remote_head, local_sha):
+            return "ahead"
+        if is_ancestor(repo, local_sha, live_remote_head):
+            return "behind"
+        return "diverged"
+
+    if current_branch == branch:
+        relation = relationship(current_head)
+        worktree_state = "dirty" if dirty else "clean"
+        if relation == "equal":
+            state = worktree_state
+        else:
+            state = relation
+        task_ref_state = relation
+    else:
+        task_ref_state = relationship(local_task_ref)
+        state = "different_branch"
+        worktree_state = "dirty_on_other_branch" if dirty else "clean_other_branch"
+    local_only = state in {"dirty", "ahead", "diverged"} or task_ref_state in {"ahead", "diverged"}
+    return {
+        "current_branch": current_branch,
+        "task_branch_checked_out": current_branch == branch,
+        "task_ref": local_task_ref,
+        "task_ref_state": task_ref_state,
+        "worktree_state": worktree_state,
+        "state": state,
+        "dirty": dirty,
+        "local_only": local_only,
     }
 
 
@@ -234,19 +321,36 @@ def build_resume_report(
     current_actor: str | None,
     current_agent: str | None = None,
     current_session: str | None = None,
+    integration_branch: str | None = None,
     explicit_branch: str | None = None,
     explicit_manifest_path: str | None = None,
     fetched_refs: list[dict[str, str]] | None = None,
+    fetch_authorized: bool = False,
+    fetch_ref: str | None = None,
+    live_facts: dict[str, Any] | None = None,
+    allow_local_remote: bool = False,
+    authorized_branch_exception: bool = False,
+    handoff_authorized: bool = False,
 ) -> dict[str, Any]:
-    """Build a resume report without checkout, commit, push, fetch, or tracker write.
+    """Build a resume report without checkout, commit, push, or tracker write.
 
-    `fetched_refs` must only be supplied after a caller independently obtains
-    fetch authorization and fetches into a dedicated temporary ref. This
-    function neither verifies authorization nor acquires objects itself.
+    Caller-supplied `fetched_refs` are local claims only and never prove remote
+    recoverability. Only an internally performed controlled fetch, explicitly
+    authorized for this call, can do that. This function never fetches unless
+    `fetch_authorized` is true.
     """
     identity = _identity_from_issue(repository, issue)
+    root = Path(repo).resolve()
+    worktree_root(root)
+    remote_identity = verify_remote_identity(
+        root,
+        remote,
+        identity["repository_full_name"],
+        push=False,
+        allow_local_remote=allow_local_remote,
+    )
     candidates = discover_task_branches(
-        repo,
+        root,
         remote,
         issue["number"],
         branch_pattern or "devflow/<issue-number>-<slug>",
@@ -262,25 +366,54 @@ def build_resume_report(
         raise DevflowError(BRANCH_AMBIGUOUS, "multiple task branch candidates require human selection", {"candidates": candidates})
 
     branch = candidates[0]["branch"]
+    if integration_branch:
+        assert_task_branch(
+            branch,
+            issue["number"],
+            branch_pattern,
+            integration_branch,
+            authorized_exception=authorized_branch_exception,
+        )
     live_remote_head = remote_head(repo, remote, branch)
     if live_remote_head is None:
         raise DevflowError(BRANCH_MISSING, "selected branch disappeared from the remote", {"branch": branch})
-    refs = _validate_supplied_refs(list(fetched_refs or []))
-    for ref in refs:
+    local_ref_claims = _validate_supplied_refs(list(fetched_refs or []))
+    for ref in local_ref_claims:
         resolved_ref = resolve_ref(repo, ref["ref"])
         if resolved_ref != ref["sha"]:
             raise DevflowError(
                 REMOTE_OBJECTS_UNREADABLE,
-                "supplied fetched-ref evidence does not match the local temporary ref",
+                "caller-supplied fetched-ref evidence does not match the local temporary ref",
                 {"ref": ref["ref"], "expected_sha": ref["sha"], "observed_sha": resolved_ref},
             )
-    temporary_ref_shas = {ref["sha"] for ref in refs}
-    remote_ref = {"ref": "refs/heads/%s" % branch, "sha": live_remote_head}
-    observed_refs = [remote_ref, *refs]
-    tip_remote_confirmed = live_remote_head in temporary_ref_shas
-    confirmation_refs = refs.copy()
-    if tip_remote_confirmed:
-        confirmation_refs.append(remote_ref)
+    controlled = None
+    if fetch_authorized:
+        if not fetch_ref or not fetch_ref.startswith(TEMP_FETCH_PREFIX):
+            raise DevflowError(
+                PATH_INVALID,
+                "authorized fetch requires a dedicated refs/devflow/fetch/ destination",
+                {"ref": fetch_ref},
+            )
+        controlled = controlled_fetch(repo, remote, branch, fetch_ref)
+        if controlled["sha"] != live_remote_head:
+            raise DevflowError(
+                REMOTE_OBJECTS_UNREADABLE,
+                "controlled fetch did not resolve to the live remote head; remote may have changed",
+                {
+                    "live_remote_head": live_remote_head,
+                    "fetched_head": controlled["sha"],
+                    "ref": fetch_ref,
+                },
+            )
+    remote_ref = {"ref": "refs/heads/%s" % branch, "sha": live_remote_head, "source": "live_remote_ref"}
+    observed_refs = [remote_ref]
+    confirmation_refs: list[dict[str, str]] = []
+    if controlled is not None:
+        observed_refs.append(controlled)
+        confirmation_refs.append(controlled)
+        tip_remote_confirmed = True
+    else:
+        tip_remote_confirmed = False
     tip_type = object_type(repo, live_remote_head)
     if tip_type == "missing":
         return _no_manifest_report(
@@ -288,6 +421,7 @@ def build_resume_report(
             identity=identity,
             issue=issue,
             remote=remote,
+            remote_identity=remote_identity,
             branch=branch,
             live_remote_head=live_remote_head,
             candidates=candidates,
@@ -303,6 +437,7 @@ def build_resume_report(
             identity=identity,
             issue=issue,
             remote=remote,
+            remote_identity=remote_identity,
             branch=branch,
             live_remote_head=live_remote_head,
             candidates=candidates,
@@ -331,6 +466,7 @@ def build_resume_report(
             identity=identity,
             issue=issue,
             remote=remote,
+            remote_identity=remote_identity,
             branch=branch,
             live_remote_head=live_remote_head,
             candidates=candidates,
@@ -346,6 +482,7 @@ def build_resume_report(
             identity=identity,
             issue=issue,
             remote=remote,
+            remote_identity=remote_identity,
             branch=branch,
             live_remote_head=live_remote_head,
             candidates=candidates,
@@ -370,6 +507,7 @@ def build_resume_report(
             identity=identity,
             issue=issue,
             remote=remote,
+            remote_identity=remote_identity,
             branch=branch,
             live_remote_head=live_remote_head,
             candidates=candidates,
@@ -431,6 +569,10 @@ def build_resume_report(
         current_actor,
         agent=current_agent,
         session=current_session,
+        branch=branch,
+        checkpoint_sha=recorded_sha,
+        handoff_authorized=handoff_authorized,
+        manifest_historical=manifest_report.get("historical_manifest", False),
     )
     if owner["state"] in OWNER_CONFLICT_STATES:
         owner_code = OWNER_CONFLICT
@@ -452,11 +594,9 @@ def build_resume_report(
         }
 
     current_head = local_head(repo)
-    try:
-        dirty = status_porcelain(repo)
-    except DevflowError:
-        dirty = [{"status": "??", "path": "<unreadable>", "original_path": None}]
-    local_only = bool(dirty) or current_head != live_remote_head
+    local = _local_task_state(repo, branch, live_remote_head, current_head)
+    dirty = local["dirty"]
+    local_only = local["local_only"]
     blockers = []
     if manifest_report.get("recovery_state") != "complete":
         blockers.append("RECOVERY_CONTEXT_INSUFFICIENT")
@@ -481,6 +621,39 @@ def build_resume_report(
         item["remote_recoverable_confirmed"] for item in documents.values()
     ) if documents else True
     checkpoint_recoverable = bool(checkpoint_remote_confirmed and documents_confirmed)
+    blocker_set = set(blockers)
+    issue_closed = bool(
+        issue.get("issue_state") == "closed"
+        or live_status in {"Done", "Not planned", "Duplicate"}
+    )
+    if issue_closed:
+        recommended_stage = "done"
+        eligible_for_implementation = False
+    elif owner_code:
+        recommended_stage = "devflow-task"
+        eligible_for_implementation = False
+    elif blocker_set & {"RECOVERY_CONTEXT_INSUFFICIENT", MANIFEST_MISSING, MANIFEST_PATH_UNKNOWN, MANIFEST_HISTORICAL}:
+        recommended_stage = "devflow-task"
+        eligible_for_implementation = False
+    elif blocker_set & {EVIDENCE_MISSING, EVIDENCE_UNRECOVERABLE}:
+        recommended_stage = "devflow-checkpoint"
+        eligible_for_implementation = False
+    elif EVIDENCE_STALE in blocker_set:
+        recommended_stage = "devflow-review"
+        eligible_for_implementation = False
+    elif blocker_set:
+        recommended_stage = "devflow-task"
+        eligible_for_implementation = False
+    else:
+        recommended_stage = "devflow-implement"
+        eligible_for_implementation = True
+    live_facts = live_facts or {
+        "issue_status": live_status,
+        "pull_requests": "not_collected",
+        "checks": "not_collected",
+        "dependencies": "not_collected",
+        "collection": "issue_facts_only",
+    }
     return {
         "ok": True,
         "mode": "resume_read_only",
@@ -495,11 +668,17 @@ def build_resume_report(
         "branch": {"name": branch, "candidates": candidates},
         "remote": {
             "name": remote,
+            "identity": remote_identity,
             "head": live_remote_head,
             "refs": observed_refs,
             "remote_tip_recoverability_confirmed": tip_remote_confirmed,
+            "fetch": controlled,
         },
-        "local": {"head": current_head, "dirty": dirty, "local_only": local_only},
+        "local": {
+            "head": current_head,
+            "dirty": dirty,
+            **{key: value for key, value in local.items() if key != "dirty"},
+        },
         "manifest": {
             "path": manifest_path,
             "source": discovery.get("source"),
@@ -524,9 +703,13 @@ def build_resume_report(
             "stale": stale_evidence,
         },
         "owner": owner,
-        "fetched_refs": refs,
-        "blockers": sorted(set(blockers)),
-        "recommended_next": "devflow-review" if any(stale_evidence.values()) else "devflow-implement",
+        "local_ref_claims": local_ref_claims,
+        "fetched_refs": local_ref_claims,
+        "live_facts": live_facts,
+        "blockers": sorted(blocker_set),
+        "eligible_for_implementation": eligible_for_implementation,
+        "recommended_stage": recommended_stage,
+        "recommended_next": recommended_stage,
         "writes": {"checkout": False, "commit": False, "push": False, "tracker": False, "claim": False},
         "claims": {
             "remote_checkpoint_recoverable": checkpoint_recoverable,

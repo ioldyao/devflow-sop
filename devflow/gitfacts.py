@@ -17,8 +17,11 @@ from urllib.parse import urlparse
 from .errors import (
     BRANCH_AMBIGUOUS,
     BRANCH_MISSING,
+    BRANCH_NOT_TASK,
     CAPABILITY_MISSING,
+    GIT_ENV_UNSAFE,
     GIT_MISSING,
+    GIT_SIDE_EFFECT,
     IDENTITY_MISMATCH,
     INDEX_CONFLICT,
     MANIFEST_PATH_UNKNOWN,
@@ -26,15 +29,79 @@ from .errors import (
     PATH_INVALID,
     REMOTE_OBJECTS_UNREADABLE,
     REMOTE_HEAD_CHANGED,
+    WORKTREE_INVALID,
     DevflowError,
 )
 from .identity import GitRemote, discover_remotes, parse_remote_url
-from .redact import redact_text, sanitize_remote_url
+from .redact import sanitize_remote_url
 
 TIMEOUT_SECONDS = 15
 MAX_OUTPUT_BYTES = 2 * 1024 * 1024
 MAX_MANIFEST_HISTORY_COMMITS = 50
 SHA_RE = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")
+UNSAFE_GIT_ENV = {
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_NAMESPACE",
+    "GIT_COMMON_DIR",
+    "GIT_CEILING_DIRECTORIES",
+    "GIT_DISCOVERY_ACROSS_FILESYSTEM",
+    "GIT_CONFIG",
+    "GIT_EXTERNAL_DIFF",
+}
+
+
+def _check_git_environment() -> None:
+    for key in UNSAFE_GIT_ENV:
+        if key in os.environ:
+            raise DevflowError(
+                GIT_ENV_UNSAFE,
+                "unsafe Git environment override is set; refusing to infer repository identity",
+                {"variable": key},
+            )
+    global_config = os.environ.get("GIT_CONFIG_GLOBAL")
+    if global_config and Path(global_config).resolve() != Path("/dev/null").resolve():
+        raise DevflowError(
+            GIT_ENV_UNSAFE,
+            "GIT_CONFIG_GLOBAL points outside the isolated test configuration",
+            {"variable": "GIT_CONFIG_GLOBAL"},
+        )
+    system_config = os.environ.get("GIT_CONFIG_SYSTEM")
+    if system_config and Path(system_config).resolve() != Path("/dev/null").resolve():
+        raise DevflowError(
+            GIT_ENV_UNSAFE,
+            "GIT_CONFIG_SYSTEM points outside the isolated test configuration",
+            {"variable": "GIT_CONFIG_SYSTEM"},
+        )
+    for key in os.environ:
+        if key == "GIT_CONFIG_COUNT" or key.startswith("GIT_CONFIG_KEY_") or key.startswith("GIT_CONFIG_VALUE_"):
+            raise DevflowError(
+                GIT_ENV_UNSAFE,
+                "Git config injection environment is set",
+                {"variable": key},
+            )
+
+
+def _git_error_class(stderr: bytes) -> str:
+    text = stderr.decode("utf-8", errors="replace").casefold()
+    if "not a git repository" in text:
+        return "not_a_repository"
+    if "could not resolve host" in text or "connection refused" in text or "timed out" in text:
+        return "network"
+    if "authentication failed" in text or "permission denied" in text or "access denied" in text:
+        return "authentication"
+    if "no such remote" in text:
+        return "missing_remote"
+    if "non-fast-forward" in text or "would be overwritten" in text or "failed to push" in text:
+        return "push_rejected"
+    if "hook" in text and ("declined" in text or "failed" in text):
+        return "hook"
+    if "unknown option" in text or "usage:" in text:
+        return "unsupported_command"
+    return "unclassified"
 
 
 @dataclass(frozen=True)
@@ -53,12 +120,15 @@ def _run_git(
     env_overrides: dict[str, str] | None = None,
     check: bool = True,
 ) -> GitResult:
+    _check_git_environment()
     root = Path(repo_root).resolve()
     argv = ("git", "-C", str(root), *args)
     env = os.environ.copy()
     env.update({
         "GIT_TERMINAL_PROMPT": "0",
         "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_LITERAL_PATHSPECS": "1",
+        "GIT_NO_REPLACE_OBJECTS": "1",
         "GIT_PAGER": "cat",
         "PAGER": "cat",
     })
@@ -83,7 +153,7 @@ def _run_git(
             {
                 "command": args[0] if args else "git",
                 "returncode": proc.returncode,
-                "stderr": redact_text(proc.stderr.decode("utf-8", errors="replace")[:2000]),
+                "error_class": _git_error_class(proc.stderr),
             },
         )
     return result
@@ -99,6 +169,23 @@ def _decode(data: bytes, field: str) -> str:
 def repo_root(path: str | Path = ".") -> str:
     result = _run_git(path, ["rev-parse", "--show-toplevel"])
     return str(Path(_decode(result.stdout, "repo_root").strip()).resolve())
+
+
+def worktree_root(path: str | Path = ".") -> str:
+    """Require the supplied path to be the worktree root, not a subdirectory."""
+    resolved = Path(path).resolve()
+    top = repo_root(path)
+    if resolved != Path(top):
+        raise DevflowError(
+            WORKTREE_INVALID,
+            "checkpoint/resume must run at the worktree root",
+            {"supplied": str(resolved), "worktree_root": top},
+        )
+    return top
+
+
+def ensure_worktree_root(path: str | Path = ".") -> str:
+    return worktree_root(path)
 
 
 def local_head(path: str | Path = ".") -> str:
@@ -167,8 +254,15 @@ def validate_repo_relative_path(value: str) -> str:
     return value
 
 
-def validate_selected_files(repo: str | Path, selected: Sequence[str]) -> list[str]:
+def validate_selected_files(
+    repo: str | Path,
+    selected: Sequence[str],
+    *,
+    allow_empty: bool = False,
+) -> list[str]:
     if not selected:
+        if allow_empty:
+            return []
         raise DevflowError(PATH_INVALID, "at least one explicit file path is required", {})
     normalized: list[str] = []
     seen: set[str] = set()
@@ -182,11 +276,13 @@ def validate_selected_files(repo: str | Path, selected: Sequence[str]) -> list[s
             if not resolved_parent.is_relative_to(root):
                 raise DevflowError(PATH_INVALID, "selected path escapes repository through parent", {"path": value})
             if candidate.exists() or candidate.is_symlink():
+                if candidate.is_symlink():
+                    raise DevflowError(PATH_INVALID, "symlink selected paths are not supported", {"path": value})
                 resolved = candidate.resolve(strict=True)
                 if not resolved.is_relative_to(root):
                     raise DevflowError(PATH_INVALID, "selected path escapes repository through symlink", {"path": value})
                 if resolved.is_dir():
-                    raise DevflowError(PATH_INVALID, "directories are not accepted in Slice A selected files", {"path": value})
+                    raise DevflowError(PATH_INVALID, "directories are not accepted in selected files", {"path": value})
         except OSError as exc:
             raise DevflowError(PATH_INVALID, "selected path cannot be resolved safely", {"path": value}) from exc
         lowered = value.casefold()
@@ -198,8 +294,13 @@ def validate_selected_files(repo: str | Path, selected: Sequence[str]) -> list[s
     return normalized
 
 
-def staged_path_conflicts(repo: str | Path, selected: Sequence[str]) -> dict[str, Any]:
-    selected_set = set(validate_selected_files(repo, selected))
+def staged_path_conflicts(
+    repo: str | Path,
+    selected: Sequence[str],
+    *,
+    allow_empty: bool = False,
+) -> dict[str, Any]:
+    selected_set = set(validate_selected_files(repo, selected, allow_empty=allow_empty))
     staged = index_paths(repo)
     unexpected = [entry for entry in staged if entry["path"] not in selected_set]
     return {
@@ -278,7 +379,7 @@ def remote_head(repo: str | Path, remote: str, branch: str) -> str | None:
     ref = "refs/heads/%s" % branch
     result = _run_git(repo, ["ls-remote", "--heads", remote, ref], check=False)
     if result.returncode:
-        raise DevflowError(REMOTE_OBJECTS_UNREADABLE, "remote ref query failed", {"remote": remote, "ref": ref, "stderr": redact_text(_decode(result.stderr, "stderr")[:1000])})
+        raise DevflowError(REMOTE_OBJECTS_UNREADABLE, "remote ref query failed", {"remote": remote, "ref": ref, "error_class": _git_error_class(result.stderr)})
     rows = [line.split() for line in _decode(result.stdout, "ls_remote").splitlines() if line.strip()]
     if not rows:
         return None
@@ -311,7 +412,7 @@ def outgoing_commits(repo: str | Path, base: str, head: str, *, max_commits: int
 def commit_paths(repo: str | Path, commit: str) -> list[dict[str, str]]:
     if not SHA_RE.fullmatch(commit):
         raise DevflowError(PATH_INVALID, "commit must be a full object ID", {})
-    result = _run_git(repo, ["diff-tree", "--root", "--no-commit-id", "--name-status", "-r", "-z", "--no-renames", commit])
+    result = _run_git(repo, ["diff-tree", "--root", "--no-commit-id", "--name-status", "-m", "-r", "-z", "--no-renames", commit])
     fields = result.stdout.split(b"\x00")
     rows: list[dict[str, str]] = []
     index = 0
@@ -348,17 +449,65 @@ def resolve_ref(repo: str | Path, ref: str) -> str | None:
     return value
 
 
+def path_entry_at_commit(repo: str | Path, sha: str, repo_path: str) -> dict[str, Any] | None:
+    if not SHA_RE.fullmatch(sha):
+        raise DevflowError(PATH_INVALID, "commit ID must be full", {})
+    validate_repo_relative_path(repo_path)
+    result = _run_git(repo, ["ls-tree", "-z", "--full-tree", sha, "--", repo_path], check=False)
+    if result.returncode:
+        return None
+    records = [record for record in result.stdout.split(b"\x00") if record]
+    if not records:
+        return None
+    if len(records) != 1:
+        raise DevflowError(CAPABILITY_MISSING, "path lookup returned multiple tree entries", {"path": repo_path})
+    header, separator, path_bytes = records[0].partition(b"\t")
+    fields = header.decode("ascii", errors="replace").split(" ")
+    if not separator or len(fields) != 3:
+        raise DevflowError(CAPABILITY_MISSING, "malformed ls-tree record", {"path": repo_path})
+    mode, object_type_name, object_id = fields
+    if not SHA_RE.fullmatch(object_id):
+        raise DevflowError(CAPABILITY_MISSING, "invalid object ID in tree entry", {"path": repo_path})
+    return {
+        "mode": mode,
+        "type": object_type_name,
+        "object": object_id,
+        "path": _decode(path_bytes, "path_entry.path"),
+        "is_file": object_type_name == "blob" and mode in {"100644", "100755"},
+        "is_symlink": object_type_name == "blob" and mode == "120000",
+        "is_gitlink": object_type_name == "commit" and mode == "160000",
+        "is_tree": object_type_name == "tree",
+    }
+
+
 def path_at_commit(repo: str | Path, sha: str, repo_path: str) -> dict[str, Any]:
     if not SHA_RE.fullmatch(sha):
         raise DevflowError(PATH_INVALID, "commit ID must be full", {})
     validate_repo_relative_path(repo_path)
-    result = _run_git(repo, ["cat-file", "-t", "%s:%s" % (sha, repo_path)], check=False)
-    if result.returncode:
-        return {"object_local": False, "path_resolves_at_sha": False, "type": None}
-    kind = _decode(result.stdout, "path_type").strip()
-    if kind not in {"blob", "tree"}:
-        raise DevflowError(CAPABILITY_MISSING, "unexpected object type for document path", {"path": repo_path, "type": kind})
-    return {"object_local": True, "path_resolves_at_sha": True, "type": kind}
+    entry = path_entry_at_commit(repo, sha, repo_path)
+    if entry is None:
+        return {
+            "object_local": False,
+            "path_resolves_at_sha": False,
+            "type": None,
+            "mode": None,
+            "object": None,
+            "is_file": False,
+            "is_symlink": False,
+            "is_gitlink": False,
+            "is_tree": False,
+        }
+    return {
+        "object_local": True,
+        "path_resolves_at_sha": True,
+        "type": entry["type"],
+        "mode": entry["mode"],
+        "object": entry["object"],
+        "is_file": entry["is_file"],
+        "is_symlink": entry["is_symlink"],
+        "is_gitlink": entry["is_gitlink"],
+        "is_tree": entry["is_tree"],
+    }
 
 
 def ref_contains_commit(repo: str | Path, ref_sha: str, commit_sha: str) -> bool:
@@ -409,7 +558,7 @@ def ls_remote_heads(repo: str | Path, remote: str) -> list[dict[str, str]]:
         raise DevflowError(IDENTITY_MISMATCH, "invalid remote name", {"remote": remote})
     result = _run_git(repo, ["ls-remote", "--heads", remote], check=False)
     if result.returncode:
-        raise DevflowError(REMOTE_OBJECTS_UNREADABLE, "remote branch listing failed", {"remote": remote})
+        raise DevflowError(REMOTE_OBJECTS_UNREADABLE, "remote branch listing failed", {"remote": remote, "error_class": _git_error_class(result.stderr)})
     heads: list[dict[str, str]] = []
     for line in _decode(result.stdout, "ls_remote_heads").splitlines():
         parts = line.split()
@@ -420,14 +569,7 @@ def ls_remote_heads(repo: str | Path, remote: str) -> list[dict[str, str]]:
     return heads
 
 
-def discover_task_branches(
-    repo: str | Path,
-    remote: str,
-    issue_number: int,
-    branch_pattern: str,
-    explicit_branches: Sequence[str] = (),
-) -> list[dict[str, str]]:
-    heads = ls_remote_heads(repo, remote)
+def _branch_pattern_regex(branch_pattern: str, issue_number: int) -> re.Pattern[str]:
     marker = "<issue-number>"
     if branch_pattern.count(marker) != 1:
         raise DevflowError(PATH_INVALID, "branch pattern must contain exactly one <issue-number> marker", {})
@@ -436,11 +578,108 @@ def discover_task_branches(
         for token in "<>*?[]"
     ):
         raise DevflowError(PATH_INVALID, "branch pattern contains unsupported syntax", {})
-    issue_text = str(issue_number)
     expression = re.escape(branch_pattern)
-    expression = expression.replace(re.escape(marker), re.escape(issue_text))
+    expression = expression.replace(re.escape(marker), re.escape(str(issue_number)))
     expression = expression.replace(re.escape("<slug>"), r"[A-Za-z0-9._-]+")
-    matcher = re.compile(expression + r"\Z")
+    return re.compile(expression + r"\Z")
+
+
+def branch_matches_pattern(branch: str, issue_number: int, branch_pattern: str) -> bool:
+    if not isinstance(branch, str) or not branch:
+        return False
+    return _branch_pattern_regex(branch_pattern, issue_number).match(branch) is not None
+
+
+def assert_task_branch(
+    branch: str | None,
+    issue_number: int,
+    branch_pattern: str,
+    integration_branch: str,
+    *,
+    authorized_exception: bool = False,
+) -> str:
+    if not branch:
+        raise DevflowError(BRANCH_NOT_TASK, "detached HEAD is not a task branch", {})
+    if branch == integration_branch:
+        raise DevflowError(
+            BRANCH_NOT_TASK,
+            "checkpoint/resume must not operate on the integration branch",
+            {"branch": branch},
+        )
+    if not branch_matches_pattern(branch, issue_number, branch_pattern):
+        if not authorized_exception:
+            raise DevflowError(
+                BRANCH_NOT_TASK,
+                "branch does not match the configured task branch pattern or an authorized exception",
+                {"branch": branch, "pattern": branch_pattern, "issue": issue_number},
+            )
+    return branch
+
+
+def git_side_effects(repo: str | Path, selected: Sequence[str] = ()) -> dict[str, Any]:
+    """Inspect configured hooks/filters/diff helpers and path attributes.
+
+    The caller decides whether the observed side effects are acceptable. No
+    configuration is changed.
+    """
+    config = _run_git(
+        repo,
+        ["config", "--get-regexp", r"^(filter\..*\.(clean|smudge|process)|diff\.external|remote\..*\.(receivepack|uploadpack|vcs))$"],
+        check=False,
+    )
+    configured: list[str] = []
+    if config.returncode == 0:
+        for line in _decode(config.stdout, "git_config_side_effects").splitlines():
+            key = line.split(" ", 1)[0]
+            if not key:
+                continue
+            lowered = key.casefold()
+            if "helper" in lowered or "credential" in lowered:
+                configured.append("unsafe_configuration")
+            else:
+                configured.append(key)
+    attributes: list[dict[str, str]] = []
+    if selected:
+        attrs = _run_git(repo, ["check-attr", "-a", "--", *selected], check=False)
+        if attrs.returncode == 0:
+            for line in _decode(attrs.stdout, "git_attributes").splitlines():
+                parts = [part.strip() for part in line.split(":")]
+                if len(parts) >= 3 and parts[1] in {"filter", "diff", "working-tree-encoding"} and parts[2] != "unspecified":
+                    attributes.append({"path": parts[0], "attribute": parts[1], "value": parts[2]})
+    dangerous = [key for key in configured if not key.startswith("filter.")]
+    return {
+        "configured_side_effects": sorted(set(configured)),
+        "dangerous_side_effects": sorted(set(dangerous)),
+        "path_attribute_side_effects": attributes,
+        "clean": not dangerous and not attributes,
+    }
+
+
+def hooks_state(repo: str | Path) -> dict[str, Any]:
+    result = _run_git(repo, ["config", "--get", "core.hooksPath"], check=False)
+    configured = _decode(result.stdout, "hooks_path").strip() if result.returncode == 0 else None
+    git_dir = _run_git(repo, ["rev-parse", "--git-dir"])
+    path = Path(_decode(git_dir.stdout, "git_dir").strip())
+    if not path.is_absolute():
+        path = Path(repo).resolve() / path
+    hooks = path / "hooks"
+    executable = []
+    if hooks.is_dir():
+        for entry in sorted(hooks.iterdir()):
+            if entry.is_file() and os.access(entry, os.X_OK) and not entry.name.endswith(".sample"):
+                executable.append(entry.name)
+    return {"core_hooks_path": configured, "executable_hooks": executable, "hooks_disabled_by_apply": True}
+
+
+def discover_task_branches(
+    repo: str | Path,
+    remote: str,
+    issue_number: int,
+    branch_pattern: str,
+    explicit_branches: Sequence[str] = (),
+) -> list[dict[str, str]]:
+    heads = ls_remote_heads(repo, remote)
+    matcher = _branch_pattern_regex(branch_pattern, issue_number)
     candidates = []
     for item in heads:
         branch = item["branch"]

@@ -107,6 +107,33 @@ class ManifestTests(unittest.TestCase):
             validate_manifest_text(json.dumps(value))
         self.assertEqual(caught.exception.code, "LIVE_STATE_DUPLICATION")
 
+    def test_impossible_timestamp_is_rejected(self):
+        value = manifest()
+        value["owner"]["claimed_at"] = "2026-02-30T00:00:00Z"
+        with self.assertRaises(DevflowError) as caught:
+            validate_manifest_text(json.dumps(value))
+        self.assertEqual(caught.exception.code, SCHEMA_INVALID)
+
+    def test_excessive_nesting_is_rejected_without_internal_error(self):
+        raw = json.dumps(manifest())[:-1] + ',"extensions":{"deep":' + "[" * 20000 + "]" * 20000 + "}}"
+        with self.assertRaises(DevflowError) as caught:
+            validate_manifest_text(raw)
+        self.assertEqual(caught.exception.code, SCHEMA_INVALID)
+
+    def test_handoff_branch_and_checkpoint_are_validated(self):
+        value = manifest()
+        value["handoff"] = {
+            "from_actor": "owner",
+            "to_actor": "other",
+            "state": "offered",
+            "requested_at": "2026-12-14T00:00:00Z",
+            "branch": "../escape",
+            "checkpoint_sha": SHA,
+        }
+        with self.assertRaises(DevflowError) as caught:
+            validate_manifest_text(json.dumps(value))
+        self.assertEqual(caught.exception.code, SCHEMA_INVALID)
+
 
 if __name__ == "__main__":
     unittest.main()
