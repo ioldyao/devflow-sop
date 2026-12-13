@@ -112,7 +112,7 @@ Command:
 python3 -m unittest discover -s tests -v
 ```
 
-Actual result: **156 tests passed** in 0.108 s on Python 3.13.5 (`OK`). The suite
+Actual result: **156 tests passed** in 0.099 s on Python 3.13.5 (`OK`). The suite
 covers config, identity, transport errors/pagination/read-only guard, capability
 states, S1/S2 normalization, facts, audit, prompt-injection text handling, and CLI
 config validation. No network is used.

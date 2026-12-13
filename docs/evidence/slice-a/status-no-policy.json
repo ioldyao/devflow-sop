@@ -111,7 +111,7 @@
           },
           "message": "GraphQL permission denied"
         },
-        "evidence": "AUTH_MISSING: GraphQL permission denied",
+        "evidence": "AUTH_MISSING: GraphQL permission denied; permission or scope evidence is insufficient",
         "permission": {
           "evidence": "AUTH_MISSING",
           "http_status": null,
@@ -194,7 +194,7 @@
           "evidence": "no check runs",
           "observed": 0,
           "pages": 1,
-          "sha": "0af90869fa378dd7bbbe675aede42807ca362fed",
+          "sha": "6120cb0f6ba3fd2c205b492845cea0f653ed7a5a",
           "state": "none",
           "total_count": 0,
           "truncated": false,
@@ -207,7 +207,7 @@
           "value": null
         },
         "draft": true,
-        "head_sha": "0af90869fa378dd7bbbe675aede42807ca362fed",
+        "head_sha": "6120cb0f6ba3fd2c205b492845cea0f653ed7a5a",
         "merged_at": null,
         "number": 8,
         "repository": "ioldyao/devflow-sop",
@@ -217,19 +217,27 @@
           "changes_requested": false,
           "changes_requested_by": [],
           "complete": true,
-          "current_head": "0af90869fa378dd7bbbe675aede42807ca362fed",
+          "current_head": "6120cb0f6ba3fd2c205b492845cea0f653ed7a5a",
           "dismissed": false,
           "dismissed_by": [],
+          "exact_head_approvals_by": [],
           "historical_approvals": 0,
+          "historical_approvals_by": [],
+          "native_review_decision": {
+            "error": null,
+            "state": "known",
+            "value": null
+          },
           "pages": 1,
           "review_count": 0,
           "reviewer_independence": "unverified",
-          "state": "known"
+          "state": "known",
+          "unresolved_changes_requested_by": []
         },
         "same_repository": true,
         "state": "open",
         "supported": true,
-        "title": "Issue #2: design, D5 decision, and Slice A read-only implementation",
+        "title": "Issue #2: Slice A read-only implementation with H1-H10 fixes",
         "url": "https://github.com/ioldyao/devflow-sop/pull/8"
       }
     ],
@@ -253,7 +261,7 @@
           "evidence": "no check runs",
           "observed": 0,
           "pages": 1,
-          "sha": "0af90869fa378dd7bbbe675aede42807ca362fed",
+          "sha": "6120cb0f6ba3fd2c205b492845cea0f653ed7a5a",
           "state": "none",
           "total_count": 0,
           "truncated": false,
@@ -266,7 +274,7 @@
           "value": null
         },
         "draft": true,
-        "head_sha": "0af90869fa378dd7bbbe675aede42807ca362fed",
+        "head_sha": "6120cb0f6ba3fd2c205b492845cea0f653ed7a5a",
         "merged_at": null,
         "number": 8,
         "repository": "ioldyao/devflow-sop",
@@ -276,19 +284,27 @@
           "changes_requested": false,
           "changes_requested_by": [],
           "complete": true,
-          "current_head": "0af90869fa378dd7bbbe675aede42807ca362fed",
+          "current_head": "6120cb0f6ba3fd2c205b492845cea0f653ed7a5a",
           "dismissed": false,
           "dismissed_by": [],
+          "exact_head_approvals_by": [],
           "historical_approvals": 0,
+          "historical_approvals_by": [],
+          "native_review_decision": {
+            "error": null,
+            "state": "known",
+            "value": null
+          },
           "pages": 1,
           "review_count": 0,
           "reviewer_independence": "unverified",
-          "state": "known"
+          "state": "known",
+          "unresolved_changes_requested_by": []
         },
         "same_repository": true,
         "state": "open",
         "supported": true,
-        "title": "Issue #2: design, D5 decision, and Slice A read-only implementation",
+        "title": "Issue #2: Slice A read-only implementation with H1-H10 fixes",
         "url": "https://github.com/ioldyao/devflow-sop/pull/8"
       }
     ],
@@ -342,6 +358,8 @@
     "risk": {
       "evidence": "classification mode is missing or invalid",
       "mode": null,
+      "raw_value": null,
+      "raw_values": [],
       "source": "config",
       "state": "unknown",
       "value": null
@@ -365,7 +383,7 @@
       "type",
       "risk"
     ],
-    "updated_at": "2026-12-13T11:05:46Z",
+    "updated_at": "2026-12-13T11:32:32Z",
     "url": "https://github.com/ioldyao/devflow-sop/issues/2",
     "warnings": [
       "no project policy selected; native status is shown as a raw fact",

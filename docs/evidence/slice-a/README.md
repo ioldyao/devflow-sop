@@ -15,8 +15,8 @@ These files were produced by running the Slice A CLI against
 All calls were read-only: REST GET or GraphQL query. No mutation, issue
 create/update, label setup, Projects write, or write-based permission probe was
 performed. The evidence contains no token values. This evidence was captured
-after the H1–H10 review fixes against implementation revision
-`0af90869fa378dd7bbbe675aede42807ca362fed`.
+after the J1–J6 final review fixes against implementation revision
+`6120cb0f6ba3fd2c205b492845cea0f653ed7a5a`.
 
 The audit output includes the public Issue #2 body because the audit command reads
 it as untrusted text. It is not executed.

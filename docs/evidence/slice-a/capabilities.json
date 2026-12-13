@@ -106,7 +106,7 @@
         },
         "message": "GraphQL permission denied"
       },
-      "evidence": "AUTH_MISSING: GraphQL permission denied",
+      "evidence": "AUTH_MISSING: GraphQL permission denied; permission or scope evidence is insufficient",
       "permission": {
         "evidence": "AUTH_MISSING",
         "http_status": null,
