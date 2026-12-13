@@ -171,13 +171,21 @@ Keep it small and declarative. No framework.
 | File read/write | Yes | None |
 | Shell execution | Yes | Host-specific tool execution; document limitation |
 | Git and GitHub CLI/API access | Yes | Read-only mode; report missing capability |
-| Subagents | No | Inline review/implementation |
+| Subagents | No | Independent new session / other agent / human reviewer; otherwise stop at pending review. Inline self-review is not independent. |
 | Hooks | No | Prose contract; report weaker enforcement |
 | Session-start injection | No | Explicit invocation / project instruction |
 | Todo tool | No | Plan file |
 | Web access | No | Skip external research; report |
 
-MVP validates Claude Code only. Other hosts are "unvalidated" until a separate evidence record exists.
+MVP targets Claude Code for validation. No host is claimed validated until a separate evidence record exists. Other hosts are "unvalidated" until then.
+
+## Optional integration levels
+
+1. **No third-party skill pack installed:** the native flow must work. Required for the MVP.
+2. **Installed but not enabled:** detect coexistence and trigger conflicts; installed plugins must not silently hijack a stage. Required for the MVP.
+3. **Provider actually invoked:** enhanced integration with Superpowers/PRP/gstack or another provider. Later phase; not required for the native MVP.
+
+Do not block the native MVP on an unimplemented third-party adapter, and do not ignore installed-plugin trigger conflicts.
 
 ## Open decisions
 

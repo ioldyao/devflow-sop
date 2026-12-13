@@ -5,19 +5,19 @@ Status: DRAFT v0.2 — submitted for independent design review. Dependency order
 ## MVP phases
 
 1. **Foundation approval.** Finalize the v0.2 requirements, architecture, acceptance, and decisions. MIT license is recorded; continue the deterministic-tool language spike; obtain test-fixture authorization. No implementation.
-2. **Native state and project setup.** Capability detection; issue status/type/fields/labels; dependencies and sub-issues; repository/project/compatible board tiers; project configuration; project-level install skeleton; read-only status.
+2. **Native state and project setup.** Capability detection; issue status/type/fields/labels; dependencies and sub-issues; repository/project/compatible board and task-list capability levels; project configuration; project-level install skeleton; read-only status.
 3. **Intake and lifecycle.** Issue creation, classification, readiness verdicts, duplicate/precondition checks, dependencies, basic sub-issues, native status transitions, and the issue body's human snapshot.
 4. **Engineering loop.** Risk rubric; design/spec/plan; implementation; TDD; debugging; review and validation; finding disposition.
 5. **Persistence and handoff.** Task Manifest; checkpoint commit/push and remote verification; resume from a fresh clone; drift detection; ownership transfer.
 6. **Integration.** PR creation; CI/check binding; separate merge authorization; merge-fact verification; issue close (`Done`, `Not planned`, `Duplicate`).
 7. **Distribution.** Installation Manifest; version pinning; doctor; idempotent upgrade; safe uninstall; optional Claude Code plugin packaging for user-level distribution.
-8. **Validation.** Execute the applicable A01–A13 and A15–A28 scenarios on disposable fixtures. Record exact host/CLI/model versions, capabilities, failures, limitations, and unexecuted scenarios. Publish compatibility evidence only for what was observed.
+8. **Validation.** Execute the applicable A01–A13 and A15–A28 scenarios on disposable fixtures, including the no-third-party native baseline and installed-but-disabled coexistence/trigger-conflict checks. Record exact host/CLI/model versions, capabilities, failures, limitations, and unexecuted scenarios. Publish compatibility evidence only for what was observed.
 
 ## Post-MVP
 
 - Advanced Projects automation, views, and cross-repository aggregation.
-- Additional validated hosts.
-- Optional third-party provider integration under the per-stage routing contract.
+- Additional hosts validated with evidence.
+- Optional third-party provider invocation under the per-stage routing contract (installed-but-disabled coexistence is MVP).
 - Release and deployment workflows.
 - Optional auto-merge behind an explicit user-enabled policy.
 
@@ -30,7 +30,7 @@ Status: DRAFT v0.2 — submitted for independent design review. Dependency order
 - Phase 7 can start after the core contracts stabilize; it does not require every workflow phase to be complete.
 - Phase 8 depends on implemented core and distribution.
 
-The MVP is a complete vertical slice: native GitHub state, a basic board tier, the engineering loop, remote checkpoint, review/validation, authorized integration and close, handoff/resume, and a safe install lifecycle. Advanced platform features are not part of the MVP.
+The MVP is a complete vertical slice: native GitHub state, a basic board or compatible task-list capability, the engineering loop, remote checkpoint, review/validation, authorized integration and close, handoff/resume, and a safe install lifecycle. Advanced platform features are not part of the MVP.
 
 ## No implicit authorization
 

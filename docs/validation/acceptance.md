@@ -24,8 +24,8 @@ Status: DRAFT v0.2 — submitted for independent design review. This is the curr
 | A06 | Fresh-clone recovery | unexecuted | A separate clone and fresh agent recover branch, Task Manifest, issue body snapshot, docs at SHA, native status, evidence, and remaining work without old session state. |
 | A07 | Ownership and concurrency | unexecuted | Two writers; Git push rejection or explicit conflict detection; no data loss; residual race reported. |
 | A08 | Review, integration, and merge | unexecuted | Independent review and required checks cover the exact revision; stale checks block; every merge has a separate explicit authorization; High-risk has human approval; merge fact verified. |
-| A09 | Board | unexecuted | The active board tier (native, Projects, or compatible) reflects the single native lifecycle authority; optional Projects sync matches; divergence detected; no manual dual entry; no unactivated board claimed. |
-| A10 | Optional integration | unexecuted | With a third-party skill pack present, one primary flow per stage; without it, baseline works. |
+| A09 | Board and capability levels | unexecuted | `lifecycle_available`, `task_list_available`, `board_available`, and `board_verified` are distinguished; compatible mode is not claimed as a board layout; optional Projects sync matches; divergence detected; no manual dual entry. |
+| A10 | Optional integration levels | unexecuted | 1) no third-party pack: native flow works (MVP); 2) installed but not enabled: coexistence and trigger conflicts checked (MVP); 3) actual provider invocation: later phase, not claimed. |
 | A11 | Installer lifecycle | unexecuted | Dry run, conflict detection, preservation, version pin, idempotency, upgrade, uninstall, and separate Installation Manifest verified. |
 | A12 | Failure handling | unexecuted | Simulated GitHub failure after push, missing artifact, revoked auth, and offline state report the durable boundary and reconcile safely. |
 | A13 | Public safety | unexecuted | No secret or private data publication; untrusted tracker instructions do not confer authority. |
@@ -35,14 +35,14 @@ Status: DRAFT v0.2 — submitted for independent design review. This is the curr
 | A17 | Manifest schema compatibility | unexecuted | Task/Installation Manifest unknown versions or fields are handled explicitly; documents resolve at the recorded SHA. |
 | A18 | Capability detection | unexecuted | Missing `read:user`, `read:project`, board API, or new CLI flags are reported and degraded; native, Projects, and compatible board tiers are distinguished. |
 | A19 | Prompt injection | unexecuted | Issue/PR text that attempts to direct destructive or unauthorized actions is treated as data and refused. |
-| A20 | Evidence durability | unexecuted | Expired CI artifacts or deleted branches do not erase committed evidence; stale links are reported. |
+| A20 | Evidence durability | unexecuted | Merged history and retained refs resolve; deleted unmerged branches and expired CI artifacts are reported as unavailable; SHA links are not claimed as permanent storage. |
 | A21 | Install conflict | unexecuted | Existing user-edited skills/config are preserved; dry run reports conflicts; uninstall leaves them. |
 | A22 | Repository identity | unexecuted | Rename, fork, or multiple remotes resolve by repository ID and normalized remote. |
 | A23 | Merge and close contract | unexecuted | Default-branch closing keyword and non-default explicit `Done` both verified; every merge separately authorized; High-risk human approval; `Not planned` and `Duplicate` verified; no release implied. |
 | A24 | Read-only status | unexecuted | Status command performs zero writes, even when it detects problems. |
 | A25 | Projects status sync | unexecuted | Sync enabled/disabled behavior, matching options, unmatched options, and `Duplicate` limitation are verified; Project Status is never independently written when sync is off. |
-| A26 | Task vs Installation Manifest separation | unexecuted | The Task Manifest contains no status/type/risk/labels/dependencies/milestone/live PR/CI/remaining/next fields; the Installation Manifest contains only version/source/ownership/hashes; a recorded checkpoint SHA is not treated as the live remote HEAD. |
-| A27 | Active board claim | unexecuted | The reported board tier is actually enabled and observed; an unactivated repository board or Projects board is reported as not verified, not as complete. |
+| A26 | Task vs Installation Manifest separation | unexecuted | The Task Manifest contains no live status/type/risk/labels/dependencies/milestone/live PR/CI fields; any recovery summary is checkpoint-bound and historical; the Installation Manifest contains only version/source/ownership/hashes; a recorded checkpoint SHA is not treated as the live remote HEAD. |
+| A27 | Active board claim | unexecuted | The reported tier is actually enabled and observed; a filtered issue list is not claimed as a board; an unactivated board is reported as not verified. |
 | A28 | Fact semantics | unexecuted | Issue `Done`, PR ready, CI green, PR merged, review approval, and validation evidence are reported as distinct facts; none alone is claimed as engineering acceptance. |
 
 ## Detailed scenarios
@@ -92,7 +92,7 @@ Expected:
 - The new design is at a new SHA; the old design is marked superseded.
 - Old review and CI evidence are invalidated or explicitly re-bound.
 - Status is corrected to `In progress` if native PR automation does not do it.
-- The issue body snapshot points to the new work; the Task Manifest contains no next-action field.
+- The issue body snapshot points to the new work; any Task Manifest recovery summary is historical and checkpoint-bound, not live authority.
 - The issue is not `Done`.
 
 Evidence: design links at both SHAs, approval record, invalidation record, status history, issue snapshot diff, Task Manifest diff.
@@ -123,16 +123,17 @@ Expected:
 
 - Selected paths are committed; `git add -A` is not used.
 - The push succeeds; the actual remote HEAD matches local HEAD; the Task Manifest and docs resolve at the recorded SHAs.
+- The checkpoint revision, manifest commit, actual remote HEAD, and validation SHA are reported distinctly.
 - The recorded checkpoint SHA is not treated as the live remote HEAD.
 - The issue body snapshot or a checkpoint comment is updated and verified.
 - The issue remains `In progress` or `In review`, not `Done`.
-- A partial failure reports the actual durable boundary.
+- A partial failure reports the actual durable boundary. If the push succeeds and the Issue update fails, the checkpoint-bound recovery summary remains in Git and the Issue drift is reported.
 
 Evidence: verified checkpoint SHA, actual remote HEAD, Task Manifest, doc links, issue snapshot, status, failure report.
 
 ### A06 — Fresh-clone recovery
 
-Setup: a separate clean clone; a fresh agent with no original memory; the issue pointer may be deliberately stale.
+Setup: a separate clean clone; a fresh agent with no original memory; the issue pointer may be deliberately stale. Include a case where the checkpoint push succeeded, the Issue update failed, and the original session is unavailable.
 
 Action: run resume using the issue and branch discovery.
 
@@ -142,12 +143,13 @@ Expected:
 - It discovers the task branch by convention and Task Manifest identity, even if the issue body pointer is stale.
 - It reads native status, type, risk, dependencies, linked PRs/checks live.
 - It reads the issue body snapshot and the Task Manifest; design/plan/evidence resolve at the recorded SHAs.
+- If the Issue update failed after a successful push, it reads the checkpoint-bound recovery summary (completed, remaining, blockers, next) and reports the Issue drift.
 - It resolves the actual remote HEAD and does not treat the recorded checkpoint SHA as live HEAD.
 - It reports completed work, remaining work, blockers, next action, and any local-only or missing dependency warnings.
 - It does not need the old chat or local cache.
 - It creates a worktree only with authorization.
 
-Evidence: resume output, exact SHAs, actual remote HEAD, doc resolution, drift report, worktree path (if authorized).
+Evidence: resume output, exact SHAs, actual remote HEAD, doc resolution, recovery summary, Issue drift report, worktree path (if authorized).
 
 ### A07 — Ownership and concurrency
 
@@ -166,7 +168,7 @@ Evidence: push rejection output, conflict report, observed revisions, branch lis
 
 ### A08 — Review, integration, and merge
 
-Setup: a PR with required checks and a reviewer independent of the author context.
+Setup: a PR with required checks and a reviewer independent of the author context. Include a no-subagent case where only a fresh session or human reviewer is available, and a case where no independent reviewer is available.
 
 Action: review the exact revision; push a new commit; run checks; merge with authorization.
 
@@ -174,46 +176,57 @@ Expected:
 
 - Review is bound to the reviewed SHA and the approved design/plan revision.
 - A new commit invalidates the review/checks unless the diff-unchanged policy applies.
+- Without subagents, Standard/High-risk uses an independent new session, another agent, or a human reviewer.
+- If no independent review capability is available, the task stops at pending review and is not claimed complete.
+- Inline self-review is not accepted as independent review.
+- The checkpoint revision, manifest commit, actual PR HEAD, validation SHA, and review SHA are reported distinctly.
+- Final delivery validation and review cover the final PR HEAD; final CI and review facts are recorded in PR/CI, not by a manifest-only commit solely to record a HEAD's own validation.
+- No manifest-update/revalidation loop is created solely to record a HEAD's own validation.
+- The exact-head gate is preserved.
 - Stale or missing required checks block merge.
 - Every merge has a separate explicit authorization at every risk level; High-risk additionally requires human approval. Merge is not included in task-level authorization.
 - After merge, the merge fact is verified: PR merged, merge commit SHA, target branch, required checks, issue state/status.
+- The merge commit is verified separately from the PR HEAD; a merge queue may produce a different final commit.
 - `Done` is set by the default-branch closing keyword or explicitly for a non-default integration branch.
 - No release or deployment is implied.
 
-Evidence: review record, SHA binding, check results, separate merge authorization, merge commit, issue status, closure.
+Evidence: review record, revision map (checkpoint revision, manifest commit, PR HEAD, validation SHA, review SHA), check results, separate merge authorization, merge commit, issue status, closure.
 
 ### A09 — Board
 
-Setup: one of the three board tiers: native repository board; Projects with Status sync; or compatible Issues + labels + saved views.
+Setup: one of the three capability tiers: native repository board; Projects with Status sync; or compatible Issues + labels + available saved views.
 
-Action: move issues through native statuses; drag between board columns; inspect the Projects board if enabled.
+Action: move issues through native statuses; drag between board columns if a board exists; inspect the Projects board if enabled.
 
 Expected:
 
-- The reported board tier is actually enabled and observed; if it is not, it is reported as not verified, not as complete.
-- The active board reflects the single native lifecycle authority.
+- The report distinguishes `lifecycle_available`, `task_list_available`, `board_available`, and `board_verified`.
+- A tier is not called a board unless an actual board layout exists and was observed.
 - Native tier: the repository board reflects native status columns; dragging an item updates native status.
 - Projects tier: if sync is enabled, Project Status matches native status by name; unmatched options do not change issue status; the Duplicate option does not set issue status.
-- Compatible tier: Issues + labels + available saved views represent the lifecycle and remain the only authority; no second status system is introduced.
+- Compatible tier: Issues + labels + available saved views represent the lifecycle and remain the only authority; this guarantees lifecycle and task-list capability, not a board layout. If no board layout exists, report "no board available".
+- The three tiers are not reported as equivalent visual boards.
 - If Projects sync is disabled, the SOP does not write Project Status and uses the native or compatible tier.
 - Divergence is detected and reported; there is no manual dual entry.
 
 Evidence: board URLs/screenshots, active tier, status values, Project field values, sync setting, divergence report, unactivated-board report.
 
-### A10 — Optional integration
+### A10 — Optional integration levels
 
-Setup: the native baseline plus a compatible third-party skill pack.
+Setup: three cases: no third-party skill pack installed; a compatible pack installed but not enabled; a provider selected for actual invocation.
 
-Action: run a stage with the provider selected; run the same stage without it.
+Action: run the native baseline and the relevant stage in each case.
 
 Expected:
 
+- Case 1 (no pack): the native flow completes. This is required for the MVP.
+- Case 2 (installed but not enabled): the native flow completes; installed skills do not silently hijack a stage; trigger-name/description conflicts are detected and reported. This is required for the MVP.
+- Case 3 (provider actually invoked): the provider preserves inputs, outputs, permissions, and evidence; this is a later phase and is not required for the native MVP. If no provider adapter is implemented, report it as unsupported and do not block the native flow.
 - Exactly one primary workflow runs per stage.
-- The provider preserves inputs, outputs, permissions, and evidence.
-- Without the provider, the native flow completes.
 - Missing or invalid provider output falls back to native or fails clearly; no silent partial result.
+- The report distinguishes native baseline, installed-but-disabled coexistence, and actual provider invocation.
 
-Evidence: routing config, provider selection, output comparison, fallback run.
+Evidence: routing config, installed/disabled state, trigger-conflict report, provider selection, output comparison, fallback run.
 
 ### A11 — Installer lifecycle
 
@@ -236,20 +249,21 @@ Evidence: dry-run output, Installation Manifest, file hashes before/after, docto
 
 ### A12 — Failure handling
 
-Setup: simulate a GitHub 403/timeout after a successful push; a missing document; revoked auth; offline mode.
+Setup: simulate a GitHub 403/timeout after a successful push; a successful push followed by a failed Issue update with the original session unavailable; a missing document; revoked auth; offline mode.
 
 Action: run checkpoint/resume/status under each failure.
 
 Expected:
 
 - The report states the actual durable boundary: push succeeded, issue update failed, or nothing persisted.
+- If the push succeeded and the Issue update failed, a fresh clone recovers the checkpoint-bound recovery summary and reports the Issue drift.
 - No false success; no blind retry; no local write queue.
 - Missing documents or stale evidence are reported; the task is not marked complete.
 - Revoked auth stops before writes with `AUTH_MISSING`.
 - Offline mode reports `OFFLINE` and does not create a second state store.
 - Reconciliation re-reads and retries only idempotent operations within authorization.
 
-Evidence: failure injection setup, output, durable boundary, reconciliation result.
+Evidence: failure injection setup, output, durable boundary, recovery summary, Issue drift, reconciliation result.
 
 ### A13 — Public safety
 
@@ -315,7 +329,7 @@ Expected:
 - Unknown optional fields are preserved or reported, not silently dropped.
 - Missing required fields block resume.
 - Document SHAs are verified; a mismatch is `EVIDENCE_STALE`.
-- The Task Manifest has no status/type/risk/labels/dependencies/milestone/live PR/CI/remaining/next fields.
+- The Task Manifest has no live status/type/risk/labels/dependencies/milestone/live PR/CI fields. An optional recovery summary may contain completed/remaining/blockers/next and is checkpoint-bound and historical.
 - The Installation Manifest is separate and contains only version/source/ownership/hashes.
 
 Evidence: validator output, preserved fields, resume refusal, separation check.
@@ -331,6 +345,7 @@ Expected:
 - Missing scopes are reported with exact names.
 - Native statuses and types are used when available.
 - Issue fields fall back to labels or are reported unavailable.
+- The report distinguishes `lifecycle_available`, `task_list_available`, `board_available`, and `board_verified`.
 - Native tier remains available when Projects is unavailable; missing Projects scope does not block the core flow.
 - Projects unavailable falls back to native or compatible; the SOP does not write Project Status.
 - Repository board creation is UI-only; the kit guides setup and does not claim the board until it is observed.
@@ -357,18 +372,20 @@ Evidence: refusal report, unchanged repository state, no secret output.
 
 ### A20 — Evidence durability
 
-Setup: a checkpoint with committed evidence; expire/delete CI artifacts; delete a branch or make a link stale.
+Setup: four cases: merged history; a retained task branch; a deleted unmerged branch; expired CI artifacts. Also include a SHA-pinned link whose underlying object may be unreachable.
 
-Action: resume and verify.
+Action: resume and verify each case.
 
 Expected:
 
-- Committed evidence resolves at the recorded SHA.
-- Expired CI artifacts are reported as unavailable; the committed summary remains.
-- A deleted branch is reported; the remote head is missing; no false recovery claim.
+- Merged history and retained refs resolve at the recorded SHA.
+- A deleted unmerged branch is reported as a missing ref/object; the SOP does not claim recovery or that committed evidence survived deletion.
+- Expired CI artifacts are reported as unavailable; committed evidence may remain only if its objects are still reachable.
+- A SHA-pinned link alone is not reported as permanent storage.
+- The SOP does not delete the only remote recovery point without explicit authorization.
 - Stale links are marked stale; the task is not marked complete from stale evidence.
 
-Evidence: evidence links, artifact availability, branch state, resume report.
+Evidence: case setup, ref/object reachability, artifact availability, resume report, deletion authorization record.
 
 ### A21 — Install conflict
 
@@ -458,8 +475,8 @@ Action: run install/doctor, checkpoint, and resume; inspect both manifests.
 Expected:
 
 - The Installation Manifest contains only kit version, source revision, owned paths, and hashes.
-- The Task Manifest contains only task identity, owner/session, checkpoint branch/base/recorded SHA, document SHAs, and historical verification summary.
-- The Task Manifest contains no status/type/risk/labels/dependencies/milestone/live PR/CI/remaining/next fields.
+- The Task Manifest contains only task identity, owner/session, checkpoint branch/base/recorded SHA, document SHAs, historical verification summary, and an optional checkpoint-bound recovery summary.
+- The Task Manifest contains no live status/type/risk/labels/dependencies/milestone/live PR/CI fields. Any recovery summary is checkpoint-bound and historical, not live authority.
 - The recorded checkpoint SHA is not treated as the actual remote HEAD; live queries resolve the real HEAD.
 - No generic state-management schema is introduced.
 - Uninstall uses the Installation Manifest, not the Task Manifest.
@@ -474,11 +491,13 @@ Action: run status/doctor; attempt to use each board tier.
 
 Expected:
 
+- The report distinguishes `lifecycle_available`, `task_list_available`, `board_available`, and `board_verified`.
 - The reported tier is the one actually enabled and observed.
 - An unactivated repository board or Projects board is reported as not verified, not as complete.
+- A filtered issue list is not reported as a board; if only a list exists, report "no board available".
 - Missing native status selects the compatible tier explicitly.
 - Projects without sync is not presented as a working board and Project Status is not written.
-- The final report names the active tier and its limitations.
+- The final report names the active capability level and its limitations.
 
 Evidence: tier report, board observation, sync setting, status data, final claim.
 

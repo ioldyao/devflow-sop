@@ -173,6 +173,7 @@ Design implication: Projects Status is only safe as a projection when sync is en
 - Issue status can be filtered with `status:`.
 - GitHub Projects remain available for more advanced planning.
 - No public API for creating or configuring repository saved views was found in this probe. `GET /repos/{owner}/{repo}/views` returned 404; the documented "views" endpoint appears to be traffic views, not boards.
+- A compatible fallback may provide only a filtered issue list; it does not guarantee a board layout. Distinguish lifecycle, task-list, board, and verified-board capability.
 - Design implication: a repository board is a zero-scope, native MVP board, but its creation is a one-time UI setup, not an API call. The kit can guide and verify status data, but cannot pretend to create the view programmatically.
 
 ## Pull requests, checks, merge, and close
@@ -185,6 +186,7 @@ Design implication: Projects Status is only safe as a projection when sync is en
 - Merge queues validate against the latest target branch plus queued PRs. Verify the final merge commit, not just the PR head.
 - Actions `GITHUB_TOKEN` permissions: specifying any permission sets every omitted permission to `none`. Fork PRs generally cannot receive write tokens; `pull_request_target` is the exception and is security-sensitive.
 - Artifacts and logs default to 90-day retention. They are not durable evidence.
+- SHA-pinned Git links resolve only while the underlying object is reachable and a ref retains it. Deleting an unmerged branch can make its objects unreachable; merged history or a retained ref is the durable case.
 - Design implication: after merge, verify PR `mergedAt`, merge commit SHA, target branch, required checks, and issue state/status. If the integration branch is not the default branch, closing keywords do not work; set `Done` explicitly with authorization.
 
 ## Concurrency and conditional writes

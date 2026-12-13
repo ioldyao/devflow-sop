@@ -18,7 +18,7 @@ Status: DRAFT v0.2 — submitted for independent design review. This is the curr
 4. **Deterministic tools.** Capability detection, normalized native-state reads, Task/Installation Manifest validation, SHA/link verification, redaction scan, checkpoint mechanics, merge-fact verification, and install ownership.
 5. **GitHub integration.** A thin transport layer over REST/GraphQL for issues, status, types, fields, labels, sub-issues, dependencies, Projects, PRs, checks, and merge facts.
 6. **Git checkpoint layer.** Task branches, versioned design/plan/evidence, the Task Manifest, and remote SHA verification.
-7. **Host adapters.** Skill discovery, invocation, optional session-start injection, optional subagents/hooks, and packaging. Claude Code is the first validated adapter.
+7. **Host adapters.** Skill discovery, invocation, optional session-start injection, optional subagents/hooks, and packaging. Claude Code is the first adapter targeted for validation.
 8. **Distribution.** Project-local install, optional host plugin packaging, version pinning, doctor, upgrade, and uninstall.
 9. **Optional providers.** Explicit per-stage routes to third-party skills, with native fallback and output-contract validation.
 
@@ -38,6 +38,7 @@ One fact has one authority.
 | Decomposition | GitHub parent/sub-issues | Native progress |
 | Milestone | GitHub milestone | Optional grouping |
 | Current human snapshot, remaining work, next step | Issue body | Human-readable; not a machine state authority |
+| Checkpoint-bound historical recovery summary | Task Manifest at the recorded checkpoint | Historical fallback; not live authority |
 | Execution owner/session | Git Task Manifest + issue assignee as declaration | Issue pointer |
 | Checkpoint branch/base/recorded SHA | Git Task Manifest | Actual remote HEAD is queried live |
 | Design/plan/evidence | Git at a commit | SHA-pinned links |
@@ -49,7 +50,7 @@ One fact has one authority.
 Rules:
 
 - The issue body is the human-readable current task snapshot and a pointer to the Task Manifest. It is not an authoritative machine state store.
-- The Task Manifest must not duplicate status, type, risk, labels, dependencies, milestone, live PR/CI state, or the issue body's remaining-work/next-step snapshot.
+- The Task Manifest must not duplicate live status, type, risk, labels, dependencies, milestone, or live PR/CI state. It may contain a checkpoint-bound historical recovery summary (completed, remaining, blockers, next) for partial-failure recovery; that summary is historical, not live authority.
 - The Installation Manifest is separate and contains only version, source, owned paths, and hashes.
 - Local files are cache or uncommitted work. They are never the only copy of a required fact.
 - A board is a projection. If Projects Status sync is off, the SOP must not write Project Status independently.
@@ -117,6 +118,15 @@ Support three capability tiers, in order:
 1. **Native:** native issue status + repository board.
 2. **Projects:** native issue status + Projects with Status sync enabled.
 3. **Compatible:** when native status or board features are unavailable, Issues + labels + available saved views.
+
+Capability levels are distinct:
+
+- `lifecycle_available`: native status or labels can represent the lifecycle.
+- `task_list_available`: a filtered issue list is available.
+- `board_available`: an actual board layout exists.
+- `board_verified`: the board was enabled and observed.
+
+The Compatible tier guarantees lifecycle and task-list capability, not a board layout. If no board layout exists, report "no board available". Do not claim the three tiers are equivalent visual boards.
 
 - Every repository has exactly one lifecycle-state authority. Do not maintain multiple independent state systems.
 - Missing Projects scope must not block the core development flow.
@@ -200,14 +210,23 @@ Proposed schema: `devflow.task-manifest/v1`.
     "sha": "abc123...",
     "evidence_url": "https://github.com/owner/repo/actions/runs/...",
     "recorded_at": "2026-12-13T12:00:00Z"
+  },
+  "recovery": {
+    "completed": ["..."],
+    "remaining": ["..."],
+    "blockers": ["..."],
+    "next": "..."
   }
 }
 ```
 
+The optional `recovery` object is a checkpoint-bound historical summary, not live task state. Its exact fields are deferred to Issue #4.
+
 Rules:
 
 - Contains only recovery-necessary metadata that cannot be obtained directly from GitHub or Git.
-- Does not contain status, type, risk, labels, dependencies, milestone, live PR/CI state, remaining work, or next step. Those are read live from GitHub/Git or from the issue body's human snapshot.
+- Does not contain live status, type, risk, labels, dependencies, milestone, or live PR/CI state. Those are read live from GitHub/Git or from the issue body's human snapshot.
+- May contain an optional checkpoint-bound recovery summary (completed, remaining, blockers, next) so a successful push remains recoverable if the subsequent Issue update fails. It is historical, not live authority.
 - `checkpoint.recorded_sha` is the last verified code/document checkpoint SHA. It is not the manifest commit and not necessarily the current remote HEAD. The actual remote HEAD must be queried live and never inferred from this field.
 - `documents.*.sha` is the commit at which the document is valid.
 - `verification.sha` is the exact revision that was tested. It is a historical summary, not a live check status.
@@ -215,16 +234,34 @@ Rules:
 - Contains no secrets, raw logs, tokens, private URLs, or personal environment paths.
 - Do not generalize this schema into a state-management framework before the core design requires it.
 
+### Revision semantics
+
+| Term | Meaning |
+|---|---|
+| Checkpoint revision | The code/document/evidence commit SHA verified and recorded in the Task Manifest |
+| Manifest commit | The commit that contains the Task Manifest; its own SHA is not recorded in the manifest |
+| Actual remote HEAD / PR HEAD | The live ref resolved from Git/GitHub |
+| Validation SHA | The exact revision a validation command or check ran against |
+| Review SHA | The exact revision a reviewer reviewed |
+| Merge commit | The final integration commit; may differ from PR HEAD under a merge queue |
+
+- Final delivery validation and review cover the final PR HEAD, or the exact merge result per policy. The exact-head gate is not lowered.
+- Final CI and review facts are persisted in PR/CI; do not create a new Git commit solely to record a HEAD's own validation result.
+- If a Task Manifest update creates a new HEAD, revalidate and re-review per the evidence invalidation policy. Avoid an infinite manifest-update/revalidation loop.
+- The Task Manifest records the checkpoint revision and a historical verification summary; it does not need to record the final HEAD's own validation.
+
 ### Checkpoint sequence
 
 1. Validate scope, risk, and native status; confirm the checkpoint is authorized.
 2. Validate the Task Manifest schema and that design/plan/evidence paths exist and do not contain secrets.
 3. Stage and commit explicitly selected code/document/evidence paths. Do not use `git add -A`. Record this commit as the verified checkpoint SHA.
-4. Write or update the Task Manifest with the verified checkpoint SHA and the document/verification SHAs. Commit the Task Manifest in a separate commit.
+4. Write or update the Task Manifest with the verified checkpoint SHA, the document/verification SHAs, and the checkpoint-bound recovery summary. Commit the Task Manifest in a separate commit.
 5. Push the task branch. A non-fast-forward rejection is a conflict; stop and report. Never force-push.
 6. Resolve the actual remote HEAD and verify it matches the local HEAD. Do not write the remote HEAD back into the manifest.
-7. Update the issue body's human snapshot, including remaining work and next step, or add a checkpoint comment with SHA-pinned links, within authorization. Verify the write. If it fails after the push, report the durable boundary: the Git checkpoint succeeded, the issue snapshot did not.
+7. Update the issue body's human snapshot, including remaining work and next step, or add a checkpoint comment with SHA-pinned links, within authorization. Verify the write. If it fails after the push, the Task Manifest's recovery summary remains the fallback; report the durable boundary and the Issue drift.
 8. Report the verified checkpoint SHA, the actual remote HEAD, the remote branch, and the remaining work from the issue snapshot.
+
+Final delivery validation runs on the final PR HEAD after it is formed; its facts live in PR/CI and are not written back into the Task Manifest solely to record that HEAD's own validation. If a manifest update is needed for recovery, it creates a new HEAD and must be revalidated under the evidence invalidation policy. The exact-head gate is not lowered.
 
 A checkpoint is not final delivery. Do not mark the issue `Done` merely because a checkpoint exists.
 
@@ -236,7 +273,7 @@ A checkpoint is not final delivery. Do not mark the issue `Done` merely because 
 4. Fetch the branch and resolve the actual remote HEAD.
 5. Read the Task Manifest at the remote HEAD; validate the schema and identity.
 6. Resolve design/plan/evidence at their recorded SHAs; report missing or stale artifacts.
-7. Compare native status, live PR/check facts, the issue body's remaining-work/next-step snapshot, and the Task Manifest's recorded checkpoint SHA; report drift.
+7. Compare native status, live PR/check facts, the issue body's remaining-work/next-step snapshot, the Task Manifest's checkpoint-bound recovery summary, and its recorded checkpoint SHA; report drift. If the Issue snapshot is stale or the post-push update failed, use the recovery summary and report the Issue drift.
 8. Report remaining work, blockers, local-only changes, and the recommended next action.
 9. Create an isolated worktree only with authorization; do not blindly check out the integration branch.
 
@@ -249,6 +286,22 @@ A checkpoint is not final delivery. Do not mark the issue `Done` merely because 
 - A Task Manifest `recorded_sha` is historical. The actual remote HEAD is always queried live.
 - Native status automation and humans may change status independently. Accept native transitions; do not fight them.
 - On conflict: stop, preserve evidence, report the actual state, and ask a human when two writers disagree. No database, lock service, or scheduler.
+
+## Evidence durability
+
+SHA-pinned links are references, not permanent storage. Recovery is guaranteed only while the underlying Git object is reachable and a ref or branch retains it.
+
+| State | Recovery guarantee |
+|---|---|
+| Merged history | Durable while repository history is retained |
+| Retained task branch | Recoverable while the ref exists |
+| Deleted unmerged branch | Not guaranteed; objects may become unreachable |
+| CI artifacts/logs | Ephemeral, 90-day default; not durable evidence |
+| SHA-pinned link | Only as durable as the underlying object and ref |
+
+- Do not delete the only remote recovery point without explicit authorization.
+- After completion, put long-term necessary design and evidence into persistent history or define an explicit retention policy.
+- Do not claim that deleting a branch preserves evidence. Report a missing ref/object as a recovery failure.
 
 ## Skills and deterministic tools
 
@@ -273,7 +326,7 @@ Names and count are indicative. Keep each `SKILL.md` small and move conditional 
 ## Installation and distribution
 
 - Core distribution: Agent Skills directories, references, tools, version metadata, and license/notice.
-- Project-level installation is the first validated MVP mode. The architecture retains user-level shared installation and host-native plugin distribution; the MVP need not implement all three.
+- Project-level installation is the first MVP installation mode to be validated. The architecture retains user-level shared installation and host-native plugin distribution; the MVP need not implement all three.
 - The core must not be bound to a project directory or the Claude Code plugin format.
 - Default install: project-local `.devflow/` plus thin owned skill entries under `.claude/skills/devflow-*`; an Installation Manifest with SHA-256 hashes.
 - Optional Claude Code adapter: plugin manifest and marketplace entry for user-level distribution; plugin skills are namespaced.
@@ -293,20 +346,25 @@ Minimal, declarative, no framework:
 | File read/write | Yes | None |
 | Shell execution | Yes | Host tool execution; document limitation |
 | Git and GitHub access | Yes | Read-only mode; report missing capability |
-| Subagents | No | Inline review/implementation |
+| Subagents | No | Independent new session / other agent / human reviewer; otherwise stop at pending review. Inline self-review is not independent. |
 | Hooks | No | Prose contract; weaker enforcement |
 | Session-start injection | No | Explicit invocation |
 | Todo tool | No | Plan file |
 | Web access | No | Skip and report |
 
-Claude Code is the only validated host in the MVP. Other hosts are unvalidated until a separate evidence record exists.
+Claude Code is the only host targeted for validation in the MVP. No host is claimed validated until a separate evidence record exists. Other hosts remain unvalidated.
 
 ## Optional provider routing
 
 - Project config maps stage → `native` or a named provider.
+- Distinguish three levels:
+  1. No third-party skill pack installed: native flow works; required for the MVP.
+  2. Installed but not enabled: coexistence and trigger-conflict checks; required for the MVP.
+  3. Provider actually invoked: enhanced integration; later phase, not required for the native MVP.
 - At most one primary workflow per stage.
 - A provider must accept core inputs, produce the core outputs, preserve authorization, and produce verifiable evidence.
 - Missing provider or failed output validation falls back to native or fails clearly.
+- Installed plugins can introduce trigger conflicts even when not selected; detect and report them.
 - No automatic install/update. Pin a commit or version, review the license, and treat provider instructions/scripts as untrusted until trusted explicitly.
 
 ## Error taxonomy
@@ -353,7 +411,7 @@ Controls:
 ## Failure and reconciliation
 
 - Report the actual durable boundary after any partial failure.
-- A Git push failure is not a checkpoint. A successful push with a failed issue update is a valid Git checkpoint with a stale pointer.
+- A Git push failure is not a checkpoint. A successful push with a failed issue update is a valid Git checkpoint with a stale issue snapshot; the Task Manifest's recovery summary preserves execution context, and the Issue drift must be reported.
 - A failed CI run or missing required check blocks merge.
 - A stale review or evidence is invalidated by a new revision.
 - Reconcile by re-reading; do not guess. Retry only idempotent operations within authorization.

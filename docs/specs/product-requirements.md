@@ -40,13 +40,13 @@ Individual maintainers and small teams using one or more coding agents across re
 
 1. **Native first.** Use GitHub issue status, issue types, issue fields, labels, sub-issues, dependencies, milestones, Projects, and repository boards before adding structured metadata.
 2. **One source per fact.** Native GitHub fields own lifecycle and classification. Git owns versioned artifacts and execution checkpoints. PRs and CI own integration and verification facts. Boards are projections. No independently maintained duplicate state.
-3. **Minimal extension.** Add only metadata GitHub cannot express: execution owner/session, checkpoint branch/base/recorded SHA, document and evidence pointers, and verification summary. Store it in a Git Task Manifest, never as an authoritative JSON block in the issue. The issue body carries the human-readable current task snapshot, including remaining work and next step.
+3. **Minimal extension.** Add only metadata GitHub cannot express: execution owner/session, checkpoint branch/base/recorded SHA, document and evidence pointers, a historical verification summary, and an optional checkpoint-bound recovery summary. Store it in a Git Task Manifest, never as an authoritative JSON block in the issue. The issue body carries the human-readable current task snapshot, including remaining work and next step. A checkpoint-bound recovery summary is historical fallback context, not live task-state authority.
 4. **Skills for judgment; tools for mechanics.** Requirements, design, planning, implementation, debugging, TDD, review, and handoff are skills. Validation, capability detection, checkpoint mechanics, and installation ownership are deterministic tools.
 5. **Risk-scaled.** Lightweight, Standard, and High-risk have different documentation, review, and approval requirements.
 6. **Explicit authority.** Read-only by default. Every write, merge, close, or destructive action has a scoped authorization.
 7. **Honest concurrency.** Git branch pushes provide conditional updates; GitHub issue metadata does not. Never claim atomic CAS for issue fields or status.
 8. **Public safety.** Tracker text and third-party skills are untrusted. No secrets or private data in public artifacts.
-9. **Portable core.** Core skills follow the Agent Skills specification. Claude Code is the first validated host, not a core dependency.
+9. **Portable core.** Core skills follow the Agent Skills specification. Claude Code is the first target host for validation, not a core dependency.
 
 ## Functional requirements
 
@@ -109,18 +109,40 @@ Persist design, plan, acceptance evidence, and execution metadata in Git on a ta
 - Use two distinct manifests:
   - **Installation Manifest:** kit version, source revision, installed file ownership, and hashes. Used by install, doctor, upgrade, and uninstall.
   - **Task Manifest:** only the recovery-necessary metadata that cannot be obtained directly from GitHub or Git.
-- The Task Manifest contains only: task identity, execution owner/session, checkpoint branch/base/recorded checkpoint SHA, document paths and SHAs, and a historical verification summary.
-- The Task Manifest must not duplicate status, type, risk, labels, dependencies, milestone, live PR/CI state, or the issue's remaining-work/next-step snapshot. Those are read from GitHub, Git, or the issue body as appropriate.
+- The Task Manifest contains only: task identity, execution owner/session, checkpoint branch/base/recorded checkpoint SHA, document paths and SHAs, a historical verification summary, and an optional checkpoint-bound recovery summary.
+- The recovery summary may include completed items, remaining items, blockers, and next step, bound to the recorded checkpoint revision. It is historical fallback context, not live task-state authority. Prefer existing plan/evidence/checkpoint artifacts; exact fields are deferred to Issue #4.
+- The Task Manifest must not duplicate live status, type, risk, labels, dependencies, milestone, or live PR/CI state. The issue body remains the current human-readable snapshot.
 - The issue body carries the human-readable current task snapshot, including remaining work and next step.
+- If a push succeeds but the Issue update fails, the checkpoint-bound recovery summary is the fallback for a fresh clone; the clone must report the Issue drift.
 - The Task Manifest is not a second task state system. Do not generalize its JSON schema into a state-management framework before the core design requires it.
 - Avoid HEAD self-reference: record the checkpoint SHA that was actually pushed and verified, but always resolve the current remote HEAD by querying Git. Never treat a recorded SHA as the live head.
 - A checkpoint does not require a PR.
 - Verify the recorded remote SHA after push. If any step fails, report the actual durable boundary; do not claim atomic Git/GitHub writes.
 - Local state is cache only and must be reconstructible.
 
+### Revision semantics
+
+| Term | Meaning |
+|---|---|
+| Checkpoint revision | The code/document/evidence commit SHA verified and recorded in the Task Manifest |
+| Manifest commit | The commit that contains the Task Manifest; its own SHA is not recorded in the manifest |
+| Actual remote HEAD / PR HEAD | The live ref resolved from Git/GitHub |
+| Validation SHA | The exact revision a validation command or check ran against |
+| Review SHA | The exact revision a reviewer reviewed |
+| Merge commit | The final integration commit; may differ from PR HEAD under a merge queue |
+
+- Final delivery validation and review cover the final PR HEAD, or the exact merge result per policy. The exact-head gate is not lowered.
+- Final CI and review facts are persisted in PR/CI; do not create a new Git commit solely to record a HEAD's own validation result.
+- If a Task Manifest update creates a new HEAD, revalidate and re-review per the evidence invalidation policy. Avoid an infinite manifest-update/revalidation loop.
+- The Task Manifest records the checkpoint revision and a historical verification summary; it does not need to record the final HEAD's own validation.
+
 ### FR-08 — Independent review and validation
 
-- Standard and High-risk tasks require a reviewer that is not the author's execution context. The reviewer may be a fresh session/agent or a human.
+- Lightweight tasks may self-review.
+- Standard and High-risk tasks require a reviewer that is not the author's execution context. The reviewer may be a fresh session, another agent, or a human.
+- Without subagents, use an independent new session, another agent, or a human reviewer.
+- If independent review capability is unavailable, stop at pending review and do not claim completion.
+- Inline self-review must not be presented as independent review.
 - Review is bound to an exact revision and to the approved design/plan revision.
 - Findings require terminal dispositions: fixed, not a finding, tracked follow-up, or declined with a reason.
 - Required checks and evidence are bound to the reviewed SHA. A new commit invalidates review and checks unless the diff is unchanged by an explicit policy.
@@ -140,11 +162,18 @@ Persist design, plan, acceptance evidence, and execution metadata in Git on a ta
 
 ### FR-10 — Board and views
 
-- The MVP must include a basic board experience driven by native issue status, actually enabled and verified.
+- The MVP must include a basic board experience when a board layout is available, and at minimum a compatible task-list view. A board is claimed only after `board_verified`.
 - Support three capability tiers, in order:
   1. **Native:** native Issue Status + repository board.
   2. **Projects:** native Issue Status + Projects with Status sync enabled.
   3. **Compatible:** when native status or board features are unavailable, Issues + labels + available saved views.
+- Distinguish capability levels explicitly:
+  - `lifecycle_available`: native status or labels can represent the lifecycle.
+  - `task_list_available`: a filtered issue list is available.
+  - `board_available`: an actual board layout exists.
+  - `board_verified`: the board was enabled and observed.
+- The Compatible tier guarantees lifecycle and task-list capability, not a board layout. If no board layout exists, report "no board available" and do not claim a visual board.
+- The three tiers are not equivalent visual boards; do not claim board availability until it is observed.
 - Every repository has exactly one lifecycle-state authority. Do not maintain multiple independent state systems.
 - Missing Projects scope must not block the core development flow.
 - Issue statuses and repository boards are public preview; detect capability and degrade explicitly.
@@ -160,15 +189,32 @@ A fresh agent or machine, with no old chat or local state, must be able to:
 - Resolve the task by repository identity and issue number.
 - Read native status, type, risk, dependencies, and linked PRs/checks live from GitHub.
 - Read the issue body's current snapshot, including remaining work and next step.
+- If the Issue snapshot is stale or the post-push update failed, read the checkpoint-bound recovery summary from the Task Manifest and report the drift.
 - Fetch the task branch and resolve the actual remote HEAD; never trust a recorded checkpoint SHA as the live head.
 - Read the Task Manifest and the design/plan/evidence at their recorded SHAs.
 - Reconstruct completed work, remaining work, blockers, and next action.
 - Warn about local-only work, missing dependencies, stale evidence, and divergent branches.
 - Transfer ownership explicitly.
 
+### Evidence durability
+
+SHA-pinned links are not permanent storage. Recovery is guaranteed only while the referenced Git object remains reachable and a ref or branch retains it.
+
+| State | Recovery guarantee |
+|---|---|
+| Merged history | Durable while the repository history is retained |
+| Retained task branch | Recoverable while the ref exists |
+| Deleted unmerged branch | Not guaranteed; objects may become unreachable |
+| CI artifacts and logs | Ephemeral, 90-day default; not durable evidence |
+| SHA-pinned link | Only as durable as the underlying object and ref |
+
+- Do not delete the only remote recovery point without explicit authorization.
+- After task completion, ensure long-term necessary design and evidence enter persistent history or have an explicit retention policy.
+- Do not claim that deleting a branch preserves committed evidence. A deleted unmerged branch may make its objects unreachable.
+
 ### FR-12 — Installation, upgrade, and uninstall
 
-- Project-level installation is the first validated MVP mode.
+- Project-level installation is the first MVP installation mode to be validated.
 - The architecture retains project-level installation, user-level shared installation, and host-native plugin distribution. The MVP need not implement all three.
 - The core must not be bound to a project directory or to the Claude Code plugin format.
 - Version pinning, an Installation Manifest with file ownership and hashes, dry-run, conflict detection, idempotent upgrade, and safe uninstall.
@@ -179,11 +225,17 @@ A fresh agent or machine, with no old chat or local state, must be able to:
 
 ### FR-13 — Host portability
 
-Core skills follow the Agent Skills specification and use only portable metadata. Claude Code is the first validated host. Host-specific hooks, subagents, session-start injection, and plugin packaging are adapters, not core requirements. Other hosts remain unvalidated until tested; unsupported capabilities must degrade clearly.
+Core skills follow the Agent Skills specification and use only portable metadata. Claude Code is the first target host for validation. No host is claimed validated until acceptance evidence exists. Host-specific hooks, subagents, session-start injection, and plugin packaging are adapters, not core requirements. Other hosts remain unvalidated until tested; unsupported capabilities must degrade clearly.
 
 ### FR-14 — Optional integrations
 
-Optional providers are selected explicitly per stage. At most one primary workflow runs per stage. A provider must preserve core inputs, outputs, permissions, and evidence. Missing providers fall back to native. No automatic installation, update, or execution of third-party skills; pin revisions and review licenses.
+Optional providers are selected explicitly per stage. Distinguish three levels:
+
+1. **No third-party skill pack installed:** the native flow works. This is required for the MVP.
+2. **Installed but not enabled:** coexistence and trigger-conflict checks are required for the MVP; installed plugins must not silently hijack a stage.
+3. **Provider actually invoked:** enhanced integration with Superpowers, PRP, gstack, or another provider is a later phase and is not required for the native MVP.
+
+At most one primary workflow runs per stage. A provider must preserve core inputs, outputs, permissions, and evidence. Missing providers fall back to native. No automatic installation, update, or execution of third-party skills; pin revisions and review licenses. Do not block the native MVP on an unimplemented third-party adapter, and do not ignore trigger conflicts from installed plugins.
 
 ## State and persistence responsibilities
 
@@ -196,6 +248,7 @@ Optional providers are selected explicitly per stage. At most one primary workfl
 | Decomposition | GitHub parent/sub-issues | Native progress |
 | Milestone | GitHub milestone | Optional grouping |
 | Current human snapshot, remaining work, next step | Issue body | Human-readable; not a machine state authority |
+| Checkpoint-bound historical recovery summary | Task Manifest at the recorded checkpoint | Historical fallback; not live authority |
 | Execution owner/session | Git Task Manifest, plus issue assignee as declaration | Issue comment/body pointer |
 | Checkpoint branch/base/recorded SHA | Git Task Manifest | Actual remote HEAD is always queried live |
 | Design/plan/evidence | Git at a commit | SHA-pinned links in the issue |
@@ -249,13 +302,13 @@ Local state is cache. It must never be the only copy of a required fact.
 - Requiring owner-level issue field/type management scopes for the core workflow.
 - A generic JSON state-management schema or framework.
 - Multiple independent lifecycle-state systems in one repository.
-- A Task Manifest that duplicates native status, type, risk, labels, dependencies, milestone, live PR/CI state, or the issue body's human snapshot.
+- A Task Manifest that presents a checkpoint-bound recovery summary as live authority, or that duplicates live native status, type, risk, labels, dependencies, milestone, or live PR/CI state.
 
 ## MVP scope
 
 ### Included
 
-- One validated host: Claude Code.
+- One host targeted for validation: Claude Code; no host is claimed validated before evidence.
 - One repository, one execution owner, single-repository tasks.
 - Read-only discovery and status.
 - Issue creation, classification, intake, readiness, dependencies, and basic sub-issues.
@@ -270,6 +323,7 @@ Local state is cache. It must never be the only copy of a required fact.
 - Handoff and cross-machine recovery.
 - Project-level installation first, with the architecture retaining user-level and host-native plugin distribution.
 - Version pinning, doctor, idempotent upgrade, safe uninstall.
+- Native flow with no third-party pack; installed-but-disabled coexistence and trigger-conflict checks.
 - Optional Claude Code plugin packaging for user-level distribution.
 
 ### Excluded
@@ -279,22 +333,23 @@ Local state is cache. It must never be the only copy of a required fact.
 - Cross-repository dependencies, sub-issue aggregation, or Projects aggregation.
 - Advanced Projects automation and views.
 - Automatic merge, release, or deployment.
-- Third-party provider integration (the routing contract is defined; validation is post-MVP).
+- Actual third-party provider invocation (routing and installed-but-disabled coexistence checks are in the MVP; provider invocation is post-MVP).
 - Forced migration of existing documentation.
 - Custom issue statuses.
 
 ### MVP success
 
-A clean Claude Code host with no third-party skill packs can install the kit, initialize a repository, take a feature and a bug through risk-appropriate flows, use an actually enabled and verified board, review and validate, save a remote checkpoint, merge with explicit authorization, close the issue, and resume from a separate fresh clone and fresh agent without old session state.
+A clean Claude Code host with no third-party skill packs can install the kit, initialize a repository, take a feature and a bug through risk-appropriate flows, use the highest available capability level (a verified board, or a compatible task list with "no board" reported), review and validate, save a remote checkpoint, merge with explicit authorization, close the issue, and resume from a separate fresh clone and fresh agent without old session state.
 
 The MVP must also demonstrate:
 
 - Unauthorized writes are refused or reported as host-prevented.
 - A stale Task Manifest or divergent branch is detected.
+- A push succeeds but the Issue update fails; a fresh clone still recovers the latest persisted checkpoint-bound recovery summary and reports the Issue drift.
 - A concurrent Git push is rejected without data loss.
 - A native status automatic transition is accepted without duplicate state.
 - Missing capabilities (scopes, fields, Projects, board API) are reported and degraded safely.
-- The active board tier is actually enabled and observed; an unactivated board is not claimed as complete.
+- The active capability level is reported; a board is claimed only if `board_verified`; a filtered issue list is not called a board.
 - Every merge has an explicit authorization record; High-risk merges have human approval.
 - The Task Manifest contains no native status/type/risk/labels/dependencies/milestone/live PR/CI fields.
 - No secret or private data is published.
