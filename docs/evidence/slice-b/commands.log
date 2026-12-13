@@ -1,8 +1,8 @@
 # Slice B evidence commands
 
-Capture time: 2026-12-13T12:27:03Z
+Capture time: 2026-12-13T14:17:50Z
 Python: 3.13.5
-Implementation revision: 813d685659e019ce6981ea8ccc5eee12b3811889
+Implementation revision: 7857a400b763c743279c3042193f880c869d0adf
 Branch: design/issue-2-task-lifecycle
 
 No real devflow lifecycle write (issue create/update, label setup, field values,
@@ -13,6 +13,16 @@ did not mutate issues, labels, fields, dependencies, sub-issues, Projects, or
 repository settings. Separately authorized Issue #2 and PR #8 body/comment
 maintenance was performed after the checks.
 
+## B1-B10 regression reproduction
+
+The review findings were first written as failing regression tests, then fixed.
+
+```bash
+python3 -m unittest tests.test_write_safety_regressions -v
+# before fixes: 28 failures/errors -> b-regressions-before.log
+# after fixes: 35 tests passed -> b-regressions-after.log
+```
+
 ## Local checks
 
 ```bash
@@ -20,12 +30,16 @@ python3 -m compileall -q devflow tests
 # exit 0; see compileall.log
 
 python3 -m unittest discover -s tests -v
-# 208 tests passed, OK, exit 0; see tests.log
+# 243 tests passed, OK, exit 0; see tests.log
 ```
+
+- 47 original Slice B tests plus 35 B1-B10 regression tests.
+- 208 tests before this review round; 243 now.
 
 ## Authorized real read-only regression
 
-All seven commands exited 0. Outputs are in `read-only/`.
+All seven commands exited 0 at the reviewed implementation revision. Outputs are
+in `read-only/`.
 
 ```bash
 python3 -m devflow config validate --config examples/devflow-sop/config.json --json
@@ -60,7 +74,7 @@ Observed read-only facts at capture:
   complete/0 blocked; 1 open draft PR #8; pagination complete;
 - Issue #2: Backlog, type/risk unknown, dependencies/sub-issues known empty,
   PR #8 cross-reference not confirmed delivery;
-- `status --issue 2` now includes `body_sha256` without embedding the body;
+- `status --issue 2` includes `body_sha256` without embedding the body;
 - raw mode: lifecycle authority none; native Backlog shown as a raw fact;
 - audit: duplicate candidates `no_candidates`; semantic verdict not evaluated.
 
@@ -71,3 +85,11 @@ Observed read-only facts at capture:
 - Test repository creation, permission-denial tests with a second credential,
   and remote unknown-response tests.
 - Merge, installation, checkpoints, or Task Manifest work.
+
+## Platform details reserved for D10
+
+The local suite cannot prove the live behavior of POST issue-field-values on
+an existing single-select value, relationship identity response fields, the
+exact permission requirement per endpoint, search total_count/incomplete/indexing,
+or silent-drop behavior. See `docs/plans/d10-remote-write-test-plan.md` sections
+5.6-5.7.
