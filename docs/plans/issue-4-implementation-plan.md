@@ -63,10 +63,14 @@ devflow/checkpoint.py      # checkpoint preflight/plan only
 devflow/resume.py          # read-only discovery/drift classification
 devflow/cli.py             # manifest validate; checkpoint --plan; resume
 tests/test_manifest.py
+tests/test_manifest_cli.py
+tests/test_ownership.py
 tests/test_gitfacts.py
 tests/test_checkpoint_plan.py
+tests/test_checkpoint_base.py
 tests/test_resume.py
-tests/gitfixtures.py       # temp repo/bare remote/clone helpers
+tests/test_snapshot.py
+tests/test_cli_checkpoint_resume.py
 ```
 
 ### Slice B (planned)
@@ -100,7 +104,8 @@ separately before implementation.
 
 ### Task 1 — Manifest validator
 
-**Files:** `devflow/manifest.py`, `tests/test_manifest.py`.
+**Files:** `devflow/manifest.py`, `tests/test_manifest.py`,
+`tests/test_manifest_cli.py`.
 
 Implement:
 
@@ -189,7 +194,8 @@ Implement read-only:
 
 ### Task 5 — CLI wiring
 
-**Files:** `devflow/cli.py`, `tests/test_checkpoint_cli.py`.
+**Files:** `devflow/cli.py`, `tests/test_cli_checkpoint_resume.py`,
+`tests/test_manifest_cli.py`.
 
 Add:
 

@@ -14,18 +14,26 @@ from typing import Any
 
 from .audit import build_audit
 from .capabilities import discover_capabilities
+from .checkpoint import build_checkpoint_plan
 from .config import config_path_for_root, load_config, no_policy_config
 from .errors import (
     CONFIG_INVALID,
     CONFIG_MISSING,
+    CAPABILITY_MISSING,
+    FETCH_REQUIRED,
     IDENTITY_MISMATCH,
     POLICY_REFUSED,
     TARGET_REQUIRED,
     DevflowError,
 )
+from .gitfacts import remote_head, resolve_ref
 from .identity import resolve_identity
-from .issues import CreateRequest, UpdateRequest, create_issue, update_issue
+from .issues import CreateRequest, UpdateRequest, create_issue, read_issue, update_issue
 from .labels import ensure_labels, preview_labels
+from .lifecycle import parse_snapshot_section
+from .manifest import validate_manifest_text
+from .normalize import normalize_issue
+from .resume import build_resume_report
 from .status import build_project_status, build_status
 from .transport import GhTransport
 
@@ -66,6 +74,51 @@ def _parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         help="multilingual duplicate search term supplied by the Skill; repeatable",
+    )
+
+    manifest_parser = sub.add_parser("manifest", help="read-only Task Manifest validation")
+    _add_common(manifest_parser)
+    manifest_parser.add_argument("action", choices=["validate"])
+    manifest_parser.add_argument("path", help="manifest file path")
+    manifest_parser.add_argument("--identity-json", help="live identity JSON used for strict matching")
+
+    checkpoint_parser = sub.add_parser("checkpoint", help="read-only checkpoint plan")
+    _add_common(checkpoint_parser)
+    checkpoint_parser.add_argument("--plan", action="store_true", required=True, help="produce a read-only plan; writing is not implemented in Slice A")
+    checkpoint_parser.add_argument("--issue", type=int, required=True)
+    checkpoint_parser.add_argument("--remote", required=True)
+    checkpoint_parser.add_argument("--path", action="append", required=True, dest="selected_paths")
+    checkpoint_parser.add_argument("--manifest")
+    checkpoint_parser.add_argument("--expected-remote-head")
+    checkpoint_parser.add_argument("--base-sha")
+    checkpoint_parser.add_argument("--approved-outgoing-digest")
+    checkpoint_parser.add_argument("--actor")
+    checkpoint_parser.add_argument("--agent")
+    checkpoint_parser.add_argument("--session")
+    checkpoint_parser.add_argument("--authorize-commit", action="store_true", help="record explicit intent only; does not commit in Slice A")
+    checkpoint_parser.add_argument("--authorize-push", action="store_true", help="record explicit intent only; does not push in Slice A")
+    checkpoint_parser.add_argument("--authorize-tracker", action="store_true", help="record separate Issue snapshot authorization")
+    checkpoint_parser.add_argument(
+        "--allow-local-remote",
+        action="store_true",
+        help="test-only: accept a local file remote; never use for a production checkpoint",
+    )
+
+    resume_parser = sub.add_parser("resume", help="read-only checkpoint recovery discovery")
+    _add_common(resume_parser)
+    resume_parser.add_argument("--issue", type=int, required=True)
+    resume_parser.add_argument("--remote", required=True)
+    resume_parser.add_argument("--branch")
+    resume_parser.add_argument("--manifest")
+    resume_parser.add_argument("--actor")
+    resume_parser.add_argument("--agent")
+    resume_parser.add_argument("--session")
+    resume_parser.add_argument(
+        "--fetched-ref",
+        action="append",
+        default=[],
+        metavar="REF=SHA",
+        help="evidence for a separately authorized temporary refs/devflow/fetch ref; this command never fetches",
     )
 
     labels_parser = sub.add_parser("labels", help="preview or explicitly create Compatible-tier labels")
@@ -296,6 +349,156 @@ def _write_exit_code(report: dict[str, Any]) -> int:
     }.get(report.get("outcome"), 5)
 
 
+def _parse_fetched_refs(values: list[str]) -> list[dict[str, str]]:
+    refs: list[dict[str, str]] = []
+    for value in values:
+        ref, separator, sha = value.partition("=")
+        if not separator or not ref or not sha:
+            raise DevflowError(POLICY_REFUSED, "--fetched-ref must be REF=SHA", {"value": value})
+        refs.append({"ref": ref, "sha": sha})
+    return refs
+
+
+def _resolve_local_base_sha(repo_root: str, integration_branch: str, remote: str) -> str:
+    if not integration_branch:
+        raise DevflowError(CAPABILITY_MISSING, "configured integration branch is unavailable", {})
+    observed_remote = remote_head(repo_root, remote, integration_branch)
+    for candidate in (
+        "refs/remotes/%s/%s" % (remote, integration_branch),
+        "refs/heads/%s" % integration_branch,
+    ):
+        resolved = resolve_ref(repo_root, candidate)
+        if resolved:
+            if observed_remote is not None and resolved != observed_remote:
+                raise DevflowError(
+                    FETCH_REQUIRED,
+                    "local base ref differs from the remote integration branch; a separately authorized fetch is required",
+                    {
+                        "remote": remote,
+                        "branch": integration_branch,
+                        "local_base_sha": resolved,
+                        "remote_base_sha": observed_remote,
+                    },
+                )
+            return resolved
+    raise DevflowError(
+        FETCH_REQUIRED,
+        "base revision is not available locally; plan requires a separately authorized fetch or --base-sha",
+        {"remote": remote, "branch": integration_branch},
+    )
+
+
+def _task_context(args: argparse.Namespace, config_path: Any) -> tuple[Any, Any, dict[str, Any], str | None]:
+    if getattr(args, "no_policy", False):
+        raise DevflowError(
+            POLICY_REFUSED,
+            "checkpoint/resume require a project policy; raw-facts mode is read-only discovery only",
+            {"reason": "raw_mode_not_supported"},
+        )
+    config = _require_config(config_path)
+    transport = GhTransport()
+    identity = resolve_identity(transport, config, args.repo_root, args.repo)
+    if not identity.policy_match:
+        raise DevflowError(
+            IDENTITY_MISMATCH,
+            "target repository does not match configured project policy",
+            identity.policy_mismatch or {},
+        )
+    full_name = identity.repository.get("full_name")
+    if not isinstance(full_name, str):
+        raise DevflowError(IDENTITY_MISMATCH, "repository full name is unavailable", {})
+    owner, name = full_name.split("/", 1)
+    raw_issue = read_issue(transport, full_name, args.issue)
+    if raw_issue.get("number") != args.issue:
+        raise DevflowError(
+            IDENTITY_MISMATCH,
+            "issue response number does not match the requested issue",
+            {"requested": args.issue},
+        )
+    issue_node_id = raw_issue.get("node_id")
+    if not isinstance(issue_node_id, str) or not issue_node_id:
+        data = transport.issue_node(owner, name, args.issue)
+        node = ((data.get("repository") or {}).get("issue") or {})
+        if node.get("number") != args.issue or not isinstance(node.get("id"), str):
+            raise DevflowError(
+                IDENTITY_MISMATCH,
+                "issue node identity is unavailable or inconsistent",
+                {"issue": args.issue},
+            )
+        issue_node_id = node["id"]
+    issue = normalize_issue(
+        raw_issue,
+        config,
+        dependencies_complete=False,
+        sub_issues_complete=False,
+    )
+    issue["node_id"] = issue_node_id
+    issue["assignees"] = raw_issue.get("assignees") or []
+    issue["snapshot"] = parse_snapshot_section(str(raw_issue.get("body") or ""))
+    actor = args.actor
+    if actor is None:
+        actor = transport.auth_evidence().actor
+    return config, identity, issue, actor
+
+
+def _expected_identity(identity: Any, issue: dict[str, Any]) -> dict[str, Any]:
+    expected = {
+        "repository_id": identity.repository.get("node_id") or identity.repository.get("id"),
+        "repository_full_name": identity.repository.get("full_name"),
+        "issue_number": issue.get("number"),
+        "issue_node_id": issue.get("node_id"),
+    }
+    if not all(isinstance(value, str) and value for value in (
+        expected["repository_id"], expected["repository_full_name"], expected["issue_node_id"],
+    )) or not isinstance(expected["issue_number"], int):
+        raise DevflowError(IDENTITY_MISMATCH, "live repository/issue identity is incomplete", {})
+    return expected
+
+
+def _human_manifest(report: dict[str, Any]) -> str:
+    lines = [
+        "manifest: %s" % report.get("manifest_path", ""),
+        "valid: yes",
+        "schema: %s" % report.get("schema"),
+        "recovery state: %s" % report.get("recovery_state"),
+        "identity: %s" % ("matched" if report.get("identity", {}).get("issue_match") else "not checked"),
+    ]
+    for warning in report.get("warnings", []):
+        lines.append("warning: %s" % warning)
+    return "\n".join(lines)
+
+
+def _human_checkpoint_plan(report: dict[str, Any]) -> str:
+    lines = [
+        "checkpoint plan: issue #%s on %s" % (report["issue"]["number"], report["branch"]),
+        "local head: %s" % report["local_head"],
+        "remote head at plan: %s" % report["remote"]["actual_remote_head_at_plan"],
+        "outgoing commits: %s" % report["outgoing"]["count"],
+        "outgoing digest: %s" % report["outgoing"]["digest"],
+        "manifest: %s (%s)" % (report["manifest"]["path"], report["manifest"]["discovery"]["source"]),
+        "owner state: %s" % report["owner"]["state"],
+        "write performed: no",
+    ]
+    for item in report["authorization"]["missing"]:
+        lines.append("authorization needed: %s" % item)
+    return "\n".join(lines)
+
+
+def _human_resume(report: dict[str, Any]) -> str:
+    lines = [
+        "resume: issue #%s branch %s" % (report["issue"]["number"], report["branch"]["name"]),
+        "remote head: %s" % report["remote"]["head"],
+        "manifest: %s (%s)" % (report["manifest"]["path"], report["manifest"]["source"]),
+        "head state: %s" % report["manifest"]["head_state"],
+        "owner state: %s" % report["owner"]["state"],
+    ]
+    if report["blockers"]:
+        lines.append("blockers: %s" % ", ".join(report["blockers"]))
+    for name, evidence in report["documents"].items():
+        lines.append("document %s: %s" % (name, evidence["state"]))
+    return "\n".join(lines)
+
+
 def _read_text_option(direct: str | None, file_path: str | None, label: str) -> str | None:
     if direct is not None and file_path is not None:
         raise DevflowError(
@@ -405,6 +608,24 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     config_path = config_path_for_root(args.repo_root, args.config)
     try:
+        if args.command == "manifest":
+            expected = None
+            if args.identity_json:
+                try:
+                    expected = json.loads(Path(args.identity_json).read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError) as exc:
+                    raise DevflowError(POLICY_REFUSED, "identity JSON cannot be read", {"path": args.identity_json}) from exc
+                if not isinstance(expected, dict):
+                    raise DevflowError(POLICY_REFUSED, "identity JSON must contain an object", {})
+            try:
+                raw = Path(args.path).read_bytes()
+            except OSError as exc:
+                raise DevflowError(POLICY_REFUSED, "manifest file cannot be read", {"path": args.path}) from exc
+            _manifest, report = validate_manifest_text(raw, expected_identity=expected)
+            report["manifest_path"] = args.path
+            _emit(report, args.json, _human_manifest(report))
+            return 0
+
         if args.command == "config":
             result = load_config(config_path)
             _emit(result.to_dict(), args.json, _human_config(result))
@@ -415,6 +636,62 @@ def main(argv: list[str] | None = None) -> int:
             transport = GhTransport()
             identity = resolve_identity(transport, config, args.repo_root, args.repo)
             _emit(identity.to_dict(), args.json, _human_identity(identity))
+            return 0
+
+        if args.command in {"checkpoint", "resume"}:
+            config, identity, issue, actor = _task_context(args, config_path)
+            effective = config.effective or {}
+            repository_config = effective.get("repository") or {}
+            docs_root = (effective.get("docs") or {}).get("root", "docs/devflow/tasks")
+            branch_pattern = repository_config.get(
+                "task_branch_pattern", "devflow/<issue-number>-<slug>"
+            )
+            if args.command == "checkpoint":
+                if not args.plan:
+                    raise DevflowError(POLICY_REFUSED, "Slice A supports checkpoint planning only", {})
+                resolved_base_sha = args.base_sha
+                if resolved_base_sha is None:
+                    resolved_base_sha = _resolve_local_base_sha(
+                        args.repo_root,
+                        str(repository_config.get("integration_branch") or ""),
+                        args.remote,
+                    )
+                report = build_checkpoint_plan(
+                    repo=args.repo_root,
+                    config=effective,
+                    issue=issue,
+                    expected_identity=_expected_identity(identity, issue),
+                    remote=args.remote,
+                    selected_paths=args.selected_paths,
+                    manifest_path=args.manifest,
+                    expected_remote_head=args.expected_remote_head,
+                    base_sha=resolved_base_sha,
+                    approved_outgoing_digest=args.approved_outgoing_digest,
+                    authorized_commit=args.authorize_commit,
+                    authorized_push=args.authorize_push,
+                    authorized_tracker=args.authorize_tracker,
+                    actor=actor,
+                    agent=args.agent,
+                    session=args.session,
+                    allow_local_remote=args.allow_local_remote,
+                )
+                _emit(report, args.json, _human_checkpoint_plan(report))
+                return 0
+            report = build_resume_report(
+                repo=args.repo_root,
+                repository=identity.repository,
+                issue=issue,
+                remote=args.remote,
+                branch_pattern=branch_pattern,
+                docs_root=docs_root,
+                current_actor=actor,
+                current_agent=args.agent,
+                current_session=args.session,
+                explicit_branch=args.branch,
+                explicit_manifest_path=args.manifest,
+                fetched_refs=_parse_fetched_refs(args.fetched_ref),
+            )
+            _emit(report, args.json, _human_resume(report))
             return 0
 
         if args.command in {"labels", "issue"}:

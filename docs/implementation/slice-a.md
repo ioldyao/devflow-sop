@@ -63,6 +63,9 @@ python3 -m devflow status --config <path> --json              # project overview
 python3 -m devflow status --config <path> --issue <n> --json  # single issue
 python3 -m devflow audit --config <path> --issue <n> --json
 python3 -m devflow audit --config <path> --issue <n> --search-term <term> --json
+python3 -m devflow manifest validate <manifest-path> --identity-json <identity.json> --json
+python3 -m devflow checkpoint --plan --config <path> --issue <n> --remote <name> --path <file> --json
+python3 -m devflow resume --config <path> --issue <n> --remote <name> --json
 ```
 
 `--config` defaults to `<repo-root>/.devflow/config.json`. `--no-policy` is the explicit raw-facts mode for an intentional `--repo` target with no matching policy. `--no-policy` never borrows the mismatched project policy.
@@ -84,7 +87,7 @@ methods; a GraphQL mutation is refused before `gh` is invoked.
 
 | Finding | Disposition |
 |---|---|
-| H1 GraphQL read-only boundary | Removed arbitrary GraphQL document input. Only four allowlisted operations exist: `issue_fields`, `projects`, `repository_node`, `issue_closing_prs`. Arbitrary documents, comments, mutations, subscriptions, and unknown operations are rejected before subprocess execution. |
+| H1 GraphQL read-only boundary | Removed arbitrary GraphQL document input. Only allowlisted operations exist: `issue_fields`, `projects`, `repository_node`, `issue_node`, `issue_closing_prs`, `pull_request_review_decision`, and `issue_duplicate_of`. Arbitrary documents, comments, mutations, subscriptions, and unknown operations are rejected before subprocess execution. |
 | H2 CI completeness | Check runs use bounded object pagination with `total_count`; a short/truncated collection is not complete. Commit status contexts are read separately. `ci_green` is observed-only; `required_checks` stays `unknown`; actual SHA is recorded. |
 | H3 review exact HEAD | Reviews are grouped by reviewer and filtered to `commit_id == current head`; latest current-head state per reviewer wins; old-SHA approvals are historical; changes requested/dismissed block approval; incomplete review pages are unknown; reviewer independence is `unverified`. |
 | H4 PR association identity | Timeline cross-references retain source repository, PR number/URL, association type, and support state. Only same-repository PRs are fetched. `closedByPullRequestsReferences` supplies confirmed delivery associations; ordinary cross-references are not treated as delivery. Cross-repository associations are unsupported, not reinterpreted as local same-number PRs. |

@@ -13,7 +13,7 @@ from .capabilities import discover_capabilities
 from .config import ConfigResult
 from .errors import PARSE_ERROR, DevflowError
 from .identity import IdentityResult
-from .lifecycle import body_sha256
+from .lifecycle import body_sha256, parse_snapshot_section
 from .normalize import RISK_LABELS, label_names, normalize_issue
 from .transport import Paginated, Transport
 
@@ -587,6 +587,12 @@ def build_status(
         sub_issues_complete=sub_complete,
     )
     normalized["body_sha256"] = body_sha256(str(issue.get("body") or ""))
+    normalized["node_id"] = issue.get("node_id")
+    normalized["assignees"] = [
+        entry["login"] for entry in issue.get("assignees", [])
+        if isinstance(entry, dict) and isinstance(entry.get("login"), str)
+    ]
+    normalized["snapshot"] = parse_snapshot_section(str(issue.get("body") or ""))
     if include_body:
         normalized["body"] = issue.get("body") or ""
 
