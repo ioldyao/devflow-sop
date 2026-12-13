@@ -1,12 +1,18 @@
 # D10 execution matrix — 2026-12-13T14:38:04Z
 
 Run ID: `d10-20261213t143804z`  
-Final implementation SHA: `a71bd05db419d25dd6443f75b2776be2dcc91009`  
+D10 execution implementation SHA: `a71bd05db419d25dd6443f75b2776be2dcc91009`
+K1/K3/K4 final code SHA: `3db54360d081ce21d55b60160c61151ac530ffe8` (K1 regression re-executed locally; D10 rows were not re-executed at this SHA)  
 Initial D10 implementation SHA: `2c79448d359dabc6048280c85d85d38f4caeda0a`
 Type-shape fix SHA: `e854cc8be87cd32d9604071237f31b345a5b5178`  
-Final local test count at capture: 251 tests, `OK`.
+D10 capture local test count: 251 tests, `OK`. Final post-K1 local suite: 252 tests, `OK`.
 
-Status vocabulary: `passed`, `failed`, `blocked`, `unsupported`, `unexecuted`.
+Status vocabulary: `passed`, `partial`, `failed`, `blocked`, `unsupported`,
+`unexecuted`.
+
+The 67 records below are **matrix records, not 67 independent test cases**.
+`D10-B6a/B6b/B6c` share one record row; some rows combine setup, write, and
+read-back checks.
 
 No test used `ioldyao/devflow-sop` or another business repository as a write
 fixture. All writes targeted the two disposable private repositories below.
@@ -72,7 +78,7 @@ After refusals, issue #4 retained its original title/body/timestamp:
 | D10-U3 native status sequence | passed — Todo/In progress/In review/Done | `update-in-progress.json`, `update-in-review.json`, `update-done.json` |
 | D10-U4 reopen | passed — Done -> Todo reopened | `update-reopen-todo.json` |
 | D10-U5 Not planned | passed — closed, not-planned reason | `update-not-planned.json` |
-| D10-U6 Duplicate | passed — closed, duplicate reason, and GraphQL `duplicateOf` reference verified | `update-duplicate-verified.json`, `issue-2-duplicate-verified.json` |
+| D10-U6 Duplicate | passed with `already_satisfied` semantics — the original real transition closed the issue; the final-revision rerun PATCH returned HTTP 422 because it was already Duplicate, and post-read plus GraphQL `duplicateOf` verified the target. The final PATCH is not claimed as a new success. See `k1-duplicate-semantics.md` | `update-duplicate.json`, `update-duplicate-verified.json`, `issue-2-duplicate-verified.json`, `k1-duplicate-semantics.md` |
 | D10-U7 Compatible sequence and reopen | passed | `update-compatible-in-progress.json`, `update-compatible-done.json`, `update-compatible-reopen.json`, `issue-6-after-compatible.json` |
 | D10-U8 native type | passed — Task -> Bug | `update-type-bug.json` |
 | D10-U9 native risk field | blocked — no account-level Risk field; creating one is out of scope | `create-risk-field-blocked.json`, `refuse-native-field-missing-update.json` |
@@ -103,7 +109,7 @@ After refusals, issue #4 retained its original title/body/timestamp:
 | D10-B3c POST existing single-select | blocked — no issue fields | — |
 | D10-B4a foreign same-number relationship | passed — foreign #1 remained; local #1 added/removed and verified by stable ID | `blocked-by-with-foreign.json`, `update-foreign-same-number-add.json`, `update-foreign-same-number-remove.json`, `blocked-by-final.json` |
 | D10-B4b missing relationship identity | unexecuted — API returned `id`/`repository_url` | `deps-present.json`, `subs-present.json` |
-| D10-B4c cross-repository dependency attempt | passed with deviation — GitHub accepted the cross-repo dependency setup; the tool did not treat it as local and preserved it | `foreign-dependency-create.json`, `update-foreign-same-number-*` |
+| D10-B4c cross-repository dependency attempt | partial — GitHub accepted an external cross-repo dependency created as a setup fixture; the tool correctly reported/preserved the foreign relation and added/removed the local same-number relation. The planned "tool refuses a cross-repo write" scenario was not exercised because Slice B exposes no cross-repo write | `foreign-dependency-create.json`, `update-foreign-same-number-add.json`, `update-foreign-same-number-remove.json` |
 | D10-B5a unknown create attribution | unexecuted — no deliberate network loss | — |
 | D10-B5b truncated search | unexecuted — local fault injection | — |
 | D10-B6a/B6b/B6c stop conditions | unexecuted — local fault injection | — |
@@ -158,13 +164,13 @@ After refusals, issue #4 retained its original title/body/timestamp:
 
 ## Overall statistics
 
-- Passed: 45
-- Partial: 2
+- Passed: 44
+- Partial: 3
 - Blocked: 3
 - Unexecuted: 17
 - Failed: 0
 - Unsupported: 0
-- Total rows: 67
+- Total matrix records: 67 (not 67 independent test cases)
 
 The blocked/unexecuted rows are explicitly not counted as passed. No API
 failure was converted into a pass.

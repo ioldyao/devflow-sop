@@ -2,7 +2,8 @@
 
 Capture time: 2026-12-13T14:55:47Z
 Python: 3.13.5
-Implementation revision: a71bd05db419d25dd6443f75b2776be2dcc91009
+Implementation revision: 3db54360d081ce21d55b60160c61151ac530ffe8
+D10 execution revision: a71bd05db419d25dd6443f75b2776be2dcc91009
 Branch: design/issue-2-task-lifecycle
 
 No real devflow lifecycle write (issue create/update, label setup, field values,
@@ -31,12 +32,12 @@ python3 -m compileall -q devflow tests
 # exit 0; see compileall.log
 
 python3 -m unittest discover -s tests -v
-# 251 tests passed, OK, exit 0; see tests.log
+# 252 tests passed, OK, exit 0; see tests.log
 ```
 
-- 47 original Slice B tests plus 41 B1-B10 regression tests and two D10
-  API-shape regression tests.
-- 208 tests before the B1-B10 round; 251 now.
+- 47 original Slice B tests plus 41 B1-B10 regression tests and two D10 API-shape regression tests plus one K1 already-satisfied
+  regression test.
+- 208 tests before the B1-B10 round; 252 at the K1-K4 gate.
 - D10 real-platform evidence: `docs/evidence/d10-20261213t143804z/`.
 
 ## Authorized real read-only regression

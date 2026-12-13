@@ -25,7 +25,7 @@ Design-stage completion requires:
 - Open questions are resolved or explicitly deferred.
 - The implementation vertical slice and test strategy are agreed.
 
-Implementation completion requires separate authorization and evidence. This plan does not claim any implementation or acceptance scenario passed. A01–A28 remain unexecuted until executed on authorized fixtures. Local fixture evidence is not real GitHub platform acceptance.
+Implementation completion requires separate authorization and evidence. The historical design-stage statement that A01–A28 were unexecuted is superseded by the current Issue #2/D10 evidence; A01–A28 are still not fully accepted, and blocked/unexecuted D10 rows are limitations. Local fixture evidence is not real GitHub platform acceptance.
 
 ## 3. Dependencies and authorization gates
 

@@ -231,6 +231,7 @@ test_snapshot_replacement_preserves_other_sections (test_writes.TransportBoundar
 test_status_exposes_body_hash_without_body (test_writes.TransportBoundaryTests.test_status_exposes_body_hash_without_body) ... ok
 test_unsupported_payload_fields_are_rejected_before_subprocess (test_writes.TransportBoundaryTests.test_unsupported_payload_fields_are_rejected_before_subprocess) ... ok
 test_write_report_does_not_echo_body (test_writes.TransportBoundaryTests.test_write_report_does_not_echo_body) ... ok
+test_already_satisfied_write_reports_no_new_effect (test_writes.UpdateTests.test_already_satisfied_write_reports_no_new_effect) ... ok
 test_compatible_close_and_reopen_consistency (test_writes.UpdateTests.test_compatible_close_and_reopen_consistency) ... ok
 test_conflict_on_expected_updated_at (test_writes.UpdateTests.test_conflict_on_expected_updated_at) ... ok
 test_dependency_and_sub_issue_add_remove (test_writes.UpdateTests.test_dependency_and_sub_issue_add_remove) ... ok
@@ -251,7 +252,7 @@ test_unknown_patch_result_verified_by_post_read (test_writes.UpdateTests.test_un
 test_update_native_status_and_snapshot_only (test_writes.UpdateTests.test_update_native_status_and_snapshot_only) ... ok
 
 ----------------------------------------------------------------------
-Ran 251 tests in 0.128s
+Ran 252 tests in 0.134s
 
 OK
 unittest exit=0

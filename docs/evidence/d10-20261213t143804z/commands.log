@@ -2,9 +2,10 @@
 
 Run ID: `d10-20261213t143804z`
 UTC start: 2026-12-13T14:38:04Z
-Final implementation SHA: `a71bd05db419d25dd6443f75b2776be2dcc91009`
+D10 execution implementation SHA: `a71bd05db419d25dd6443f75b2776be2dcc91009`
+K1/K3/K4 final code SHA: `3db54360d081ce21d55b60160c61151ac530ffe8` (local regression only)
 Initial D10 SHA: `2c79448d359dabc6048280c85d85d38f4caeda0a`
-Local tests at final SHA: 251 passed, `OK`.
+Local tests at final SHA: 252 passed, `OK`.
 
 All `python3 -m devflow` commands below used `--repo-root /tmp/devflow-d10-run`.
 The configs were local files targeting only the D10 repository; no devflow-sop

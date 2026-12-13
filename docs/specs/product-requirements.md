@@ -1,6 +1,6 @@
 # Product requirements — v0.2 approved
 
-Status: APPROVED v0.2 design contract (2026-12-13). Approved at review HEAD `716da60ce198e6ba8b5ccbeed086064638528ea7`. This approves the product requirements, architecture principles, MVP boundary, and acceptance contract; it does not approve implementation, installation, release, or host compatibility claims. A01–A28 remain unexecuted. The v0.1 record is preserved at [../history/v0.1/product-requirements.md](../history/v0.1/product-requirements.md).
+Status: APPROVED v0.2 design contract (2026-12-13). Approved at review HEAD `716da60ce198e6ba8b5ccbeed086064638528ea7`. This approves the product requirements, architecture principles, MVP boundary, and acceptance contract; it does not approve installation, release, or host compatibility claims. Current progress: Issue #2 Slice A/B are implemented and D10 executed representative real-platform main paths; A01–A28 are **not fully accepted**. See `../evidence/d10-20261213t143804z/matrix.md`. The v0.1 record is preserved at [../history/v0.1/product-requirements.md](../history/v0.1/product-requirements.md).
 
 ## Product definition
 
