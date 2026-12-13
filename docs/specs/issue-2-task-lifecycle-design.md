@@ -1,6 +1,6 @@
 # Issue #2 — GitHub-native task lifecycle and board integration
 
-Status: DRAFT for independent design review (G1–G8 revision). Design only; no implementation is authorized. The D5 bounded spike was executed locally on 2026-12-13; its recommendation is pending independent review. This design is based on the approved v0.2 contract in `main` at `13e87b9b99746b89488cbf8b5c89756516c6ab66`.
+Status: APPROVED for Slice A implementation (2026-12-13), independently reviewed at HEAD `0d8452d45bda45e0eff897331b6ea78d17b7ddb5`. Slice A read-only implementation is authorized. Slice B writes, installation, checkpoints, remote write tests, and merge are not authorized. This design is based on the approved v0.2 contract in `main` at `13e87b9b99746b89488cbf8b5c89756516c6ab66`.
 
 ## 1. Scope
 
@@ -518,7 +518,7 @@ These are semantic elements, not mandatory headings. A body that conveys them in
 2. Validate user authorization, readiness, and platform permission evidence.
 3. Check duplicate candidates and blockers.
 4. Create the issue with title, body, native type, open status, risk, labels, and parent.
-5. Read back every field; report partial writes.
+5. Read back every field; report partial writes. A 2xx response or a non-empty post-read status is not sufficient confirmation: the read-back must match the target repository, issue, field, and expected value. Otherwise report `RESULT_UNKNOWN`/`PARTIAL_WRITE`; Slice A does not implement this write executor.
 6. Add dependencies/sub-issues only when explicitly authorized and justified.
 7. Do not create a Task Manifest (Issue #4 owns it).
 
@@ -653,7 +653,7 @@ An unknown result is not a failure and not a success. Non-idempotent creates are
 
 The status command and acceptance reporting must list these separately. A capability state is evidence about availability; it is not a lifecycle authority and not acceptance.
 
-## 14. D5 bounded spike result
+## 14. D5 bounded spike result and decision
 
 The D5 spike was executed locally on 2026-12-13. It is experiment evidence, not production code: [spike README](../spikes/d5-tool-language/README.md) and [actual results](../spikes/d5-tool-language/results.md).
 
@@ -662,10 +662,10 @@ The D5 spike was executed locally on 2026-12-13. It is experiment evidence, not 
 - Seven fixture comparisons passed in three runs; malformed JSON was rejected by both.
 - Observed single-run startup: shell 7–9 ms, Python 26–32 ms on the WSL2 test host.
 - Implementation size: shell 219 lines, Python 369 lines. The shell version is denser and relies on jq filter fluency; the Python version names steps and exposes functions for tests.
-- Recommendation: use **Python 3 standard library** for deterministic tools, with no third-party package or general framework. Keep shell only for thin host wrappers if needed; do not maintain two implementations.
-- Limits: one WSL2 host, small fixtures, no live GitHub API, no Windows-native run, no remote writes, no test repository.
+- Decision: use **Python 3 standard library** for deterministic tools, with no third-party package or general framework. Minimum Python version: **3.10**; tested on 3.13.5. Shell is limited to thin host wrappers; do not maintain two implementations.
+- Limits: one WSL2 host, small fixtures, no live GitHub API in the spike, no Windows-native run, no remote writes, no test repository.
 
-The recommendation is pending independent review. It does not authorize production implementation, and it does not itself constitute a formal D5 decision record.
+The decision is recorded in [D5 — deterministic tool language](../decisions/d5-python-stdlib.md). It does not by itself authorize Slice B writes, installation, checkpoints, or remote write tests.
 
 ## 15. Minimal vertical slice
 
@@ -819,3 +819,4 @@ A07/A12/A16/A19/A22 are not fully covered by Issue #2. A25 is optional and must 
 - [Issue #2 implementation plan](../plans/issue-2-implementation-plan.md)
 - [D5 spike experiment](../spikes/d5-tool-language/README.md)
 - [D5 actual results](../spikes/d5-tool-language/results.md)
+- [D5 language decision](../decisions/d5-python-stdlib.md)

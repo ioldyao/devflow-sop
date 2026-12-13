@@ -1,0 +1,17 @@
+{
+  "schema": "devflow.project/v1",
+  "repository": {
+    "id": "R_test",
+    "full_name": "owner/repo",
+    "integration_branch": "main"
+  },
+  "lifecycle_authority": "native_status",
+  "classification": {
+    "mode": "native_fields",
+    "risk_field": "Risk"
+  },
+  "board": {
+    "tier": "native"
+  },
+  "experimental": true
+}

@@ -1,6 +1,6 @@
 # Issue #2 — implementation plan
 
-Status: DRAFT for independent design review (G1–G8 revision). No implementation is authorized. This plan is based on the approved v0.2 contract and the Issue #2 detailed design. The D5 bounded spike was executed locally on 2026-12-13; its recommendation is pending independent review.
+Status: APPROVED for Slice A implementation (2026-12-13), independently reviewed at HEAD `0d8452d45bda45e0eff897331b6ea78d17b7ddb5`. Slice A is in progress. Slice B writes, installation, checkpoints, remote write tests, and merge are not authorized. This plan is based on the approved v0.2 contract and the Issue #2 detailed design. The D5 decision is recorded in [D5 — deterministic tool language](../decisions/d5-python-stdlib.md).
 
 ## 1. Goal
 
@@ -32,14 +32,15 @@ Implementation completion requires separate authorization and evidence. This pla
 | Gate | Status |
 |---|---|
 | Approved v0.2 design in `main` | Complete at `13e87b9...` |
-| Issue #2 design review, including G1–G8 | Pending |
-| D5 local spike | Executed 2026-12-13; recommendation pending review |
-| Implementation authorization | Pending |
+| Issue #2 design review, including G1–G8 | Complete at `0d8452d...` |
+| D5 local spike and decision | Accepted 2026-12-13; Python 3 stdlib, minimum 3.10 |
+| Slice A implementation authorization | Authorized 2026-12-13 |
+| Slice B write executor | Not authorized |
 | D10 test repository + remote write authorization | Pending |
 | Task Manifest integration (#4) | Out of scope |
 | Installation Manifest (#5) | Out of scope |
 
-No code, test repository, or remote write test starts before the relevant authorization. The D5 spike is experiment evidence only and does not authorize production implementation.
+No test repository or remote write test starts before the relevant authorization. Slice A read-only local tests and authorized real read-only GitHub queries are permitted. The D5 spike remains experiment evidence, not production code.
 
 ## 4. G1–G8 revision map
 
@@ -82,45 +83,40 @@ Full materials: [spike README](../spikes/d5-tool-language/README.md) and [actual
 - Python names the steps, exposes functions for unit tests, and gives a cleaner error surface.
 - Both need `gh`/`git` for actual transport; language choice does not remove that dependency.
 
-### 5.4 Recommendation and status
+### 5.4 Decision and status
 
-Recommendation: **Python 3 standard library** for deterministic tools. Keep shell only for thin host wrappers if needed. Do not maintain two implementations.
+Decision: **Python 3 standard library** for deterministic tools, minimum Python **3.10**, tested on 3.13.5. Keep shell only for thin host wrappers. Do not maintain two implementations.
 
-The recommendation is pending independent review. It is not a formal D5 decision record and does not authorize production code. The spike source remains under `docs/spikes/d5-tool-language/` as throwaway evidence, clearly separated from any future `tools/` implementation.
+The decision is recorded in [D5 — deterministic tool language](../decisions/d5-python-stdlib.md). Slice A implementation is authorized. The spike source remains under `docs/spikes/d5-tool-language/` as historical experiment evidence, clearly separated from the production `devflow/` package; it is not promoted directly.
 
 ### 5.5 Decision rule
 
 - Prefer shell only if the logic is thin, JSON handling remains safe, and Windows/WSL is acceptable.
 - Prefer Python 3 stdlib if JSON/schema/conflict logic is materially safer and the runtime is available.
 - Do not introduce Node, a package manager, a compiled binary, or a general CLI framework for the MVP.
-- Record the accepted choice as a decision record or a decision section in Issue #2 after review.
+- The accepted choice is recorded in the D5 decision record.
 
 ## 6. Work breakdown
 
 ### Phase 0 — design review
 
-Deliverables:
+Completed:
 
 - Issue #2 design and this plan reviewed, including G1–G8.
-- Open questions resolved or deferred.
-- D5 recommendation reviewed.
-- Implementation authorization recorded in Issue #2.
+- Open questions resolved or explicitly deferred.
+- D5 recommendation accepted.
+- Slice A implementation authorization recorded in Issue #2.
 
-No code.
+### Phase 1 — D5 spike (executed and accepted)
 
-### Phase 1 — D5 spike (executed locally; decision pending)
-
-Completed experiment deliverables:
+Completed:
 
 - Two minimal implementations and shared fixtures.
 - Expected outputs and a comparison harness.
-- Actual results, limitations, and recommendation.
+- Actual results, limitations, and decision.
 - No network, no remote writes, no test repository.
 
-Remaining:
-
-- Independent review accepts or rejects the Python 3 stdlib recommendation.
-- The spike is not promoted to production code.
+The spike is not promoted to production code. Slice A uses a separate reviewed implementation under `devflow/`.
 
 ### Phase 2 — config, identity, and capability detection (read-only)
 
@@ -212,6 +208,7 @@ Tests:
 - Status set + label failure → `PARTIAL_WRITE`.
 - Create timeout → `RESULT_UNKNOWN`; remote query; no duplicate create.
 - Update timeout → re-read before retry.
+- 2xx/non-empty post-read without matching target repository, issue, field, and expected value → not confirmed; report `RESULT_UNKNOWN`/`PARTIAL_WRITE`.
 - Missing permission evidence → fail before mutation.
 - Permission unknown → `PERMISSION_UNKNOWN`; no write probe.
 - Compatible label setup: preview, conflict check, preserve existing, create missing, read back.
@@ -326,7 +323,7 @@ A07/A12/A16/A19/A22 require additional implementation or platform evidence beyon
 | Partial writes | Post-write read; report durable boundary; idempotent retry only |
 | Rate limits/temporary failures | Bounded queries; report; no local queue; no authority migration |
 | Installed plugin conflicts | Detect trigger conflicts; native fallback |
-| Language choice | D5 recommendation; no general framework; no dual implementation |
+| Language choice | D5 accepted: Python 3 stdlib; no general framework; no dual implementation |
 | Scope creep | Slice A/B only; no checkpoint/install/workflow |
 
 Rollback:
@@ -341,9 +338,9 @@ Rollback:
 An implementation may be considered complete only when:
 
 - The design and plan are approved, including G1–G8.
-- D5 recommendation is accepted.
-- Implementation authorization is recorded in Issue #2.
-- Slice A and Slice B tests pass on local mocks.
+- The D5 decision is accepted.
+- Slice A implementation authorization is recorded in Issue #2.
+- Slice A tests pass on local mocks; Slice B tests run only after separate authorization.
 - Authorized remote tests pass on a disposable fixture (D10 authorization).
 - A02/A09/A15/A18/A24/A25/A27/A28 evidence is recorded, with partial scenarios labeled.
 - A07/A12/A16/A19/A22 coverage is explicitly partial or completed where applicable.
@@ -356,17 +353,18 @@ Design-stage completion does not require implementation tests; it requires this 
 
 - Final config schema fields and unknown-field policy.
 - Transport operation names and normalized output shape.
-- Whether the first implementation uses Python 3 stdlib as recommended; the D5 result is pending review.
 - How `board_verified` is confirmed (explicit user confirmation vs observed screenshot/link).
 - Whether Projects is supported in the first implementation or only the native/compatible tiers.
 - Exact tool/skill split for semantic Issue Contract extraction.
-- Whether to keep the D5 spike directory as historical evidence or remove it after the decision.
+- The D5 spike directory is retained as historical evidence; do not promote its code.
 
 ## 12. Related documents
 
 - [Issue #2 detailed design](../specs/issue-2-task-lifecycle-design.md)
 - [D5 spike experiment](../spikes/d5-tool-language/README.md)
 - [D5 actual results](../spikes/d5-tool-language/results.md)
+- [D5 language decision](../decisions/d5-python-stdlib.md)
+- [Slice A implementation](../implementation/slice-a.md)
 - [Product requirements](../specs/product-requirements.md)
 - [Architecture](../architecture/overview.md)
 - [Acceptance](../validation/acceptance.md)

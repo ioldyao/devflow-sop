@@ -1,0 +1,13 @@
+{
+  "repository": {
+    "full_name": "owner/repo",
+    "integration_branch": "main"
+  },
+  "lifecycle_authority": "invalid",
+  "classification": {
+    "mode": "magic"
+  },
+  "board": {
+    "tier": "experimental"
+  }
+}

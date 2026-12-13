@@ -1,0 +1,11 @@
+{
+  "number": 8,
+  "title": "Draft pull request",
+  "html_url": "https://github.com/owner/repo/pull/8",
+  "state": "open",
+  "draft": false,
+  "merged_at": null,
+  "head": {
+    "sha": "abc123"
+  }
+}

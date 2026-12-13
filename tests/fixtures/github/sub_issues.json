@@ -1,0 +1,14 @@
+[
+  {
+    "number": 40,
+    "title": "Child one",
+    "state": "closed",
+    "html_url": "https://github.com/owner/repo/issues/40"
+  },
+  {
+    "number": 41,
+    "title": "Child two",
+    "state": "open",
+    "html_url": "https://github.com/owner/repo/issues/41"
+  }
+]

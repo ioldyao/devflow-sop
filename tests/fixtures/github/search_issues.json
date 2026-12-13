@@ -1,0 +1,11 @@
+{
+  "total_count": 1,
+  "items": [
+    {
+      "number": 7,
+      "title": "Related but different issue",
+      "state": "closed",
+      "html_url": "https://github.com/owner/repo/issues/7"
+    }
+  ]
+}
