@@ -24,6 +24,7 @@ from .errors import (
     MANIFEST_PATH_UNKNOWN,
     OWNER_CONFLICT,
     PATH_INVALID,
+    RECOVERY_BLOCKED,
     REMOTE_OBJECTS_UNREADABLE,
     DevflowError,
 )
@@ -616,6 +617,9 @@ def build_resume_report(
         blockers.append("ISSUE_DRIFT")
     if local_only:
         blockers.append("LOCAL_ONLY")
+    recovery_blockers = recovery.get("blockers") if isinstance(recovery, dict) else None
+    if isinstance(recovery_blockers, list) and recovery_blockers:
+        blockers.append(RECOVERY_BLOCKED)
 
     documents_confirmed = all(
         item["remote_recoverable_confirmed"] for item in documents.values()

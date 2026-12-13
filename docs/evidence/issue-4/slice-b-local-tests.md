@@ -17,7 +17,7 @@ $ python3 -m compileall -q devflow tests
 (exit 0)
 
 $ python3 -m unittest discover -s tests -v
-Ran 357 tests in 11.493s
+Ran 358 tests in 11.822s
 OK
 
 $ git diff --check
@@ -39,7 +39,7 @@ removed or skipped.
 | R5 | Git errors expose only command/return code/error class; no raw stdout/stderr, credential URL, or unverified content. Synthetic credential test added. |
 | R6 | Authenticated actor comes from auth evidence; `--actor` is an expected-actor check and mismatch stops. Agent/session remain declarations. |
 | R7 | `accept_pending_persistence` requires source owner, exact target assignee, target actor/agent/session, branch/checkpoint, current (not historical) manifest, and explicit handoff authorization. Same actor/different agent is supported; missing/mismatched session conflicts. |
-| R8 | Resume reports facts/blockers and a limited recommended stage; unconditional implementation is not recommended when owner, manifest, recovery, evidence, drift, or local-only blockers exist. PR/check/dependency facts are explicitly `not_collected` when not read. |
+| R8 | Resume reports facts/blockers and a limited recommended stage; unconditional implementation is not recommended when owner, manifest, recovery, evidence, drift, or local-only blockers exist. A non-empty persisted `recovery.blockers` list adds `RECOVERY_BLOCKED` and makes `eligible_for_implementation` false. PR/check/dependency facts are explicitly `not_collected` when not read. |
 | R9 | History, already-pushed, and actual push ranges are separate; push digest covers the remote-task-ref-relative range; merge commits include both parent path sets; explicit base must be on the integration history. |
 | R10 | Dirty, different-branch, ahead, behind, diverged, equal, and unknown local states are distinct; a fresh clone on `main` is not reported as unpushed task work. |
 
@@ -55,6 +55,11 @@ removed or skipped.
    completed/remaining/blockers/next, and remote containment are recovered.
 5. A simulated tracker update failure leaves the Git checkpoint and recovery
    context intact.
+6. A fresh isolated agent with no prior conversation context received only the
+   JSON resume report (no tools; 0 tool uses) and answered: recommended stage
+   `devflow-task`, implementation neither authorized nor eligible because
+   `RECOVERY_BLOCKED`, next persisted action to wait for reviewer approval,
+   and checks/dependencies/pull requests explicitly `not_collected`.
 
 ## Deliberately not executed
 

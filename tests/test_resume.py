@@ -64,7 +64,14 @@ class ResumeTests(unittest.TestCase):
         self.git("commit", "-m", message, cwd=self.work)
         return self.git("rev-parse", "HEAD", cwd=self.work)
 
-    def write_manifest(self, checkpoint_sha: str, *, issue_number: int = 4, document_path: str = "docs/design.md") -> str:
+    def write_manifest(
+        self,
+        checkpoint_sha: str,
+        *,
+        issue_number: int = 4,
+        document_path: str = "docs/design.md",
+        recovery: dict | None = None,
+    ) -> str:
         manifest = {
             "schema": "devflow.task-manifest/v1",
             "task": {
@@ -91,7 +98,7 @@ class ResumeTests(unittest.TestCase):
                 "status": "passed",
                 "recorded_at": "2026-12-14T00:00:00Z",
             },
-            "recovery": {
+            "recovery": recovery if recovery is not None else {
                 "completed": ["checkpoint"],
                 "remaining": ["review"],
                 "blockers": [],
@@ -175,6 +182,28 @@ class ResumeTests(unittest.TestCase):
             self.git("cat-file", "-t", f"{checkpoint_sha}:docs/design.md", cwd=clone),
             "blob",
         )
+
+    def test_persisted_recovery_blocker_prevents_implementation_recommendation(self):
+        (self.work / "docs").mkdir(exist_ok=True)
+        (self.work / "docs/design.md").write_text("design\n", encoding="utf-8")
+        checkpoint_sha = self.commit("checkpoint")
+        recovery = {
+            "completed": ["checkpoint"],
+            "remaining": ["review"],
+            "blockers": ["review has not approved implementation"],
+            "next": "wait for reviewer approval",
+        }
+        self.write_manifest(checkpoint_sha, recovery=recovery)
+        self.git("push", "-u", "origin", "devflow/4-task", cwd=self.work)
+        report = self.resume(
+            issue={**ISSUE, "snapshot": recovery},
+            fetch_authorized=True,
+            fetch_ref="refs/devflow/fetch/issue-4",
+        )
+        self.assertIn("RECOVERY_BLOCKED", report["blockers"])
+        self.assertFalse(report["eligible_for_implementation"])
+        self.assertNotEqual(report["recommended_stage"], "devflow-implement")
+        self.assertTrue(report["claims"]["remote_recovery"])
 
     def test_historical_manifest_is_reported_as_context_only(self):
         _checkpoint_sha, manifest_commit = self.make_history()
