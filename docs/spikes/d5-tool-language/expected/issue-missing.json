@@ -1,0 +1,33 @@
+{
+  "blockers": [],
+  "labels": [
+    "devflow:status/in-progress",
+    "devflow:status/done"
+  ],
+  "lifecycle": {
+    "authority": "labels",
+    "category": "unknown",
+    "conflicts": [
+      "multiple lifecycle labels: done, in-progress"
+    ],
+    "state": "unknown"
+  },
+  "number": 124,
+  "pagination": {
+    "complete": true,
+    "items": 0,
+    "pages_read": 1
+  },
+  "risk": "unknown",
+  "sub_issues": {
+    "completed": 0,
+    "total": 0
+  },
+  "type": "unknown",
+  "warnings": [
+    "native issue type missing",
+    "issue fields missing",
+    "dependencies missing",
+    "sub-issues missing"
+  ]
+}

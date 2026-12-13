@@ -1,0 +1,25 @@
+{
+  "number": 124,
+  "title": "Statusless issue",
+  "state": "open",
+  "status": null,
+  "issue_type": null,
+  "issue_fields": null,
+  "labels": [
+    "devflow:status/in-progress",
+    "devflow:status/done"
+  ],
+  "dependencies": null,
+  "sub_issues": null,
+  "milestone": null,
+  "pagination": {
+    "pages": [
+      {
+        "comments": [],
+        "has_next": false
+      }
+    ]
+  },
+  "updated_at": "2026-12-13T00:00:00Z",
+  "body_hash": "def"
+}

@@ -1,0 +1,13 @@
+{
+  "repository": {
+    "full_name": "ioldyao/devflow-sop",
+    "integration_branch": "main"
+  },
+  "lifecycle_authority": "unknown",
+  "classification": {
+    "mode": "magic"
+  },
+  "board": {
+    "tier": "experimental"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "authority": {
+    "board_tier": "native",
+    "classification": "labels",
+    "lifecycle": "native_status"
+  },
+  "authority_switch": false,
+  "board_levels": {
+    "board_available": "unknown",
+    "board_verified": false,
+    "lifecycle_available": true,
+    "task_list_available": true
+  },
+  "features": {
+    "dependencies": "temporarily_unavailable",
+    "issue_fields": "unauthorized",
+    "issue_types": "supported",
+    "labels": "supported",
+    "planning_statuses": "supported",
+    "projects": "unauthorized",
+    "repository_board": "unknown",
+    "sub_issues": "supported"
+  },
+  "permission": {
+    "auth_method": "classic_pat",
+    "evidence": [
+      "scope:repo",
+      "scope:read:org",
+      "issue_fields:unauthorized",
+      "projects:unauthorized",
+      "dependencies:temporarily_unavailable"
+    ],
+    "state": "partial"
+  },
+  "warnings": [
+    "issue_fields unauthorized; configured classification mode is labels; no automatic authority switch",
+    "dependencies temporarily_unavailable; no authority switch or local emulation",
+    "projects unauthorized; optional Projects disabled; native lifecycle continues",
+    "repository_board unknown; board not verified"
+  ]
+}

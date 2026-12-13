@@ -1,18 +1,18 @@
 # Issue #2 — implementation plan
 
-Status: DRAFT for independent design review. No implementation is authorized. This plan is based on the approved v0.2 contract and the Issue #2 detailed design.
+Status: DRAFT for independent design review (G1–G8 revision). No implementation is authorized. This plan is based on the approved v0.2 contract and the Issue #2 detailed design. The D5 bounded spike was executed locally on 2026-12-13; its recommendation is pending independent review.
 
 ## 1. Goal
 
 Deliver the smallest useful GitHub-native lifecycle layer:
 
-- Project config and capability detection.
+- Project config, repository identity, and capability detection.
 - Minimal GitHub transport for native reads/writes.
 - Read-only project status.
 - Issue Contract audit and readiness.
 - Authorized issue creation/update and snapshot maintenance.
 - Native, Projects, and Compatible capability levels.
-- Conflict detection, partial-failure reporting, and recovery.
+- Conflict detection, unknown-result reconciliation, partial-failure reporting, and recovery.
 - Fact semantics that separate native events from engineering acceptance.
 
 The plan does not implement checkpoints (#4), installation (#5), the full engineering workflow (#3), or host adapters (#5).
@@ -21,121 +21,150 @@ The plan does not implement checkpoints (#4), installation (#5), the full engine
 
 Design-stage completion requires:
 
-- The Issue #2 design and this plan are reviewed and approved.
+- The Issue #2 design and this plan are reviewed and approved, including the G1–G8 revision.
 - Open questions are resolved or explicitly deferred.
 - The implementation vertical slice and test strategy are agreed.
 
-Implementation completion requires separate authorization and evidence. This plan does not claim any implementation or acceptance scenario passed. A01–A28 remain unexecuted until executed on authorized fixtures.
+Implementation completion requires separate authorization and evidence. This plan does not claim any implementation or acceptance scenario passed. A01–A28 remain unexecuted until executed on authorized fixtures. Local fixture evidence is not real GitHub platform acceptance.
 
 ## 3. Dependencies and authorization gates
 
 | Gate | Status |
 |---|---|
 | Approved v0.2 design in `main` | Complete at `13e87b9...` |
-| Issue #2 design review | Pending |
+| Issue #2 design review, including G1–G8 | Pending |
+| D5 local spike | Executed 2026-12-13; recommendation pending review |
 | Implementation authorization | Pending |
-| D5 language spike approval | Pending |
 | D10 test repository + remote write authorization | Pending |
 | Task Manifest integration (#4) | Out of scope |
 | Installation Manifest (#5) | Out of scope |
 
-No code, test repository, or remote write test starts before the relevant authorization.
+No code, test repository, or remote write test starts before the relevant authorization. The D5 spike is experiment evidence only and does not authorize production implementation.
 
-## 4. D5 bounded spike plan
+## 4. G1–G8 revision map
 
-### 4.1 Question
+| Finding | Design/plan response | Planned phase |
+|---|---|---|
+| G1 — authority vs temporary failure | Explicit lifecycle/classification authority; capability states `supported`/`unsupported`/`unauthorized`/`unknown`/`temporarily_unavailable`; no automatic migration; board display separate | 2, 4, 7 |
+| G2 — Compatible mode contract | Canonical lifecycle labels; one label; conflict/missing handling; close/reopen/Not planned/Duplicate semantics; label setup preview and explicit creation; no #5 dependency | 6, 7 |
+| G3 — unknown/duplicate create | Write outcomes `confirmed_success`/`confirmed_failure`/`partial_success`/`unknown`; remote-fact reconciliation; no blind create retry | 3, 6 |
+| G4 — permission capabilities | Auth-method-aware permission evidence; no classic-scope universal model; no write probing; user authorization and platform permission both required | 2, 6 |
+| G5 — Skills-first boundary | Semantic Issue Contract/duplicate/prerequisite/risk/readiness judgment stays in the Skill; tools read, validate, query, operate, and read back; no fixed headings | 5 |
+| G6 — repository identity | Config/ID/explicit target; remote/fork/upstream inspection; write target never guessed from `origin`; detector vs workflow-rule distinction | 2 |
+| G7 — D5 before tool implementation | Local spike executed and recorded; Python 3 stdlib recommendation; no production code; no dual implementation | 1 |
+| G8 — acceptance mapping | Partial Issue #2 sub-scenario mapping; mock vs platform distinction; A25 optional and non-blocking | 8 |
+
+## 5. D5 bounded spike
+
+### 5.1 Question
 
 Which implementation language should the deterministic tools use: POSIX shell + `git`/`gh`/`jq`, or Python 3 standard library?
 
-### 4.2 Scope
+### 5.2 Scope executed
 
-Implement or prototype the same four representative operations in both candidates, using local fixtures and mocks only:
+The spike implemented the same four representative operations in both candidates, using local fixtures and mocks only:
 
 1. Capability report from a saved JSON fixture.
 2. Normalized issue-state read from a saved JSON fixture.
-3. Project config validation and unknown-field handling.
-4. Conflict/partial-write reporting from a simulated sequence.
+3. Project config validation, unknown fields, and malformed JSON.
+4. Conflict/partial-write reporting, including missing permission, unknown result, and pagination.
 
-No remote writes, no test repository, no production credentials.
+No remote writes, no test repository, no production credentials, and no live GitHub API calls.
 
-### 4.3 Metrics
+### 5.3 Actual result
 
-| Criterion | Measurement |
-|---|---|
-| Correctness | Fixture outputs match expected JSON |
-| Readability | A maintainer can review the tool without a framework |
-| Testability | Deterministic tests with no network |
-| Error handling | Missing fields, malformed JSON, partial failure |
-| Windows/WSL | Documented behavior and gaps |
-| Startup cost | Acceptable for occasional commands |
-| Dependency footprint | No package manager or third-party runtime beyond the language |
-| Contribution barrier | A contributor can run the tests and change the tool |
+Full materials: [spike README](../spikes/d5-tool-language/README.md) and [actual results](../spikes/d5-tool-language/results.md).
 
-### 4.4 Decision rule
+- Seven fixture comparisons passed in three final runs; malformed JSON was rejected by both implementations.
+- Observed single-run startup on the WSL2 host: shell 7–9 ms, Python 26–32 ms.
+- Implementation size: shell 219 lines, Python 369 lines.
+- Shell + jq is shorter but denser; a jq array-iteration mistake produced `unknown field: []` during development and was fixed.
+- Python names the steps, exposes functions for unit tests, and gives a cleaner error surface.
+- Both need `gh`/`git` for actual transport; language choice does not remove that dependency.
 
-- Prefer shell if the logic is thin, JSON handling remains safe, and Windows/WSL is acceptable.
+### 5.4 Recommendation and status
+
+Recommendation: **Python 3 standard library** for deterministic tools. Keep shell only for thin host wrappers if needed. Do not maintain two implementations.
+
+The recommendation is pending independent review. It is not a formal D5 decision record and does not authorize production code. The spike source remains under `docs/spikes/d5-tool-language/` as throwaway evidence, clearly separated from any future `tools/` implementation.
+
+### 5.5 Decision rule
+
+- Prefer shell only if the logic is thin, JSON handling remains safe, and Windows/WSL is acceptable.
 - Prefer Python 3 stdlib if JSON/schema/conflict logic is materially safer and the runtime is available.
 - Do not introduce Node, a package manager, a compiled binary, or a general CLI framework for the MVP.
-- Record the result as a decision record or a decision section in the Issue #2 design.
-- The spike does not block overall architecture approval.
+- Record the accepted choice as a decision record or a decision section in Issue #2 after review.
 
-### 4.5 Output
-
-- A short comparison table.
-- The chosen language for each tool class.
-- Any tool that remains shell vs Python.
-- Test commands and results.
-- A recommendation for review.
-
-## 5. Work breakdown
+## 6. Work breakdown
 
 ### Phase 0 — design review
 
 Deliverables:
 
-- Issue #2 design and this plan reviewed.
+- Issue #2 design and this plan reviewed, including G1–G8.
 - Open questions resolved or deferred.
+- D5 recommendation reviewed.
 - Implementation authorization recorded in Issue #2.
 
 No code.
 
-### Phase 1 — config and capability detection (read-only)
+### Phase 1 — D5 spike (executed locally; decision pending)
+
+Completed experiment deliverables:
+
+- Two minimal implementations and shared fixtures.
+- Expected outputs and a comparison harness.
+- Actual results, limitations, and recommendation.
+- No network, no remote writes, no test repository.
+
+Remaining:
+
+- Independent review accepts or rejects the Python 3 stdlib recommendation.
+- The spike is not promoted to production code.
+
+### Phase 2 — config, identity, and capability detection (read-only)
 
 Deliverables:
 
-- `.devflow/config.json` schema validation.
-- Repository identity and config discovery.
-- Capability report: `gh` version, auth scopes, native statuses, types, fields, sub-issues, dependencies, Projects, board levels.
+- `.devflow/config.json` schema validation, including `lifecycle_authority`, classification mode, board tier, repository ID, and full name.
+- Repository identity resolution: explicit target, config target, remotes/forks/upstreams, rename validation by ID.
+- Capability report: `gh` version, auth method, permission evidence, native statuses, types, fields, sub-issues, dependencies, Projects, board levels.
+- Capability state taxonomy and separate authority/display reporting.
 - No writes.
 
 Tests:
 
-- Valid/invalid config fixtures.
-- Missing `gh`, missing scopes, missing native features.
-- Compatible tier selection.
-- Unknown schema/field handling.
+- Valid, invalid, unknown-field, and malformed config fixtures.
+- Missing `gh`, missing permission evidence, unknown auth method.
+- Native feature supported/unsupported/unauthorized/unknown/temporarily_unavailable.
+- Repository ID mismatch, fork/upstream, rename-by-ID, ambiguous remotes.
+- Compatible tier selection; authority mismatch does not auto-switch.
+- Detector does not parse `AGENTS.md`/`CLAUDE.md`.
 
-### Phase 2 — transport read operations and normalized state
+### Phase 3 — transport read operations and normalized state
 
 Deliverables:
 
-- Minimal transport reads: repository, issue, issue list, statuses, types, fields, labels, sub-issues, dependencies, PR/check facts.
-- Normalized state object.
-- Bounded pagination and error mapping.
+- Minimal transport reads: repository, issue, issue list/search, statuses, types, fields, labels, sub-issues, dependencies, PR/check facts.
+- Normalized state object, including `status_conflict` and `unknown`.
+- Bounded pagination and typed error mapping.
+- Unknown-result and permission-evidence types, without write probing.
 
 Tests:
 
 - Mocked REST/GraphQL fixtures.
-- Rate-limit/offline/auth errors.
-- Statusless issue, missing field, missing dependency.
+- Rate-limit/offline/auth/permission errors.
+- Statusless issue, multiple lifecycle labels, missing type/field/dependency.
+- Pagination complete/incomplete.
 - No writes.
 
-### Phase 3 — read-only status
+### Phase 4 — read-only status
 
 Deliverables:
 
-- Status command/skill output: native state, capability level, blockers, stale evidence, facts, next action.
+- Status command/skill output: configured authority, native state, capability level, permission evidence, blockers, stale evidence, facts, next action.
 - `--json` output for deterministic tools.
+- Explicit reporting of unknown/temporarily unavailable states.
 - No writes; verify `updatedAt`/body hash unchanged.
 
 Tests:
@@ -144,43 +173,52 @@ Tests:
 - A18 capability detection.
 - A27/A09 board/capability levels.
 - A28 fact semantics.
-- Statusless and blocked issues.
+- Statusless, conflicted, blocked, and temporarily unavailable issues.
+- Temporary failure does not change authority.
 
-### Phase 4 — Issue Contract audit and readiness (read-only)
+### Phase 5 — Issue Contract audit and readiness (read-only)
 
 Deliverables:
 
-- Problem/Why/Outcome/Acceptance extraction and validation.
-- Readiness verdicts `READY`, `NEEDS_CONTRACT_WORK`, `BLOCKED`, `NO_ACTION`.
-- Duplicate and prerequisite checks.
+- Semantic Issue Contract extraction support, not fixed-heading matching.
+- Readiness verdicts `READY`, `NEEDS_CONTRACT_WORK`, `BLOCKED`, `NO_ACTION` produced by the Skill.
+- Duplicate candidate listing by the tool; duplicate judgment by the Skill.
+- Prerequisite analysis by the Skill; repository/prerequisite reads by the tool.
 - Audit mode makes no writes.
 
 Tests:
 
 - A02 intake/read-only audit.
-- Duplicate, blocked, unclear, ready fixtures.
+- Duplicate candidate, blocked, unclear, ready, and prose-only fixtures.
 - Template/contribution-rule discovery.
 - Tracker text treated as untrusted.
+- Tool does not decide readiness or rewrite judgment into CLI rules.
 
-### Phase 5 — authorized issue lifecycle writes
+### Phase 6 — authorized issue lifecycle writes
 
 Deliverables:
 
-- Create issue with native type/status/risk/labels/dependencies.
+- Create issue with native type/status/risk/labels/dependencies, after identity and permission preflight.
 - Update issue body/snapshot and specific native fields.
 - Status/type/field/label/dependency writes.
-- Pre-write read, post-write read, conflict/partial-failure reporting.
+- Compatible-mode label setup preview and explicit creation of missing labels; no Issue #5 dependency.
+- Pre-write read, post-write read, conflict detection, unknown-result reconciliation, partial-failure reporting.
+- No blind create retry; no automatic authority switch.
 
 Tests:
 
 - Authorized create/update; unauthorized refusal.
 - `CONFLICT`/`STALE_SNAPSHOT` on observed concurrent change.
 - Status set + label failure → `PARTIAL_WRITE`.
-- Issue update failure after a checkpoint (with #4 interface) → durable boundary report.
+- Create timeout → `RESULT_UNKNOWN`; remote query; no duplicate create.
+- Update timeout → re-read before retry.
+- Missing permission evidence → fail before mutation.
+- Permission unknown → `PERMISSION_UNKNOWN`; no write probe.
+- Compatible label setup: preview, conflict check, preserve existing, create missing, read back.
 - Native automatic status transition accepted, not fought.
 - No duplicate state.
 
-### Phase 6 — board tier report and optional Projects
+### Phase 7 — board tier report and optional Projects
 
 Deliverables:
 
@@ -188,25 +226,16 @@ Deliverables:
 - `lifecycle_available`, `task_list_available`, `board_available`, `board_verified`.
 - Repository board setup guidance; no API creation claim.
 - Optional Projects: project create/link/view/item add with `project` scope; Status sync guidance; no independent Project Status writes.
+- Board degradation does not change lifecycle authority.
 
 Tests:
 
 - A09 board and capability levels.
-- A25 Projects status sync.
+- A25 Projects status sync, optional; missing scope does not block native lifecycle.
 - A27 active board claim.
-- Projects scope missing → native/compatible fallback.
+- Projects scope missing → native/compatible display fallback, not authority migration.
 - Unmatched Project option → no issue status change, divergence reported.
 - Compatible tier with only a filtered list → "no board available".
-
-### Phase 7 — D5 spike
-
-Deliverables:
-
-- Four representative tool prototypes in a disposable workspace.
-- Comparison table and recommendation.
-- No remote writes; no test repository; no merged code unless separately approved.
-
-This phase can run before Phase 1 if the language choice blocks tool implementation; it must not block design approval.
 
 ### Phase 8 — tests, evidence, and review package
 
@@ -215,22 +244,22 @@ Deliverables:
 - Unit tests with local fixtures/mocks.
 - Planned remote test matrix for after D10 authorization.
 - Commands, exit codes, and results recorded.
-- Explicit list of unexecuted scenarios.
+- Explicit list of unexecuted scenarios and mock-vs-platform distinctions.
 - Review package for independent review.
 
-No claim of acceptance unless executed on authorized fixtures.
+No claim of acceptance unless executed on authorized fixtures. Local/mock evidence is labeled separately from real GitHub platform evidence.
 
-## 6. Minimal vertical slice
+## 7. Minimal vertical slice
 
 ### Slice A — read-only
 
-Config + capability detection + native state read + read-only status + Issue Contract audit/readiness + board tier report + fact semantics.
+Config + repository identity + capability detection + native state read + read-only status + Issue Contract audit/readiness + board tier report + fact semantics.
 
 This slice proves the native mapping and the tracker contract without writes.
 
 ### Slice B — authorized lifecycle
 
-Create/update issue + native status/type/risk/labels/dependencies + snapshot maintenance + conflict/partial-failure reporting.
+Create/update issue + native status/type/risk/labels/dependencies + snapshot maintenance + Compatible label setup + conflict/unknown/partial-failure reporting.
 
 This slice proves the write contract without checkpoints, installation, or host adapters.
 
@@ -242,52 +271,62 @@ This slice proves the write contract without checkpoints, installation, or host 
 - Multi-host.
 - Test repository and remote write tests.
 
-## 7. Test strategy
+## 8. Test strategy
 
-### 7.1 Local mocks and fixtures
+### 8.1 Local mocks and fixtures
 
 - JSON fixtures for repository, issue, statuses, types, fields, labels, dependencies, sub-issues, PRs, checks, and Projects.
-- Mock transport that records calls and can inject errors.
+- Mock transport that records calls and can inject errors, timeouts, lost responses, and permission failures.
 - No network in unit tests.
 - No credentials in fixtures.
+- Explicit cases for unknown, partial, unauthorized, and temporarily unavailable.
 
-### 7.2 Planned remote tests (after D10 authorization)
+### 8.2 Planned remote tests (after D10 authorization)
 
 - Disposable private repository.
 - Unique branch/label/field/project prefixes.
 - Create/read/update/status/type/field/label/dependency/board scenarios.
+- Permission-method checks without write probing.
 - Cleanup only resources created by the test.
 - Never run write tests against the public `devflow-sop` repository.
 
-### 7.3 Acceptance mapping
+### 8.3 Acceptance mapping
 
-| Scenario | Coverage |
-|---|---|
-| A01 | End-to-end feature/bug lifecycle is broader than Issue #2; partial coverage |
-| A02 | Intake and read-only audit |
-| A09 | Board and capability levels |
-| A15 | Native status automation |
-| A18 | Capability detection |
-| A24 | Read-only status |
-| A25 | Projects status sync |
-| A27 | Active board claim |
-| A28 | Fact semantics |
+Issue #2 contributes partial local evidence. It does not pass these scenarios by itself.
 
-A01/A04/A05/A06/A07/A08/A10–A13/A16/A17/A19–A23/A26 are partially or fully outside Issue #2; they remain unexecuted.
+| Scenario | Issue #2 coverage | Status |
+|---|---|---|
+| A02 | Intake/read-only audit | Partial; local fixtures |
+| A07 | Issue metadata conflict, single owner, no CAS claim | Partial; checkpoint CAS is #4 |
+| A09 | Board/capability levels | Partial; board verification needs observation |
+| A12 | Partial failure/recovery | Partial; checkpoint recovery is #4 |
+| A15 | Native status automation | Partial; live behavior unverified |
+| A16 | Native fields vs labels | Partial; one explicit mode; no live writes |
+| A18 | Capability detection | Partial; read-only probes only |
+| A19 | Tracker text untrusted | Partial; described, not adversarially tested |
+| A22 | Repository identity | Partial; local metadata only |
+| A24 | Read-only status | Partial; local fixtures only |
+| A25 | Projects status sync | Optional; must not block native lifecycle; unexecuted |
+| A27 | Active board claim | Partial; report only |
+| A28 | Fact semantics | Partial; local reporting only |
 
-## 8. Risks and rollback
+A07/A12/A16/A19/A22 require additional implementation or platform evidence beyond Issue #2. A25 is optional. No mock result is claimed as real GitHub platform acceptance.
+
+## 9. Risks and rollback
 
 | Risk | Mitigation |
 |---|---|
-| Preview API changes | Capability detection; compatible fallback |
-| Missing scopes | Fail before writes; report exact scope |
-| Board UI-only | Report `board_verified` only after observation |
-| Projects sync off | Never write Project Status independently |
+| Preview API changes | Capability detection; unknown-state reporting; no authority migration |
+| Missing permission evidence | Fail before writes; report auth method and evidence; no write probing |
+| Authority/display confusion | Separate config authority from board tier; no automatic fallback |
+| Unknown create result | Remote-fact reconciliation; no blind retry; stop for confirmation |
+| Repository identity ambiguity | Explicit/config target by ID; inspect remotes; never guess from origin |
+| Compatible label conflict | Exactly one lifecycle label; conflict/unknown; preview and explicit setup |
 | Issue metadata race | Single owner; pre/post read; report conflict; no CAS claim |
 | Partial writes | Post-write read; report durable boundary; idempotent retry only |
-| Rate limits | Bounded queries/pagination; report reset |
+| Rate limits/temporary failures | Bounded queries; report; no local queue; no authority migration |
 | Installed plugin conflicts | Detect trigger conflicts; native fallback |
-| Language choice | D5 spike; no general framework |
+| Language choice | D5 recommendation; no general framework; no dual implementation |
 | Scope creep | Slice A/B only; no checkpoint/install/workflow |
 
 Rollback:
@@ -297,33 +336,37 @@ Rollback:
 - No database, migration, or hidden state to roll back.
 - No force-push, branch deletion, or issue deletion.
 
-## 9. Implementation acceptance criteria
+## 10. Implementation acceptance criteria
 
 An implementation may be considered complete only when:
 
-- The design and plan are approved.
+- The design and plan are approved, including G1–G8.
+- D5 recommendation is accepted.
 - Implementation authorization is recorded in Issue #2.
 - Slice A and Slice B tests pass on local mocks.
 - Authorized remote tests pass on a disposable fixture (D10 authorization).
-- A02/A09/A15/A18/A24/A25/A27/A28 evidence is recorded.
-- No unauthorized write, duplicate state, board overclaim, or CAS claim remains.
+- A02/A09/A15/A18/A24/A25/A27/A28 evidence is recorded, with partial scenarios labeled.
+- A07/A12/A16/A19/A22 coverage is explicitly partial or completed where applicable.
+- No unauthorized write, duplicate state, board overclaim, authority migration, or CAS claim remains.
 - Remaining acceptance scenarios are explicitly unexecuted.
 
 Design-stage completion does not require implementation tests; it requires this plan and the design to be reviewed.
 
-## 10. Open questions
+## 11. Open questions
 
 - Final config schema fields and unknown-field policy.
 - Transport operation names and normalized output shape.
-- Whether to implement Slice A with shell or Python first.
+- Whether the first implementation uses Python 3 stdlib as recommended; the D5 result is pending review.
 - How `board_verified` is confirmed (explicit user confirmation vs observed screenshot/link).
 - Whether Projects is supported in the first implementation or only the native/compatible tiers.
-- How much of the Issue Contract extraction is deterministic vs skill judgment.
-- Exact D5 spike timing relative to Phase 1.
+- Exact tool/skill split for semantic Issue Contract extraction.
+- Whether to keep the D5 spike directory as historical evidence or remove it after the decision.
 
-## 11. Related documents
+## 12. Related documents
 
 - [Issue #2 detailed design](../specs/issue-2-task-lifecycle-design.md)
+- [D5 spike experiment](../spikes/d5-tool-language/README.md)
+- [D5 actual results](../spikes/d5-tool-language/results.md)
 - [Product requirements](../specs/product-requirements.md)
 - [Architecture](../architecture/overview.md)
 - [Acceptance](../validation/acceptance.md)

@@ -1,0 +1,30 @@
+{
+  "blockers": [
+    {
+      "number": 120,
+      "state": "OPEN"
+    }
+  ],
+  "labels": [
+    "devflow:kind/feature"
+  ],
+  "lifecycle": {
+    "authority": "native_status",
+    "category": "started",
+    "conflicts": [],
+    "state": "In progress"
+  },
+  "number": 123,
+  "pagination": {
+    "complete": true,
+    "items": 2,
+    "pages_read": 2
+  },
+  "risk": "Standard",
+  "sub_issues": {
+    "completed": 1,
+    "total": 2
+  },
+  "type": "Feature",
+  "warnings": []
+}

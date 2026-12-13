@@ -1,0 +1,61 @@
+{
+  "operations": [
+    {
+      "id": "op1",
+      "kind": "create_issue",
+      "request": "timeout",
+      "response": "none",
+      "post_read": null
+    },
+    {
+      "id": "op2",
+      "kind": "set_status",
+      "response": 200,
+      "post_read": {
+        "status": "In progress"
+      }
+    },
+    {
+      "id": "op3",
+      "kind": "add_label",
+      "request": "timeout",
+      "response": "none",
+      "post_read": {
+        "label_present": false
+      }
+    },
+    {
+      "id": "op4",
+      "kind": "update_body",
+      "response": 403,
+      "error": "issues:write missing"
+    },
+    {
+      "id": "op5",
+      "kind": "set_field",
+      "response": 503,
+      "error": "temporarily unavailable"
+    },
+    {
+      "id": "op6",
+      "kind": "add_dependency",
+      "response": 422,
+      "error": "already exists"
+    },
+    {
+      "id": "op7",
+      "kind": "multi_write",
+      "response": "mixed",
+      "parts": [
+        {
+          "op": "status",
+          "response": 200
+        },
+        {
+          "op": "label",
+          "response": 403
+        }
+      ]
+    }
+  ]
+}
