@@ -2,7 +2,7 @@
 
 An independent, GitHub-first software engineering workflow kit for AI coding agents.
 
-**Status: v0.2 design draft under independent review. No implementation, installable release, or verified host compatibility yet.**
+**Status: v0.2 overall design approved (2026-12-13). Implementation, installation, and compatibility testing are not complete.**
 
 [简体中文](README.zh-CN.md) · [Product requirements](docs/specs/product-requirements.md) · [Architecture](docs/architecture/overview.md) · [Acceptance](docs/validation/acceptance.md) · [Roadmap](docs/roadmap.md) · [Decisions](docs/decisions/v0.2-decision-proposals.md) · [Research](docs/research/github-native-capabilities.md) · [Issues](https://github.com/ioldyao/devflow-sop/issues)
 
@@ -22,7 +22,7 @@ The core must operate without Superpowers, PRP, gstack, memory plugins, or a per
 
 ## Getting started
 
-Installation is not implemented yet. The current v0.2 documents are in independent design review; they do not authorize implementation or release. Follow the requirements, decisions, and open issues to participate in the design. Do not run proposed commands as if they were released tooling. The v0.1 design record is preserved under [`docs/history/v0.1/`](docs/history/v0.1/).
+Installation is not implemented yet. The v0.2 overall design is approved; implementation has not started, and there is no installable release or verified host compatibility. All acceptance scenarios A01–A28 remain unexecuted. D5 (deterministic-tool language spike), D10 (test-fixture authorization), and D14 module-level manifest details in Issues #4/#5 are follow-up gates and do not block the overall architecture approval. Do not run proposed commands as if they were released tooling. The v0.1 design record is preserved under [`docs/history/v0.1/`](docs/history/v0.1/).
 
 ## License
 

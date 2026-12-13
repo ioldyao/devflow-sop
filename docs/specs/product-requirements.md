@@ -1,6 +1,6 @@
-# Product requirements — v0.2 draft
+# Product requirements — v0.2 approved
 
-Status: DRAFT v0.2 — submitted for independent design review. This is the current requirements entry point. It does not approve implementation, installation, or release. The v0.1 record is preserved at [../history/v0.1/product-requirements.md](../history/v0.1/product-requirements.md).
+Status: APPROVED v0.2 design contract (2026-12-13). Approved at review HEAD `716da60ce198e6ba8b5ccbeed086064638528ea7`. This approves the product requirements, architecture principles, MVP boundary, and acceptance contract; it does not approve implementation, installation, release, or host compatibility claims. A01–A28 remain unexecuted. The v0.1 record is preserved at [../history/v0.1/product-requirements.md](../history/v0.1/product-requirements.md).
 
 ## Product definition
 
@@ -111,6 +111,7 @@ Persist design, plan, acceptance evidence, and execution metadata in Git on a ta
   - **Task Manifest:** only the recovery-necessary metadata that cannot be obtained directly from GitHub or Git.
 - The Task Manifest contains only: task identity, execution owner/session, checkpoint branch/base/recorded checkpoint SHA, document paths and SHAs, a historical verification summary, and an optional checkpoint-bound recovery summary.
 - The recovery summary may include completed items, remaining items, blockers, and next step, bound to the recorded checkpoint revision. It is historical fallback context, not live task-state authority. Prefer existing plan/evidence/checkpoint artifacts; exact fields are deferred to Issue #4.
+- The `recovery` field may be optional in the schema, but an unfinished checkpoint that claims cross-machine recovery capability must include sufficient persistent recovery context. Do not claim A06/A12 passed when the required recovery summary is missing. Issue #4 implements this constraint.
 - The Task Manifest must not duplicate live status, type, risk, labels, dependencies, milestone, or live PR/CI state. The issue body remains the current human-readable snapshot.
 - The issue body carries the human-readable current task snapshot, including remaining work and next step.
 - If a push succeeds but the Issue update fails, the checkpoint-bound recovery summary is the fallback for a fresh clone; the clone must report the Issue drift.
@@ -369,7 +370,7 @@ Still needed before implementation:
 - The exact active-board setup and observation check.
 - The MVP default is project-level installation first; user-level and plugin distribution remain architecture options.
 
-Issue #1 does not need to complete every module-level detailed design before the architecture is approved.
+Issue #1 does not need to complete every module-level detailed design before the architecture is approved. These are implementation and detail gates; they do not block the approved overall architecture.
 
 ## Related documents
 

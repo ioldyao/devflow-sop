@@ -2,7 +2,7 @@
 
 一套独立的、以 GitHub 为核心的 AI 软件工程开发工作流工具包。
 
-**目前处于 v0.2 设计草案的独立审核阶段；尚未开始实现，也没有可安装版本或已验证的宿主兼容性。**
+**v0.2 总体设计已于 2026-12-13 批准；实现、安装和兼容性测试尚未完成。**
 
 [English](README.md) | [产品需求](docs/specs/product-requirements.md) | [架构](docs/architecture/overview.md) | [验收](docs/validation/acceptance.md) | [研发路线](docs/roadmap.md) | [决策](docs/decisions/v0.2-decision-proposals.md) | [研究](docs/research/github-native-capabilities.md) | [任务](https://github.com/ioldyao/devflow-sop/issues)
 
@@ -16,4 +16,4 @@ GitHub Issues 保存原生生命周期状态，Git 保存设计契约、检查�
 
 ## 当前阶段
 
-先评审 v0.2 需求、架构、验收契约与决策，再进入实现。当前文档已进入独立设计审核阶段，不构成实施授权；尚未宣称任何宿主兼容性已经验证。MIT License，见 [LICENSE](LICENSE)。第三方源码和文本复用仍须遵守其许可证与版权声明；本项目的 MIT 许可不替代上游许可审查。v0.1 设计记录保留在 [`docs/history/v0.1/`](docs/history/v0.1/)。
+v0.2 总体设计已批准；实现尚未开始，没有可安装版本，也没有已验证的宿主兼容性。A01–A28 验收场景全部未执行。D5（确定性工具语言 spike）、D10（测试仓库授权）及 D14 的模块级 Manifest 细节（Issue #4/#5）属于后续门禁，不阻塞总体架构批准。当前文档不构成实施授权。MIT License，见 [LICENSE](LICENSE)。第三方源码和文本复用仍须遵守其许可证与版权声明；本项目的 MIT 许可不替代上游许可审查。v0.1 设计记录保留在 [`docs/history/v0.1/`](docs/history/v0.1/)。

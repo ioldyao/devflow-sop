@@ -1,6 +1,6 @@
-# Architecture — v0.2 draft
+# Architecture — v0.2 approved
 
-Status: DRAFT v0.2 — submitted for independent design review. This is the current architecture entry point. It does not approve implementation. The v0.1 record is preserved at [../history/v0.1/overview.md](../history/v0.1/overview.md).
+Status: APPROVED v0.2 design contract (2026-12-13). Approved at review HEAD `716da60ce198e6ba8b5ccbeed086064638528ea7`. This approves the architecture principles and boundaries; it does not approve implementation, installation, release, or host compatibility claims. A01–A28 remain unexecuted. The v0.1 record is preserved at [../history/v0.1/overview.md](../history/v0.1/overview.md).
 
 ## Goals
 
@@ -227,6 +227,7 @@ Rules:
 - Contains only recovery-necessary metadata that cannot be obtained directly from GitHub or Git.
 - Does not contain live status, type, risk, labels, dependencies, milestone, or live PR/CI state. Those are read live from GitHub/Git or from the issue body's human snapshot.
 - May contain an optional checkpoint-bound recovery summary (completed, remaining, blockers, next) so a successful push remains recoverable if the subsequent Issue update fails. It is historical, not live authority.
+- The `recovery` field may be optional in the schema, but an unfinished checkpoint that claims cross-machine recovery capability must include sufficient persistent recovery context. A06/A12 are not passed if the required recovery summary is missing. Issue #4 implements this constraint.
 - `checkpoint.recorded_sha` is the last verified code/document checkpoint SHA. It is not the manifest commit and not necessarily the current remote HEAD. The actual remote HEAD must be queried live and never inferred from this field.
 - `documents.*.sha` is the commit at which the document is valid.
 - `verification.sha` is the exact revision that was tested. It is a historical summary, not a live check status.
@@ -430,7 +431,7 @@ Remaining before implementation:
 - The exact active-board setup and observation check.
 - The MVP default is project-level installation first; user-level and plugin distribution remain architecture options.
 
-Issue #1 does not need to complete every module-level detailed design.
+Issue #1 does not need to complete every module-level detailed design. These are implementation and detail gates; they do not block the approved overall architecture.
 
 ## Related documents
 

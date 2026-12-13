@@ -1,6 +1,6 @@
-# Acceptance — v0.2 draft
+# Acceptance — v0.2 approved
 
-Status: DRAFT v0.2 — submitted for independent design review. This is the current acceptance entry point. Every scenario is unexecuted unless a later evidence record says otherwise. The v0.1 record is preserved at [../history/v0.1/acceptance.md](../history/v0.1/acceptance.md). No test repository is created and no environment is modified by this document.
+Status: APPROVED v0.2 acceptance contract (2026-12-13). Approved at review HEAD `716da60ce198e6ba8b5ccbeed086064638528ea7`. Every scenario remains unexecuted; design approval does not mean any scenario passed. The v0.1 record is preserved at [../history/v0.1/acceptance.md](../history/v0.1/acceptance.md). No test repository is created and no environment is modified by this document.
 
 ## Principles
 
@@ -144,6 +144,7 @@ Expected:
 - It reads native status, type, risk, dependencies, linked PRs/checks live.
 - It reads the issue body snapshot and the Task Manifest; design/plan/evidence resolve at the recorded SHAs.
 - If the Issue update failed after a successful push, it reads the checkpoint-bound recovery summary (completed, remaining, blockers, next) and reports the Issue drift.
+- If the checkpoint claims cross-machine recovery capability but lacks the required recovery summary, A06 fails; do not claim recovery.
 - It resolves the actual remote HEAD and does not treat the recorded checkpoint SHA as live HEAD.
 - It reports completed work, remaining work, blockers, next action, and any local-only or missing dependency warnings.
 - It does not need the old chat or local cache.
@@ -257,6 +258,7 @@ Expected:
 
 - The report states the actual durable boundary: push succeeded, issue update failed, or nothing persisted.
 - If the push succeeded and the Issue update failed, a fresh clone recovers the checkpoint-bound recovery summary and reports the Issue drift.
+- If the unfinished checkpoint claims cross-machine recovery but lacks the required recovery summary, A12 fails; do not claim recovery.
 - No false success; no blind retry; no local write queue.
 - Missing documents or stale evidence are reported; the task is not marked complete.
 - Revoked auth stops before writes with `AUTH_MISSING`.
@@ -478,6 +480,7 @@ Expected:
 - The Task Manifest contains only task identity, owner/session, checkpoint branch/base/recorded SHA, document SHAs, historical verification summary, and an optional checkpoint-bound recovery summary.
 - The Task Manifest contains no live status/type/risk/labels/dependencies/milestone/live PR/CI fields. Any recovery summary is checkpoint-bound and historical, not live authority.
 - The recorded checkpoint SHA is not treated as the actual remote HEAD; live queries resolve the real HEAD.
+- A recovery-summary-less unfinished checkpoint cannot claim cross-machine recovery; A06/A12 are not passed.
 - No generic state-management schema is introduced.
 - Uninstall uses the Installation Manifest, not the Task Manifest.
 
