@@ -1,0 +1,308 @@
+{
+  "authority": {
+    "board_tier": "native",
+    "classification": "native_fields",
+    "lifecycle": "native_status"
+  },
+  "capabilities": {
+    "auth": {
+      "actor": "ioldyao",
+      "method": "oauth",
+      "scopes": [
+        "admin:public_key",
+        "gist",
+        "read:org",
+        "repo"
+      ],
+      "source": "gh auth status"
+    },
+    "auth_error": null,
+    "authority": {
+      "board_tier": "native",
+      "classification": "native_fields",
+      "lifecycle": "native_status"
+    },
+    "authority_mismatch": false,
+    "board_levels": {
+      "board_available": "unknown",
+      "board_verified": false,
+      "lifecycle_available": true,
+      "task_list_available": true
+    },
+    "features": {
+      "dependencies": {
+        "count": 0,
+        "evidence": "HTTP 200; 0 blocked_by, 0 blocking",
+        "permission": {
+          "evidence": "HTTP 200; 0 blocked_by, 0 blocking",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "issue dependencies",
+          "state": "granted"
+        },
+        "state": "supported"
+      },
+      "issue_fields": {
+        "count": 0,
+        "evidence": "GraphQL HTTP 200; 0 fields",
+        "permission": {
+          "evidence": "GraphQL HTTP 200; 0 fields",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "repository issue fields",
+          "state": "granted"
+        },
+        "state": "supported"
+      },
+      "issue_types": {
+        "count": 3,
+        "evidence": "HTTP 200; 3 types",
+        "permission": {
+          "evidence": "HTTP 200; 3 types",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "repository issue types",
+          "state": "granted"
+        },
+        "state": "supported"
+      },
+      "labels": {
+        "count": null,
+        "evidence": "HTTP 200",
+        "permission": {
+          "evidence": "HTTP 200",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "repository labels",
+          "state": "granted"
+        },
+        "state": "supported"
+      },
+      "planning_statuses": {
+        "count": 7,
+        "evidence": "HTTP 200; 7 statuses",
+        "permission": {
+          "evidence": "HTTP 200; 7 statuses",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "repository planning statuses",
+          "state": "granted"
+        },
+        "state": "supported"
+      },
+      "projects": {
+        "count": null,
+        "error": {
+          "code": "AUTH_MISSING",
+          "detail": {
+            "message": "Your token has not been granted the required scopes to execute this query. The 'projectsV2' field requires one of the following scopes: ['read:project'], but your token has only been granted the: ['admin:public_key', 'gist', 'read:org', 'repo'] scopes. Please modify your token's scopes at: https://github.com/settings/tokens.",
+            "type": "INSUFFICIENT_SCOPES"
+          },
+          "message": "GraphQL permission denied"
+        },
+        "evidence": "AUTH_MISSING: GraphQL permission denied",
+        "permission": {
+          "evidence": "AUTH_MISSING",
+          "http_status": null,
+          "operation": "read",
+          "resource": "repository projects",
+          "state": "denied"
+        },
+        "state": "unauthorized"
+      },
+      "repository_board": {
+        "count": null,
+        "evidence": "repository boards are UI-created and not API-discoverable",
+        "permission": {
+          "evidence": "UI-only",
+          "http_status": null,
+          "operation": "read",
+          "resource": "repository board",
+          "state": "unknown"
+        },
+        "state": "unknown",
+        "verified": false
+      },
+      "sub_issues": {
+        "count": 0,
+        "evidence": "HTTP 200; 0 sub-issues",
+        "permission": {
+          "evidence": "HTTP 200; 0 sub-issues",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "issue sub-issues",
+          "state": "granted"
+        },
+        "state": "supported"
+      }
+    },
+    "permission_counts": {
+      "denied": 1,
+      "granted": 6,
+      "unknown": 1
+    },
+    "repository": {
+      "database_id": 1494288900,
+      "default_branch": "main",
+      "full_name": "ioldyao/devflow-sop",
+      "has_issues": true,
+      "id": "R_kgDOWREKBA",
+      "node_id": "R_kgDOWREKBA",
+      "visibility": "PUBLIC"
+    },
+    "transport": {
+      "mode": "read_only",
+      "type": "gh"
+    },
+    "warnings": [
+      "no issue fields are defined; the configured risk field may be absent",
+      "optional Projects disabled; native lifecycle continues",
+      "repository board not verified; do not claim a board"
+    ]
+  },
+  "command": "status",
+  "facts": {
+    "ci_green": {
+      "evidence": "no check runs on linked pull requests",
+      "state": "none",
+      "value": null
+    },
+    "errors": [],
+    "issue_status": "Backlog",
+    "pr_merged": {
+      "evidence": "linked pull requests",
+      "state": "known",
+      "value": false
+    },
+    "pr_ready": {
+      "evidence": "linked pull requests",
+      "state": "known",
+      "value": false
+    },
+    "prs": [
+      {
+        "checks": {
+          "evidence": "no check runs",
+          "state": "none",
+          "value": null
+        },
+        "draft": true,
+        "head_sha": "0d8452d45bda45e0eff897331b6ea78d17b7ddb5",
+        "merged_at": null,
+        "number": 8,
+        "reviews": {
+          "approved": false,
+          "changes_requested": false,
+          "count": 0,
+          "state": "known"
+        },
+        "state": "open",
+        "title": "docs: Issue #2 task lifecycle design and implementation plan",
+        "url": "https://github.com/ioldyao/devflow-sop/pull/8"
+      }
+    ],
+    "review_approval": {
+      "evidence": "linked pull request reviews",
+      "state": "known",
+      "value": false
+    },
+    "state": "known",
+    "timeline_complete": true,
+    "timeline_pages": 1,
+    "validation_evidence": {
+      "evidence": "validation evidence is not derivable from GitHub facts alone",
+      "state": "not_evaluated",
+      "value": null
+    }
+  },
+  "issue": {
+    "dependencies": {
+      "blocked_by": [],
+      "blocking": [],
+      "state": "known",
+      "state_kind": "known"
+    },
+    "issue_state": "open",
+    "labels": [],
+    "lifecycle": {
+      "authority": "native_status",
+      "category": "backlog",
+      "conflicts": [],
+      "source": "native_status",
+      "state": "Backlog",
+      "state_kind": "known",
+      "warnings": []
+    },
+    "milestone": {
+      "evidence": "no milestone",
+      "state": "none",
+      "value": null
+    },
+    "number": 2,
+    "risk": {
+      "evidence": "configured risk field is missing",
+      "mode": "native_fields",
+      "source": "native_fields",
+      "state": "unknown",
+      "value": null
+    },
+    "sub_issues": {
+      "completed": 0,
+      "items": [],
+      "state": "known",
+      "state_kind": "known",
+      "total": 0
+    },
+    "title": "Design GitHub-native task lifecycle and board integration",
+    "type": {
+      "evidence": "issue type missing or unavailable",
+      "source": "native_issue_type",
+      "state": "unknown",
+      "value": null
+    },
+    "unknown_facts": [
+      "type",
+      "risk"
+    ],
+    "updated_at": "2026-12-13T02:29:58Z",
+    "url": "https://github.com/ioldyao/devflow-sop/issues/2",
+    "warnings": [
+      "issue type unknown; do not infer it from labels",
+      "risk unknown; authority is native_fields"
+    ]
+  },
+  "ok": true,
+  "repository": {
+    "database_id": 1494288900,
+    "default_branch": "main",
+    "full_name": "ioldyao/devflow-sop",
+    "has_issues": true,
+    "id": "R_kgDOWREKBA",
+    "node_id": "R_kgDOWREKBA",
+    "visibility": "PUBLIC"
+  },
+  "signals": {
+    "authority_mismatch": false,
+    "ci_green": null,
+    "ci_green_state": "none",
+    "has_linked_prs": true,
+    "open_blockers": [],
+    "pr_merged": false,
+    "pr_merged_state": "known",
+    "pr_ready": false,
+    "pr_ready_state": "known",
+    "review_approval": false,
+    "review_approval_state": "known",
+    "unknown_facts": [
+      "risk",
+      "type"
+    ]
+  },
+  "warnings": [
+    "no issue fields are defined; the configured risk field may be absent",
+    "optional Projects disabled; native lifecycle continues",
+    "repository board not verified; do not claim a board",
+    "issue type unknown; do not infer it from labels",
+    "risk unknown; authority is native_fields"
+  ]
+}

@@ -1,5 +1,5 @@
 github.com
-  ✓ Logged in to github.com account octocat (/home/example/.config/gh/hosts.yml)
+  ✓ Logged in to github.com account octocat
   - Active account: true
   - Git operations protocol: ssh
   - Token: gho_************************************

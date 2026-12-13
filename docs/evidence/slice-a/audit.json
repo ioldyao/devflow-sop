@@ -1,0 +1,382 @@
+{
+  "capabilities": {
+    "auth": {
+      "actor": "ioldyao",
+      "method": "oauth",
+      "scopes": [
+        "admin:public_key",
+        "gist",
+        "read:org",
+        "repo"
+      ],
+      "source": "gh auth status"
+    },
+    "auth_error": null,
+    "authority": {
+      "board_tier": "native",
+      "classification": "native_fields",
+      "lifecycle": "native_status"
+    },
+    "authority_mismatch": false,
+    "board_levels": {
+      "board_available": "unknown",
+      "board_verified": false,
+      "lifecycle_available": true,
+      "task_list_available": true
+    },
+    "features": {
+      "dependencies": {
+        "count": 0,
+        "evidence": "HTTP 200; 0 blocked_by, 0 blocking",
+        "permission": {
+          "evidence": "HTTP 200; 0 blocked_by, 0 blocking",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "issue dependencies",
+          "state": "granted"
+        },
+        "state": "supported"
+      },
+      "issue_fields": {
+        "count": 0,
+        "evidence": "GraphQL HTTP 200; 0 fields",
+        "permission": {
+          "evidence": "GraphQL HTTP 200; 0 fields",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "repository issue fields",
+          "state": "granted"
+        },
+        "state": "supported"
+      },
+      "issue_types": {
+        "count": 3,
+        "evidence": "HTTP 200; 3 types",
+        "permission": {
+          "evidence": "HTTP 200; 3 types",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "repository issue types",
+          "state": "granted"
+        },
+        "state": "supported"
+      },
+      "labels": {
+        "count": null,
+        "evidence": "HTTP 200",
+        "permission": {
+          "evidence": "HTTP 200",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "repository labels",
+          "state": "granted"
+        },
+        "state": "supported"
+      },
+      "planning_statuses": {
+        "count": 7,
+        "evidence": "HTTP 200; 7 statuses",
+        "permission": {
+          "evidence": "HTTP 200; 7 statuses",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "repository planning statuses",
+          "state": "granted"
+        },
+        "state": "supported"
+      },
+      "projects": {
+        "count": null,
+        "error": {
+          "code": "AUTH_MISSING",
+          "detail": {
+            "message": "Your token has not been granted the required scopes to execute this query. The 'projectsV2' field requires one of the following scopes: ['read:project'], but your token has only been granted the: ['admin:public_key', 'gist', 'read:org', 'repo'] scopes. Please modify your token's scopes at: https://github.com/settings/tokens.",
+            "type": "INSUFFICIENT_SCOPES"
+          },
+          "message": "GraphQL permission denied"
+        },
+        "evidence": "AUTH_MISSING: GraphQL permission denied",
+        "permission": {
+          "evidence": "AUTH_MISSING",
+          "http_status": null,
+          "operation": "read",
+          "resource": "repository projects",
+          "state": "denied"
+        },
+        "state": "unauthorized"
+      },
+      "repository_board": {
+        "count": null,
+        "evidence": "repository boards are UI-created and not API-discoverable",
+        "permission": {
+          "evidence": "UI-only",
+          "http_status": null,
+          "operation": "read",
+          "resource": "repository board",
+          "state": "unknown"
+        },
+        "state": "unknown",
+        "verified": false
+      },
+      "sub_issues": {
+        "count": 0,
+        "evidence": "HTTP 200; 0 sub-issues",
+        "permission": {
+          "evidence": "HTTP 200; 0 sub-issues",
+          "http_status": 200,
+          "operation": "read",
+          "resource": "issue sub-issues",
+          "state": "granted"
+        },
+        "state": "supported"
+      }
+    },
+    "permission_counts": {
+      "denied": 1,
+      "granted": 6,
+      "unknown": 1
+    },
+    "repository": {
+      "database_id": 1494288900,
+      "default_branch": "main",
+      "full_name": "ioldyao/devflow-sop",
+      "has_issues": true,
+      "id": "R_kgDOWREKBA",
+      "node_id": "R_kgDOWREKBA",
+      "visibility": "PUBLIC"
+    },
+    "transport": {
+      "mode": "read_only",
+      "type": "gh"
+    },
+    "warnings": [
+      "no issue fields are defined; the configured risk field may be absent",
+      "optional Projects disabled; native lifecycle continues",
+      "repository board not verified; do not claim a board"
+    ]
+  },
+  "command": "audit",
+  "contract_structure": {
+    "headings": [
+      "Problem / outcome",
+      "Scope",
+      "Acceptance",
+      "Current snapshot (2026-12-13)",
+      "G1–G8 disposition",
+      "Design summary",
+      "D5 spike result",
+      "Design-stage acceptance",
+      "Ownership",
+      "Next action",
+      "Verification",
+      "Blockers"
+    ],
+    "keyword_presence": {
+      "acceptance": true,
+      "current_snapshot": true,
+      "outcome": true,
+      "problem": true,
+      "why": true
+    },
+    "links": [
+      "https://github.com/ioldyao/devflow-sop/blob/0d8452d45bda45e0eff897331b6ea78d17b7ddb5/docs/plans/issue-2-implementation-plan.md",
+      "https://github.com/ioldyao/devflow-sop/blob/0d8452d45bda45e0eff897331b6ea78d17b7ddb5/docs/specs/issue-2-task-lifecycle-design.md",
+      "https://github.com/ioldyao/devflow-sop/blob/0d8452d45bda45e0eff897331b6ea78d17b7ddb5/docs/spikes/d5-tool-language/results.md",
+      "https://github.com/ioldyao/devflow-sop/pull/8",
+      "https://github.com/ioldyao/devflow-sop/tree/0d8452d45bda45e0eff897331b6ea78d17b7ddb5/docs/spikes/d5-tool-language"
+    ],
+    "note": "Headings and keywords are hints only; readiness is a semantic judgment.",
+    "semantic_verdict": "not_evaluated_by_tool",
+    "word_count": 1006
+  },
+  "issue": {
+    "body": "## Problem / outcome\n\nDefine the tracker contract without creating a second mutable state store.\n\n## Scope\n\nSpecify intake, readiness, task types, ownership, statuses, transitions, parent/sub-issues, dependencies, Projects projection, templates, failure handling and permissions. Verify GitHub capability and access before choosing implementation.\n\n## Acceptance\n\nLifecycle spec, example task records, deterministic board projection and tests for stale state, duplicates, blockers and unauthorized writes. Depends on foundation approval.\n\n## Current snapshot (2026-12-13)\n\nG1–G8 design revisions are applied and the local D5 language spike has been executed. No implementation is authorized.\n\n- Execution owner for this design round: `ioldyao` (maintainer-authorized; design/experiment only; no implementation).\n- Branch: `design/issue-2-task-lifecycle`\n- Full commit SHA: `0d8452d45bda45e0eff897331b6ea78d17b7ddb5`\n- Draft PR: https://github.com/ioldyao/devflow-sop/pull/8\n- Design: https://github.com/ioldyao/devflow-sop/blob/0d8452d45bda45e0eff897331b6ea78d17b7ddb5/docs/specs/issue-2-task-lifecycle-design.md\n- Implementation plan: https://github.com/ioldyao/devflow-sop/blob/0d8452d45bda45e0eff897331b6ea78d17b7ddb5/docs/plans/issue-2-implementation-plan.md\n- D5 spike: https://github.com/ioldyao/devflow-sop/tree/0d8452d45bda45e0eff897331b6ea78d17b7ddb5/docs/spikes/d5-tool-language\n- D5 results: https://github.com/ioldyao/devflow-sop/blob/0d8452d45bda45e0eff897331b6ea78d17b7ddb5/docs/spikes/d5-tool-language/results.md\n\n## G1–G8 disposition\n\n- **G1:** Separate explicit lifecycle authority, classification authority, and board display. Capability states are `supported`/`unsupported`/`unauthorized`/`unknown`/`temporarily_unavailable`. Temporary API, permission, rate-limit, or network failures never migrate authority.\n- **G2:** Complete Compatible-mode contract: canonical lifecycle labels, exactly-one-label rule, conflict/missing handling, close/reopen/Not planned/Duplicate semantics, unknown type/dependency reporting, and label-setup preview with explicit authorization. No dependency on Issue #5.\n- **G3:** Write outcomes are `confirmed_success`/`confirmed_failure`/`partial_success`/`unknown`. Non-idempotent creates are never blindly retried; remote facts are read first; unresolved creates stop for human confirmation. No idempotency framework or local queue.\n- **G4:** Permission evidence is auth-method-aware (classic PAT, fine-grained PAT, GitHub App, Actions token, OAuth). Classic scopes are not universal; no write probes; user task authorization and platform permission are both required.\n- **G5:** Semantic Issue Contract, duplicate, prerequisite, risk, and readiness judgment stay in the Skill. Deterministic tools read, validate, query, operate, and read back. Fixed headings are not required; no CLI framework for engineering judgment.\n- **G6:** Current repo vs target repo is explicit. Config/ID/explicit target precedence; remotes/forks/upstreams inspected; rename resolved by ID; writes never guess from `origin`; detector does not parse `AGENTS.md`/`CLAUDE.md`.\n- **G7:** Local D5 spike executed before formal tool implementation; actual results and recommendation recorded; spike source is throwaway evidence, not production code.\n- **G8:** Issue #2 acceptance mapping is partial and explicit; mock vs real platform evidence is distinguished; A25 Projects is optional and does not block native lifecycle.\n\n## Design summary\n\n- Project config: `.devflow/config.json` with `devflow.project/v1`; repository ID/full name, integration branch, task branch pattern, docs root, explicit lifecycle/classification authority, board tier, provider routing.\n- Repository identity: target is config or explicit flag; canonical GitHub repository ID; fork/upstream/rename validation; no origin-only write target.\n- Capability detection: transport/auth method, permission evidence, native statuses/types/fields, sub-issues/dependencies, Projects, and the four board capability levels.\n- Minimal GitHub transport: explicit read/write operations, `gh api` REST/GraphQL, typed errors, bounded pagination, unknown-result handling, no generic framework or second auth path.\n- Native mapping: lifecycle authority is explicit; native status/type/risk/dependencies/sub-issues where available; labels authority only when configured.\n- Issue body: current human-readable snapshot, not a machine state store; headings are recommended, not mandatory.\n- Board tiers: Native/Projects/Compatible; Compatible guarantees lifecycle/task-list, not a board layout; no manual dual entry.\n- Read-only status: no writes; reports authority, capabilities, blockers, stale evidence, facts, next action.\n- Issue Contract: Problem/Why/Outcome/Acceptance semantic elements; READY / NEEDS_CONTRACT_WORK / BLOCKED / NO_ACTION; audit/create/update.\n- Writes: explicit authorization, identity/permission preflight, pre/post read, conflict/partial/unknown reporting; no CAS claim for issue metadata.\n- Ownership: single execution owner declaration; no database, lock service, scheduler, or resident coordinator.\n- Fact semantics: issue Done, PR ready, CI green, PR merged, review approval, validation evidence are distinct.\n\n## D5 spike result\n\n- Compared POSIX shell + jq with Python 3 stdlib on identical local fixtures and expected outputs.\n- Seven fixture comparisons passed in three final runs; malformed JSON was rejected by both.\n- Observed single-run startup on WSL2: shell 7–9 ms, Python 26–32 ms.\n- Implementation size: shell 219 lines, Python 369 lines. Shell is denser; Python has the clearer test seam and error surface.\n- Recommendation: **Python 3 standard library** for deterministic tools; shell only for thin host wrappers if needed; do not maintain both.\n- No network, no `gh`/`git` transport calls, no remote writes, no test repository, no production code, no Windows-native run.\n\nThe recommendation is pending independent review and is not yet a formal D5 decision record.\n\n## Design-stage acceptance\n\n- Design and implementation plan are reviewed and approved, including G1–G8.\n- D5 recommendation is accepted.\n- Implementation authorization is recorded separately in this Issue.\n- D10 test repository/remote writes remain separate gates.\n- A01–A28 remain unexecuted; no implementation or acceptance is claimed.\n\n## Ownership\n\n`ioldyao` for this design round. Issue #2 snapshot maintenance is authorized. Issues #3–#6 are not claimed or modified.\n\n## Next action\n\nIndependent re-review of Draft PR #8, the G1–G8 revision, and the D5 recommendation. No implementation until the design is approved and Slice A is separately authorized. Do not merge.\n\n## Verification\n\n- D5 `run-all.sh`: all seven fixture comparisons pass; malformed JSON rejected.\n- `bash -n` and `python3 -m py_compile`: pass.\n- `jq empty` on non-malformed fixtures/expected outputs: pass.\n- Relative Markdown link check: 0 broken.\n- Sensitive-content scan: clean.\n- `git diff --cached --check`: clean.\n- Local HEAD = remote branch = PR head = `0d8452d45bda45e0eff897331b6ea78d17b7ddb5`.\n- Draft PR #8 verified open, draft, base `main`, 23 files.\n\nNot executed: A01–A28, implementation tests, live GitHub API checks, test repository creation, remote write tests, Windows-native D5 run.\n\n## Blockers\n\n- Independent re-review of Issue #2 design and D5 recommendation.\n- Separate Slice A implementation authorization.\n- D10 test-repository and remote write-test authorization.\n- Repository board/Projects setup is UI-only and must be observed before a board is claimed.\n",
+    "dependencies": {
+      "blocked_by": [],
+      "blocking": [],
+      "state": "known",
+      "state_kind": "known"
+    },
+    "issue_state": "open",
+    "labels": [],
+    "lifecycle": {
+      "authority": "native_status",
+      "category": "backlog",
+      "conflicts": [],
+      "source": "native_status",
+      "state": "Backlog",
+      "state_kind": "known",
+      "warnings": []
+    },
+    "milestone": {
+      "evidence": "no milestone",
+      "state": "none",
+      "value": null
+    },
+    "number": 2,
+    "risk": {
+      "evidence": "configured risk field is missing",
+      "mode": "native_fields",
+      "source": "native_fields",
+      "state": "unknown",
+      "value": null
+    },
+    "sub_issues": {
+      "completed": 0,
+      "items": [],
+      "state": "known",
+      "state_kind": "known",
+      "total": 0
+    },
+    "title": "Design GitHub-native task lifecycle and board integration",
+    "type": {
+      "evidence": "issue type missing or unavailable",
+      "source": "native_issue_type",
+      "state": "unknown",
+      "value": null
+    },
+    "unknown_facts": [
+      "type",
+      "risk"
+    ],
+    "updated_at": "2026-12-13T02:29:58Z",
+    "url": "https://github.com/ioldyao/devflow-sop/issues/2",
+    "warnings": [
+      "issue type unknown; do not infer it from labels",
+      "risk unknown; authority is native_fields"
+    ]
+  },
+  "ok": true,
+  "readiness_evidence": {
+    "authority_mismatch": false,
+    "dependencies": {
+      "blocked_by": [],
+      "blocking": [],
+      "state": "known",
+      "state_kind": "known"
+    },
+    "duplicate_candidates": {
+      "error": null,
+      "items": [
+        {
+          "number": 1,
+          "state": "closed",
+          "title": "Review and approve product requirements and architecture",
+          "url": "https://github.com/ioldyao/devflow-sop/issues/1"
+        }
+      ],
+      "query": "repo:ioldyao/devflow-sop is:issue github native lifecycle board",
+      "state": "known"
+    },
+    "lifecycle": {
+      "authority": "native_status",
+      "category": "backlog",
+      "conflicts": [],
+      "source": "native_status",
+      "state": "Backlog",
+      "state_kind": "known",
+      "warnings": []
+    },
+    "open_blockers": [],
+    "permission_counts": {
+      "denied": 1,
+      "granted": 6,
+      "unknown": 1
+    },
+    "risk": {
+      "evidence": "configured risk field is missing",
+      "mode": "native_fields",
+      "source": "native_fields",
+      "state": "unknown",
+      "value": null
+    },
+    "sub_issues": {
+      "completed": 0,
+      "items": [],
+      "state": "known",
+      "state_kind": "known",
+      "total": 0
+    },
+    "type": {
+      "evidence": "issue type missing or unavailable",
+      "source": "native_issue_type",
+      "state": "unknown",
+      "value": null
+    },
+    "unknown_facts": [
+      "risk",
+      "type"
+    ]
+  },
+  "repository": {
+    "database_id": 1494288900,
+    "default_branch": "main",
+    "full_name": "ioldyao/devflow-sop",
+    "has_issues": true,
+    "id": "R_kgDOWREKBA",
+    "node_id": "R_kgDOWREKBA",
+    "visibility": "PUBLIC"
+  },
+  "semantic_verdict": "not_evaluated_by_tool",
+  "status_facts": {
+    "ci_green": {
+      "evidence": "no check runs on linked pull requests",
+      "state": "none",
+      "value": null
+    },
+    "errors": [],
+    "issue_status": "Backlog",
+    "pr_merged": {
+      "evidence": "linked pull requests",
+      "state": "known",
+      "value": false
+    },
+    "pr_ready": {
+      "evidence": "linked pull requests",
+      "state": "known",
+      "value": false
+    },
+    "prs": [
+      {
+        "checks": {
+          "evidence": "no check runs",
+          "state": "none",
+          "value": null
+        },
+        "draft": true,
+        "head_sha": "0d8452d45bda45e0eff897331b6ea78d17b7ddb5",
+        "merged_at": null,
+        "number": 8,
+        "reviews": {
+          "approved": false,
+          "changes_requested": false,
+          "count": 0,
+          "state": "known"
+        },
+        "state": "open",
+        "title": "docs: Issue #2 task lifecycle design and implementation plan",
+        "url": "https://github.com/ioldyao/devflow-sop/pull/8"
+      }
+    ],
+    "review_approval": {
+      "evidence": "linked pull request reviews",
+      "state": "known",
+      "value": false
+    },
+    "state": "known",
+    "timeline_complete": true,
+    "timeline_pages": 1,
+    "validation_evidence": {
+      "evidence": "validation evidence is not derivable from GitHub facts alone",
+      "state": "not_evaluated",
+      "value": null
+    }
+  },
+  "warnings": [
+    "no issue fields are defined; the configured risk field may be absent",
+    "optional Projects disabled; native lifecycle continues",
+    "repository board not verified; do not claim a board",
+    "issue type unknown; do not infer it from labels",
+    "risk unknown; authority is native_fields"
+  ]
+}

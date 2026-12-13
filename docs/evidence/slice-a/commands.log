@@ -1,0 +1,21 @@
+# Slice A real GitHub read-only verification
+date_utc: 2026-12-13T11:02:57Z
+revision: f77e2411114c0c2973a11e64c06c6eeb5d015421
+python: Python 3.13.5
+gh: gh version 2.46.0 (2025-01-13 Debian 2.46.0-3)
+host: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 GNU/Linux
+
+$ python3 -m devflow config validate --config examples/devflow-sop/config.json --json
+exit_code: 0
+
+$ python3 -m devflow identity --config examples/devflow-sop/config.json --json
+exit_code: 0
+
+$ python3 -m devflow capabilities --config examples/devflow-sop/config.json --sample-issue 2 --json
+exit_code: 0
+
+$ python3 -m devflow status --config examples/devflow-sop/config.json --issue 2 --json
+exit_code: 0
+
+$ python3 -m devflow audit --config examples/devflow-sop/config.json --issue 2 --json
+exit_code: 0

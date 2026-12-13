@@ -1,6 +1,6 @@
 # Issue #2 — implementation plan
 
-Status: APPROVED for Slice A implementation (2026-12-13), independently reviewed at HEAD `0d8452d45bda45e0eff897331b6ea78d17b7ddb5`. Slice A is in progress. Slice B writes, installation, checkpoints, remote write tests, and merge are not authorized. This plan is based on the approved v0.2 contract and the Issue #2 detailed design. The D5 decision is recorded in [D5 — deterministic tool language](../decisions/d5-python-stdlib.md).
+Status: APPROVED for Slice A implementation (2026-12-13), independently reviewed at HEAD `0d8452d45bda45e0eff897331b6ea78d17b7ddb5`. Slice A read-only implementation was completed on 2026-12-13 and is pending independent code review. Slice B writes, installation, checkpoints, remote write tests, and merge are not authorized. This plan is based on the approved v0.2 contract and the Issue #2 detailed design. The D5 decision is recorded in [D5 — deterministic tool language](../decisions/d5-python-stdlib.md).
 
 ## 1. Goal
 

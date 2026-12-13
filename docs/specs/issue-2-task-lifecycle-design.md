@@ -1,6 +1,6 @@
 # Issue #2 — GitHub-native task lifecycle and board integration
 
-Status: APPROVED for Slice A implementation (2026-12-13), independently reviewed at HEAD `0d8452d45bda45e0eff897331b6ea78d17b7ddb5`. Slice A read-only implementation is authorized. Slice B writes, installation, checkpoints, remote write tests, and merge are not authorized. This design is based on the approved v0.2 contract in `main` at `13e87b9b99746b89488cbf8b5c89756516c6ab66`.
+Status: APPROVED for Slice A implementation (2026-12-13), independently reviewed at HEAD `0d8452d45bda45e0eff897331b6ea78d17b7ddb5`. Slice A read-only implementation was completed on 2026-12-13 and is pending independent code review. Slice B writes, installation, checkpoints, remote write tests, and merge are not authorized. This design is based on the approved v0.2 contract in `main` at `13e87b9b99746b89488cbf8b5c89756516c6ab66`.
 
 ## 1. Scope
 

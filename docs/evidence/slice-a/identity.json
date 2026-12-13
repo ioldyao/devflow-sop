@@ -1,0 +1,42 @@
+{
+  "fork": false,
+  "origin": {
+    "full_name": "ioldyao/devflow-sop",
+    "host": "github.com",
+    "is_origin": true,
+    "is_upstream": false,
+    "name": "origin",
+    "owner": "ioldyao",
+    "repo": "devflow-sop",
+    "url": "git@github.com:ioldyao/devflow-sop.git"
+  },
+  "remotes": [
+    {
+      "full_name": "ioldyao/devflow-sop",
+      "host": "github.com",
+      "is_origin": true,
+      "is_upstream": false,
+      "name": "origin",
+      "owner": "ioldyao",
+      "repo": "devflow-sop",
+      "url": "git@github.com:ioldyao/devflow-sop.git"
+    }
+  ],
+  "repo_root": ".",
+  "repository": {
+    "database_id": 1494288900,
+    "default_branch": "main",
+    "full_name": "ioldyao/devflow-sop",
+    "has_issues": true,
+    "id": "R_kgDOWREKBA",
+    "node_id": "R_kgDOWREKBA",
+    "visibility": "PUBLIC"
+  },
+  "target": {
+    "full_name": "ioldyao/devflow-sop",
+    "repository_id": "R_kgDOWREKBA",
+    "source": "config"
+  },
+  "upstream": null,
+  "warnings": []
+}
