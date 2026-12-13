@@ -2,7 +2,7 @@
 
 An independent, GitHub-first software engineering workflow kit for AI coding agents.
 
-**Status: v0.2 overall design approved (2026-12-13). Issue #2 Slice A read-only and Slice B authorized lifecycle are implemented and merged to `main`; D10 real-platform main paths were executed in disposable private repositories. Issue #3 has a draft detailed design, Skill contracts, implementation plan, and acceptance plan under review; no core engineering Skill is implemented. Installation, full A01–A28 acceptance, host compatibility, checkpoints/manifests, and the remaining phases are not complete. Issue #2 integration is recorded at merge `f29adf5`; Issue #3 design is tracked in its Issue.**
+**Status: v0.2 overall design approved (2026-12-13). Issue #2 Slice A read-only and Slice B authorized lifecycle are implemented and merged to `main`; D10 real-platform main paths were executed in disposable private repositories. Issue #3 native Skill contracts and implementation are in Draft PR #9 and locally tested; real-host/GitHub E2E, installation, full A01–A28 acceptance, host compatibility, checkpoints/manifests, and the remaining phases are not complete. Issue #2 integration is recorded at merge `f29adf5`; Issue #3 is tracked in its Issue.**
 
 [简体中文](README.zh-CN.md) · [Product requirements](docs/specs/product-requirements.md) · [Architecture](docs/architecture/overview.md) · [Acceptance](docs/validation/acceptance.md) · [Roadmap](docs/roadmap.md) · [Decisions](docs/decisions/v0.2-decision-proposals.md) · [Research](docs/research/github-native-capabilities.md) · [Issues](https://github.com/ioldyao/devflow-sop/issues)
 
@@ -30,12 +30,12 @@ Issue #2 provides:
 - **Slice B:** explicitly authorized issue create/update, native and Compatible lifecycle, type, labels, risk, dependencies, sub-issues, snapshot maintenance, pre/post verification, conflict controls, and four write outcomes.
 - **D10:** real-platform validation of the main native-status, Compatible-label, type, label, dependency/sub-issue, snapshot, and refusal paths in two disposable private repositories. Results are in [`docs/evidence/d10-20261213t143804z/matrix.md`](docs/evidence/d10-20261213t143804z/matrix.md).
 
-Issue #3 design draft (not approved, no implementation):
+Issue #3 native engineering Skills (implemented and locally tested; real-host/GitHub E2E not executed):
 
-- [Native engineering workflow and Skill contracts](docs/specs/issue-3-engineering-workflow-design.md)
-- [Skill contracts](docs/specs/issue-3-skill-contracts.md)
-- [Implementation plan](docs/plans/issue-3-implementation-plan.md)
-- [Acceptance plan](docs/validation/issue-3-acceptance-plan.md)
+- Existing read-only/intake: `devflow-status`, `devflow-task`.
+- New stage Skills: `devflow-design-plan`, `devflow-implement` (including read-only bug investigation), `devflow-review`, `devflow-deliver`.
+- Canonical shared references: `skills/_shared/references/`.
+- [Workflow design](docs/specs/issue-3-engineering-workflow-design.md) · [W1–W10 closure](docs/specs/issue-3-design-closure-w1-w10.md) · [Skill contracts](docs/specs/issue-3-skill-contracts.md) · [Implementation plan](docs/plans/issue-3-implementation-plan.md) · [Acceptance plan](docs/validation/issue-3-acceptance-plan.md) · [Behavior evidence](docs/evidence/issue-3/behavior/README.md)
 
 Support levels:
 

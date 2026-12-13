@@ -1,0 +1,60 @@
+# GitHub progress maintenance
+
+Canonical shared reference. The Issue snapshot is human-readable current
+context; native tracker facts are authoritative. Do not copy this into a Skill.
+
+## Update points
+
+Update the Issue snapshot only at meaningful boundaries and only within
+authorization:
+
+| Trigger | Update |
+|---|---|
+| Intake/classification | Current stage, readiness/risk, blockers, next action |
+| Design complete/approved | Design/spec/plan path + SHA, approval state, next stage |
+| Implementation checkpoint | Commit/push SHA, completed/remaining, verification |
+| Review findings/verdict | Review report path + SHA, open findings, verdict |
+| Validation complete | Commands/exit evidence, passed/failed/unexecuted, validation SHA |
+| Blocked/paused | Blocker, owner/handoff, next action, missing authorization |
+| Delivery/merge/close | Mode, PR/merge facts, issue state, follow-ups |
+
+Do not write GitHub on every shell command.
+
+## Snapshot fields
+
+- current stage and live native tracker facts;
+- completed, remaining, blockers, next action;
+- relevant spec/plan/evidence paths and exact revisions;
+- current owner/handoff facts;
+- authorizations obtained and missing.
+
+## Method
+
+Use the existing Issue #2 tools, for example:
+
+```bash
+python3 -m devflow status --config <path> --issue <number> --json
+python3 -m devflow issue update --config <path> --issue <number> \
+  --snapshot-file <path> --expect-updated-at <timestamp> \
+  --authorize --json
+```
+
+Show the human the proposed snapshot before a write unless the current task
+already authorizes snapshot maintenance. Re-read after the write. If the update
+fails, report the durable boundary; do not claim success.
+
+## Boundaries
+
+- The Issue snapshot is not a machine state authority.
+- The Task Manifest (#4) is checkpoint-bound historical recovery context, not
+  live authority.
+- Do not duplicate live status/type/risk/labels/dependencies/milestone/PR/CI in
+  a local file.
+- No local write queue, second state store, or scheduler.
+- Issue #4 owns reliable remote checkpoint, Task Manifest, and handoff/resume.
+
+## Stale state
+
+If the Issue/PR has advanced since the last snapshot (updated_at, HEAD, review,
+checks, status), re-read live facts, report the drift, and update at the next
+meaningful boundary. Never overwrite live state from a stale snapshot.

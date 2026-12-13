@@ -6,11 +6,11 @@ the GitHub-native state authority, the authorization model, or the Issue
 #2 tool contracts.
 
 - Independent review binding HEAD: `334c5992f9b739f44dca398d13bfe5468bc48a5c`
+- Design-closure commit: `b9cfe19` (W1–W10 docs; implementation follows in a
+  separate commit)
 - Base: `main` at `f29adf55113c54af242261fe222c01242d03796b`
 - Draft PR: #9
 - Branch: `design/issue-3-engineering-workflow`
-- The design-closure commit SHA is recorded in the Issue #3 task snapshot after
-  the commit; this file does not self-reference an unknown SHA.
 
 ## 1. Review disposition summary
 

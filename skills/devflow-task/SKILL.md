@@ -1,6 +1,10 @@
 ---
 name: devflow-task
-description: Issue Contract audit, semantic readiness judgment, and explicitly authorized GitHub issue create/update for devflow tasks. Use to decide whether an issue is ready, what is missing, or to perform an authorized lifecycle write; audit remains read-only.
+description: Issue Contract audit, semantic readiness judgment, bug-follow-up routing, classification evidence, and explicitly authorized GitHub issue create/update for devflow tasks. Use to decide whether an issue is ready, whether a new bug should be linked or the original task continued, or to perform an authorized lifecycle write; audit remains read-only.
+license: MIT
+metadata:
+  devflow_stage: task
+  devflow_contract: "v1"
 ---
 
 # devflow-task
@@ -40,6 +44,23 @@ Use `contract_structure` as evidence only. Use `readiness_evidence`:
 Apply semantic judgment and return one of: `READY`, `NEEDS_CONTRACT_WORK`, `BLOCKED`, `NO_ACTION`.
 
 If `unknown_facts` includes `lifecycle`, `dependencies`, `sub_issues`, `type`, or `risk`, do not return `READY`. If duplicate candidates are incomplete or unknown, do not claim the issue is unique.
+
+### 1b. Bug follow-up routing
+
+When a bug is found during or after another task, decide semantically:
+
+- Same outcome/acceptance as the original task, original contract still the
+  right unit → continue the original task; record the reproduction/evidence and
+  update its change note/plan.
+- Separate reproducible defect with its own acceptance/verification → create or
+  update a linked Bug issue; preserve "follow-up to #N" and the relevant native
+  link/parent/dependency. Do not hijack the original task.
+- Original task already delivered and the defect is a new outcome → new linked
+  Bug issue; do not reopen/overwrite the delivered record.
+- Unclear scope/ownership → audit both sides and ask before writing.
+
+This is a Skill judgment, not a Python rule. Do not create a local bug store or
+a second tracker. Native links and the Issue Contract are the traceability.
 
 ### 2. Write authorization
 
@@ -175,6 +196,21 @@ For an `unknown` create, the tool performs a bounded remote search and checks re
 For an `unknown` or partial update, re-read the issue before any further write. If the intended change is present, report success for that item; if absent, report failure; if unreadable, stop.
 
 A 2xx response, a non-empty status, or an existing issue is not by itself confirmation. GitHub issue metadata has no compare-and-swap; never claim atomic prevention of concurrent writes.
+
+## Stage handoff
+
+After `READY`, recommend the next stage:
+
+- nontrivial / Standard / High-risk → `devflow-design-plan`;
+- Lightweight with a clear change note → `devflow-implement`;
+- audit-only → stop and report.
+
+For a bug with unknown root cause, hand off to `devflow-implement` investigate
+mode before designing a fix. Stage ownership is canonical in
+[`skills/_shared/references/stage-ownership.md`](../_shared/references/stage-ownership.md).
+
+This Skill does not implement, review, or merge. The same Agent may continue
+only within the current authorization; otherwise stop.
 
 ## Hard boundaries
 

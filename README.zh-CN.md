@@ -2,7 +2,7 @@
 
 一套独立的、以 GitHub 为核心的 AI 软件工程开发工作流工具包。
 
-**v0.2 总体设计已于 2026-12-13 批准。Issue #2 Slice A 只读能力与 Slice B 授权生命周期已实现并合并至 `main`；D10 已在一次性私有仓库完成真实平台主路径验证。Issue #3 已有待审核的详细设计、Skill 契约、实施计划与验收计划；尚未实现任何核心工程 Skill。安装、完整 A01–A28 验收、宿主兼容性、Checkpoint/Manifest 及后续阶段尚未完成。Issue #2 集成记录见 merge `f29adf5`；Issue #3 设计状态见对应 Issue。**
+**v0.2 总体设计已于 2026-12-13 批准。Issue #2 Slice A 只读能力与 Slice B 授权生命周期已实现并合并至 `main`；D10 已在一次性私有仓库完成真实平台主路径验证。Issue #3 原生 Skill 契约与实现位于 Draft PR #9，已完成本地测试；真实宿主/GitHub E2E、安装、完整 A01–A28 验收、宿主兼容性、Checkpoint/Manifest 及后续阶段尚未完成。Issue #2 集成记录见 merge `f29adf5`；Issue #3 状态见对应 Issue。**
 
 [English](README.md) | [产品需求](docs/specs/product-requirements.md) | [架构](docs/architecture/overview.md) | [验收](docs/validation/acceptance.md) | [研发路线](docs/roadmap.md) | [决策](docs/decisions/v0.2-decision-proposals.md) | [研究](docs/research/github-native-capabilities.md) | [任务](https://github.com/ioldyao/devflow-sop/issues)
 
@@ -24,12 +24,12 @@ Issue #2 当前提供：
 - **Slice B：** 显式授权的 issue create/update、Native 与 Compatible 生命周期、type、labels、risk、dependencies、sub-issues、snapshot 维护、前后读验证、冲突控制与四种写入结果。
 - **D10：** 在两个一次性私有仓库验证 native status、Compatible labels、type、labels、dependency/sub-issue、snapshot 及拒绝路径等真实平台主路径。结果见 [`docs/evidence/d10-20261213t143804z/matrix.md`](docs/evidence/d10-20261213t143804z/matrix.md)。
 
-Issue #3 设计草案（尚未批准，尚未实施）：
+Issue #3 原生工程 Skills（已实现并完成本地测试；真实宿主/GitHub E2E 未执行）：
 
-- [原生工程工作流与 Skill 契约](docs/specs/issue-3-engineering-workflow-design.md)
-- [Skill 契约](docs/specs/issue-3-skill-contracts.md)
-- [实施计划](docs/plans/issue-3-implementation-plan.md)
-- [验收计划](docs/validation/issue-3-acceptance-plan.md)
+- 已有只读/intake：`devflow-status`、`devflow-task`。
+- 新阶段 Skills：`devflow-design-plan`、`devflow-implement`（含只读 Bug 调查）、`devflow-review`、`devflow-deliver`。
+- 共享契约：`skills/_shared/references/`。
+- [工作流设计](docs/specs/issue-3-engineering-workflow-design.md) · [W1–W10 收尾](docs/specs/issue-3-design-closure-w1-w10.md) · [Skill 契约](docs/specs/issue-3-skill-contracts.md) · [实施计划](docs/plans/issue-3-implementation-plan.md) · [验收计划](docs/validation/issue-3-acceptance-plan.md) · [行为证据](docs/evidence/issue-3/behavior/README.md)
 
 支持等级：
 
