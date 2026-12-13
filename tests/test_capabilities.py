@@ -25,7 +25,7 @@ class CapabilityTests(unittest.TestCase):
 
     def test_projects_permission_is_not_a_grant(self):
         transport = standard_transport()
-        transport.graphql_routes["projectsV2"] = DevflowError(AUTH_MISSING, "missing read:project", {"status": 403})
+        transport.graphql_routes["projects"] = DevflowError(AUTH_MISSING, "missing read:project", {"status": 403})
         report = discover_capabilities(transport, make_identity(), valid_config(), sample_issue=42)
         self.assertEqual(report["features"]["projects"]["state"], "unauthorized")
         self.assertEqual(report["features"]["projects"]["permission"]["state"], "denied")
@@ -44,7 +44,7 @@ class CapabilityTests(unittest.TestCase):
 
     def test_no_issue_fields_warns_about_configured_risk_field(self):
         transport = standard_transport()
-        transport.graphql_routes["issueFields"] = {"repository": {"issueFields": {"totalCount": 0}}}
+        transport.graphql_routes["issue_fields"] = {"repository": {"issueFields": {"totalCount": 0}}}
         report = discover_capabilities(transport, make_identity(), valid_config(), sample_issue=42)
         self.assertEqual(report["features"]["issue_fields"]["count"], 0)
         self.assertTrue(any("no issue fields are defined" in warning for warning in report["warnings"]))
@@ -52,6 +52,9 @@ class CapabilityTests(unittest.TestCase):
     def test_compatible_tier_is_not_a_board(self):
         raw = load_fixture("config/valid.json")
         raw["board"]["tier"] = "compatible"
+        raw["lifecycle_authority"] = "labels"
+        raw["classification"]["mode"] = "labels"
+        raw["classification"]["risk_field"] = None
         config = validate_config(raw)
         report = discover_capabilities(standard_transport(), make_identity(), config, sample_issue=42)
         self.assertFalse(report["board_levels"]["board_available"])
@@ -66,6 +69,18 @@ class CapabilityTests(unittest.TestCase):
         report = discover_capabilities(standard_transport(), make_identity(), config, sample_issue=42)
         self.assertEqual(report["board_levels"]["board_available"], "unknown")
         self.assertFalse(report["board_levels"]["board_verified"])
+
+
+    def test_truncated_relationship_probe_is_incomplete(self):
+        transport = standard_transport()
+        from devflow.transport import Paginated
+
+        transport.list_routes["/repos/owner/repo/issues/42/sub_issues"] = Paginated(
+            items=load_fixture("github/sub_issues.json"), pages=5, complete=False, truncated=True
+        )
+        report = discover_capabilities(transport, make_identity(), valid_config(), sample_issue=42)
+        self.assertFalse(report["features"]["sub_issues"]["complete"])
+        self.assertTrue(any("sub_issues result is incomplete" in warning for warning in report["warnings"]))
 
     def test_no_sample_issue_leaves_relationships_unknown(self):
         report = discover_capabilities(standard_transport(), make_identity(), valid_config(), sample_issue=None)

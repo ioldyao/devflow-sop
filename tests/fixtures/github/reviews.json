@@ -1,8 +1,11 @@
 [
   {
-    "state": "APPROVED",
+    "id": 1,
     "user": {
       "login": "reviewer"
-    }
+    },
+    "state": "APPROVED",
+    "commit_id": "abc123",
+    "submitted_at": "2026-12-13T00:00:00Z"
   }
 ]

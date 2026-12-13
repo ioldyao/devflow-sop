@@ -1,0 +1,30 @@
+[
+  {
+    "number": 8,
+    "title": "Draft pull request",
+    "html_url": "https://github.com/owner/repo/pull/8",
+    "state": "open",
+    "draft": true,
+    "user": {
+      "login": "alice"
+    },
+    "head": {
+      "sha": "abc123"
+    },
+    "updated_at": "2026-12-13T00:00:00Z"
+  },
+  {
+    "number": 9,
+    "title": "Ready pull request",
+    "html_url": "https://github.com/owner/repo/pull/9",
+    "state": "open",
+    "draft": false,
+    "user": {
+      "login": "bob"
+    },
+    "head": {
+      "sha": "def456"
+    },
+    "updated_at": "2026-12-13T00:00:00Z"
+  }
+]

@@ -13,7 +13,7 @@ from devflow.errors import (
     TEMPORARILY_UNAVAILABLE,
     DevflowError,
 )
-from devflow.transport import GhTransport, paginate_pages, parse_auth_status
+from devflow.transport import GhTransport, build_graphql_args, paginate_pages, parse_auth_status
 from tests.support import fixture_text
 
 
@@ -64,11 +64,40 @@ class FailureClassificationTests(unittest.TestCase):
 
 
 class ReadOnlyGuardTests(unittest.TestCase):
-    def test_graphql_mutation_is_refused_before_subprocess(self):
+    def test_arbitrary_graphql_documents_are_refused_before_subprocess(self):
         transport = GhTransport(binary="/definitely/not/gh")
-        with self.assertRaises(DevflowError) as ctx:
-            transport.graphql("mutation { updateIssue(input: {}) { clientMutationId } }")
-        self.assertEqual(ctx.exception.code, READ_ONLY_VIOLATION)
+        documents = [
+            "mutation { updateIssue(input: {}) { clientMutationId } }",
+            "// comment\nquery { viewer { login } }",
+            "query { viewer { login } }",
+            "subscription { viewer { login } }",
+            "{ viewer { login } }",
+        ]
+        for document in documents:
+            with self.subTest(document=document):
+                with self.assertRaises(DevflowError) as ctx:
+                    transport.graphql_operation(document, {})
+                self.assertEqual(ctx.exception.code, READ_ONLY_VIOLATION)
+
+
+    def test_integer_graphql_variables_use_typed_flag(self):
+        args = build_graphql_args(
+            "gh",
+            "issue_closing_prs",
+            {"owner": "owner", "name": "repo", "number": 2},
+        )
+        self.assertIn("-f", args)
+        self.assertIn("owner=owner", args)
+        number_index = args.index("number=2")
+        self.assertEqual(args[number_index - 1], "-F")
+
+    def test_only_allowlisted_operations_exist(self):
+        from devflow.transport import GRAPHQL_QUERIES
+
+        self.assertEqual(
+            set(GRAPHQL_QUERIES),
+            {"issue_fields", "projects", "repository_node", "issue_closing_prs"},
+        )
 
     def test_rest_path_validation(self):
         transport = GhTransport(binary="/definitely/not/gh")

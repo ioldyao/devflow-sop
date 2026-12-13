@@ -2,7 +2,7 @@
 
 The local worktree and the target GitHub repository are distinct. Writes are
 never authorized from `origin` alone; config or an explicit target must select
-the repository.
+the repository. Remote URLs are sanitized before output.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from urllib.parse import urlparse
 
 from .config import ConfigResult
 from .errors import GIT_MISSING, IDENTITY_MISMATCH, TARGET_REQUIRED, DevflowError
+from .redact import sanitize_remote_url
 from .transport import Transport
 
 OWNER_REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -30,6 +31,7 @@ class GitRemote:
     repo: str | None
     is_origin: bool = False
     is_upstream: bool = False
+    url_redacted: bool = False
 
     @property
     def full_name(self) -> str | None:
@@ -41,6 +43,7 @@ class GitRemote:
         return {
             "name": self.name,
             "url": self.url,
+            "url_redacted": self.url_redacted,
             "host": self.host,
             "owner": self.owner,
             "repo": self.repo,
@@ -74,6 +77,8 @@ class IdentityResult:
     upstream: GitRemote | None
     fork: bool
     warnings: list[str]
+    policy_match: bool = False
+    policy_mismatch: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -84,6 +89,8 @@ class IdentityResult:
             "origin": self.origin.to_dict() if self.origin else None,
             "upstream": self.upstream.to_dict() if self.upstream else None,
             "fork": self.fork,
+            "policy_match": self.policy_match,
+            "policy_mismatch": self.policy_mismatch,
             "warnings": self.warnings,
         }
 
@@ -134,18 +141,20 @@ def discover_remotes(repo_root: str | Path = ".") -> list[GitRemote]:
         fields = line.split()
         if len(fields) < 3:
             continue
-        name, url, kind = fields[0], fields[1], fields[2].strip("()")
+        name, raw_url, kind = fields[0], fields[1], fields[2].strip("()")
         if kind != "fetch" and name in by_name:
             continue
-        host, owner, repo = parse_remote_url(url)
+        host, owner, repo = parse_remote_url(raw_url)
+        safe_url = sanitize_remote_url(raw_url)
         by_name[name] = GitRemote(
             name=name,
-            url=url,
+            url=safe_url,
             host=host,
             owner=owner,
             repo=repo,
             is_origin=name == "origin",
             is_upstream=name == "upstream",
+            url_redacted=safe_url != raw_url,
         )
     return list(by_name.values())
 
@@ -165,22 +174,6 @@ def resolve_target(config: ConfigResult, explicit_repo: str | None = None) -> Ta
     raise DevflowError(TARGET_REQUIRED, "no target repository selected", {"config_path": config.path})
 
 
-NODE_REPOSITORY_QUERY = """
-query($id: ID!) {
-  node(id: $id) {
-    ... on Repository {
-      id
-      databaseId
-      nameWithOwner
-      visibility
-      hasIssuesEnabled
-      defaultBranchRef { name }
-    }
-  }
-}
-""".strip()
-
-
 def _repository_payload(transport: Transport, target: Target) -> dict[str, Any]:
     if target.repository_id and str(target.repository_id).isdigit():
         data = transport.rest_get("/repositories/%s" % target.repository_id)
@@ -196,7 +189,7 @@ def _repository_payload(transport: Transport, target: Target) -> dict[str, Any]:
             "has_issues": data.get("has_issues", True),
         }
     if target.repository_id:
-        data = transport.graphql(NODE_REPOSITORY_QUERY, {"id": target.repository_id})
+        data = transport.repository_node(target.repository_id)
         node = data.get("node")
         if not isinstance(node, dict):
             raise DevflowError(IDENTITY_MISMATCH, "repository node lookup failed", {"target": target.to_dict()})
@@ -250,6 +243,7 @@ def resolve_identity(
     actual_ids = {str(repository_id)}
     if repository.get("database_id") is not None:
         actual_ids.add(str(repository["database_id"]))
+
     if target.repository_id and str(target.repository_id) not in actual_ids:
         raise DevflowError(
             IDENTITY_MISMATCH,
@@ -257,17 +251,23 @@ def resolve_identity(
             {"target": target.to_dict(), "actual_ids": sorted(actual_ids)},
         )
 
+    policy_match = False
+    policy_mismatch: dict[str, Any] | None = None
     if config.valid and config.effective:
         configured = config.effective["repository"]
-        if str(configured["id"]) not in actual_ids:
-            if target.source == "explicit":
-                warnings.append("explicit target overrides configured repository ID")
-            else:
-                raise DevflowError(
-                    IDENTITY_MISMATCH,
-                    "repository ID does not match configuration",
-                    {"configured_id": configured["id"], "actual_ids": sorted(actual_ids)},
-                )
+        if str(configured["id"]) in actual_ids:
+            policy_match = True
+        else:
+            policy_mismatch = {
+                "code": "POLICY_REPOSITORY_MISMATCH",
+                "configured_id": configured["id"],
+                "configured_full_name": configured["full_name"],
+                "actual_ids": sorted(actual_ids),
+                "actual_full_name": full_name,
+            }
+            if target.source == "config":
+                raise DevflowError(IDENTITY_MISMATCH, "configured repository ID does not match target", policy_mismatch)
+            warnings.append("explicit target differs from configured project policy")
         if full_name.lower() != str(configured["full_name"]).lower():
             if target.source == "explicit":
                 warnings.append("explicit target overrides configured repository name")
@@ -276,6 +276,12 @@ def resolve_identity(
                     "repository full name changed from %s to %s; update config with authorization"
                     % (configured["full_name"], full_name)
                 )
+    else:
+        policy_mismatch = {
+            "code": "POLICY_UNAVAILABLE",
+            "message": "configuration is invalid or unavailable",
+            "config_path": config.path,
+        }
 
     target = replace(target, full_name=full_name)
 
@@ -304,4 +310,6 @@ def resolve_identity(
         upstream=upstream,
         fork=fork,
         warnings=warnings,
+        policy_match=policy_match,
+        policy_mismatch=policy_mismatch,
     )

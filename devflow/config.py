@@ -7,6 +7,7 @@ validation result, and an effective read-only view separate (S5).
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,7 @@ from .errors import CONFIG_INVALID, CONFIG_MISSING, DevflowError
 
 SCHEMA = "devflow.project/v1"
 DEFAULT_CONFIG_PATH = Path(".devflow/config.json")
+FULL_NAME_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 
 ALLOWED_TOP_LEVEL = {
     "schema",
@@ -30,6 +32,7 @@ ALLOWED_DOCS = {"root"}
 ALLOWED_CLASSIFICATION = {"mode", "risk_field", "risk_options"}
 ALLOWED_BOARD = {"tier", "project_owner", "project_number"}
 ALLOWED_PROVIDERS = {"design", "implement", "review"}
+ALLOWED_RISK_KEYS = {"lightweight", "standard", "high"}
 
 DEFAULT_RISK_OPTIONS = {
     "lightweight": "Lightweight",
@@ -40,6 +43,12 @@ DEFAULT_TASK_BRANCH_PATTERN = "devflow/<issue-number>-<slug>"
 DEFAULT_DOCS_ROOT = "docs/devflow/tasks"
 
 
+class DuplicateKeyError(ValueError):
+    def __init__(self, key: str):
+        super().__init__("duplicate JSON field: %s" % key)
+        self.key = key
+
+
 @dataclass
 class ConfigResult:
     path: str
@@ -48,11 +57,13 @@ class ConfigResult:
     errors: list[str]
     warnings: list[str]
     effective: dict[str, Any] | None
+    policy_mode: str = "configured"
 
     def to_dict(self, include_raw: bool = False) -> dict[str, Any]:
         result: dict[str, Any] = {
             "path": self.path,
             "valid": self.valid,
+            "policy_mode": self.policy_mode,
             "errors": self.errors,
             "warnings": self.warnings,
             "effective": self.effective,
@@ -60,6 +71,25 @@ class ConfigResult:
         if include_raw:
             result["raw"] = self.raw
         return result
+
+
+def no_policy_config(path: str = "<none>") -> ConfigResult:
+    """Explicit raw-facts mode for a target that has no matching project policy."""
+    return ConfigResult(
+        path=path,
+        raw=None,
+        valid=False,
+        errors=[],
+        warnings=["no project policy selected; raw facts only"],
+        effective=None,
+        policy_mode="raw",
+    )
+
+
+def config_path_for_root(repo_root: str | Path, explicit: str | None = None) -> Path:
+    if explicit:
+        return Path(explicit)
+    return Path(repo_root) / DEFAULT_CONFIG_PATH
 
 
 def _nonempty_string(value: Any) -> bool:
@@ -70,23 +100,28 @@ def _object(value: Any) -> dict[str, Any] | None:
     return value if isinstance(value, dict) else None
 
 
+def _is_positive_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
 def _unknown_keys(data: dict[str, Any], allowed: set[str], prefix: str, warnings: list[str]) -> None:
     for key in sorted(set(data) - allowed):
         warnings.append("unknown field: %s%s" % (prefix, key))
 
 
-def validate_config(raw: Any) -> ConfigResult:
+def validate_config(raw: Any, policy_mode: str = "configured") -> ConfigResult:
     errors: list[str] = []
     warnings: list[str] = []
 
     if not isinstance(raw, dict):
         return ConfigResult(
             path="",
-            raw=raw if isinstance(raw, dict) else None,
+            raw=None,
             valid=False,
             errors=["config root must be an object"],
             warnings=[],
             effective=None,
+            policy_mode=policy_mode,
         )
 
     _unknown_keys(raw, ALLOWED_TOP_LEVEL, "", warnings)
@@ -105,6 +140,8 @@ def validate_config(raw: Any) -> ConfigResult:
     for field in ("id", "full_name", "integration_branch"):
         if not _nonempty_string(repository.get(field)):
             errors.append("missing repository.%s" % field)
+    if _nonempty_string(repository.get("full_name")) and not FULL_NAME_RE.match(repository["full_name"]):
+        errors.append("invalid repository.full_name: expected owner/name")
     if "task_branch_pattern" in repository and not _nonempty_string(repository.get("task_branch_pattern")):
         errors.append("invalid repository.task_branch_pattern")
 
@@ -116,8 +153,10 @@ def validate_config(raw: Any) -> ConfigResult:
         if "root" in docs and not _nonempty_string(docs.get("root")):
             errors.append("invalid docs.root")
 
-    if raw.get("lifecycle_authority") not in {"native_status", "labels"}:
-        errors.append("invalid lifecycle_authority: %s" % raw.get("lifecycle_authority"))
+    authority = raw.get("lifecycle_authority")
+    authority_valid = isinstance(authority, str) and authority in {"native_status", "labels"}
+    if not authority_valid:
+        errors.append("invalid lifecycle_authority: %s" % authority)
 
     classification = _object(raw.get("classification"))
     if classification is None:
@@ -125,20 +164,30 @@ def validate_config(raw: Any) -> ConfigResult:
         classification = {}
     else:
         _unknown_keys(classification, ALLOWED_CLASSIFICATION, "classification.", warnings)
-    if classification.get("mode") not in {"native_fields", "labels"}:
-        errors.append("invalid classification.mode: %s" % classification.get("mode"))
-    if classification.get("mode") == "native_fields" and not _nonempty_string(classification.get("risk_field")):
+    mode = classification.get("mode")
+    mode_valid = isinstance(mode, str) and mode in {"native_fields", "labels"}
+    if not mode_valid:
+        errors.append("invalid classification.mode: %s" % mode)
+    if mode == "native_fields" and not _nonempty_string(classification.get("risk_field")):
         errors.append("missing classification.risk_field for native_fields")
-    if classification.get("mode") == "labels" and classification.get("risk_field") not in (None, ""):
+    if mode == "labels" and classification.get("risk_field") not in (None, ""):
         warnings.append("classification.risk_field is ignored in labels mode")
     risk_options = classification.get("risk_options")
     if risk_options is not None:
         if not isinstance(risk_options, dict):
             errors.append("invalid classification.risk_options")
         else:
+            _unknown_keys(risk_options, ALLOWED_RISK_KEYS, "classification.risk_options.", warnings)
             for key in ("lightweight", "standard", "high"):
                 if key in risk_options and not _nonempty_string(risk_options.get(key)):
                     errors.append("invalid classification.risk_options.%s" % key)
+            values = [
+                str(value).strip().casefold()
+                for value in risk_options.values()
+                if _nonempty_string(value)
+            ]
+            if len(values) != len(set(values)):
+                errors.append("classification.risk_options values must be unique")
 
     board = _object(raw.get("board"))
     if board is None:
@@ -146,11 +195,29 @@ def validate_config(raw: Any) -> ConfigResult:
         board = {}
     else:
         _unknown_keys(board, ALLOWED_BOARD, "board.", warnings)
-    if board.get("tier") not in {"native", "projects", "compatible"}:
-        errors.append("invalid board.tier: %s" % board.get("tier"))
-    if board.get("tier") == "projects":
-        if board.get("project_owner") is None and board.get("project_number") is None:
+    tier = board.get("tier")
+    tier_valid = isinstance(tier, str) and tier in {"native", "projects", "compatible"}
+    if not tier_valid:
+        errors.append("invalid board.tier: %s" % tier)
+    if "project_owner" in board and board.get("project_owner") is not None and not _nonempty_string(board.get("project_owner")):
+        errors.append("invalid board.project_owner")
+    if "project_number" in board and board.get("project_number") is not None and not _is_positive_int(board.get("project_number")):
+        errors.append("invalid board.project_number")
+    has_owner = _nonempty_string(board.get("project_owner"))
+    has_number = _is_positive_int(board.get("project_number"))
+    if tier == "projects":
+        if has_owner != has_number:
+            errors.append("projects tier requires both project_owner and project_number, or neither")
+        elif not has_owner:
             warnings.append("projects board tier has no project_owner/project_number")
+    elif has_owner or has_number:
+        warnings.append("project_owner/project_number are ignored outside projects tier")
+
+    if authority_valid and tier_valid:
+        if authority == "labels" and tier in {"native", "projects"}:
+            errors.append("board.tier %s requires lifecycle_authority native_status" % tier)
+        if authority == "native_status" and tier == "compatible":
+            errors.append("board.tier compatible requires lifecycle_authority labels")
 
     providers = _object(raw.get("providers"))
     if raw.get("providers") is not None and providers is None:
@@ -166,6 +233,7 @@ def validate_config(raw: Any) -> ConfigResult:
     if valid:
         effective = {
             "schema": SCHEMA,
+            "policy_mode": policy_mode,
             "repository": {
                 "id": repository["id"],
                 "full_name": repository["full_name"],
@@ -173,14 +241,14 @@ def validate_config(raw: Any) -> ConfigResult:
                 "task_branch_pattern": repository.get("task_branch_pattern") or DEFAULT_TASK_BRANCH_PATTERN,
             },
             "docs": {"root": (docs or {}).get("root") or DEFAULT_DOCS_ROOT},
-            "lifecycle_authority": raw["lifecycle_authority"],
+            "lifecycle_authority": authority,
             "classification": {
-                "mode": classification["mode"],
+                "mode": mode,
                 "risk_field": classification.get("risk_field"),
-                "risk_options": risk_options or dict(DEFAULT_RISK_OPTIONS),
+                "risk_options": {**DEFAULT_RISK_OPTIONS, **(risk_options or {})},
             },
             "board": {
-                "tier": board["tier"],
+                "tier": tier,
                 "project_owner": board.get("project_owner"),
                 "project_number": board.get("project_number"),
             },
@@ -194,7 +262,17 @@ def validate_config(raw: Any) -> ConfigResult:
         errors=errors,
         warnings=warnings,
         effective=effective,
+        policy_mode=policy_mode,
     )
+
+
+def _object_pairs_no_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise DuplicateKeyError(key)
+        result[key] = value
+    return result
 
 
 def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> ConfigResult:
@@ -210,7 +288,16 @@ def load_config(path: str | Path = DEFAULT_CONFIG_PATH) -> ConfigResult:
         )
     try:
         with config_path.open(encoding="utf-8") as handle:
-            raw = json.load(handle)
+            raw = json.load(handle, object_pairs_hook=_object_pairs_no_duplicates)
+    except DuplicateKeyError as exc:
+        return ConfigResult(
+            path=str(config_path),
+            raw=None,
+            valid=False,
+            errors=[str(exc)],
+            warnings=[],
+            effective=None,
+        )
     except (OSError, json.JSONDecodeError) as exc:
         return ConfigResult(
             path=str(config_path),

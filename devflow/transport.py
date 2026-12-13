@@ -1,7 +1,8 @@
 """Minimal read-only GitHub transport over the `gh` CLI.
 
-Only GET REST calls and GraphQL queries are exposed. There is deliberately no
-write method, no second auth path, and no local queue.
+Only GET REST calls and a fixed allowlist of read-only GraphQL operations are
+exposed. There is deliberately no arbitrary GraphQL document input, no write
+method, no second auth path, and no local queue.
 """
 
 from __future__ import annotations
@@ -26,8 +27,58 @@ from .errors import (
     TEMPORARILY_UNAVAILABLE,
     DevflowError,
 )
+from .redact import redact_text
 
 ACCEPT_HEADER = "Accept: application/vnd.github+json"
+
+GRAPHQL_QUERIES = {
+    "issue_fields": """
+query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    issueFields(first: 100) { totalCount }
+  }
+}
+""".strip(),
+    "projects": """
+query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    projectsV2(first: 1) { totalCount }
+  }
+}
+""".strip(),
+    "repository_node": """
+query($id: ID!) {
+  node(id: $id) {
+    ... on Repository {
+      id
+      databaseId
+      nameWithOwner
+      visibility
+      hasIssuesEnabled
+      defaultBranchRef { name }
+    }
+  }
+}
+""".strip(),
+    "issue_closing_prs": """
+query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) {
+      number
+      closedByPullRequestsReferences(first: 20) {
+        totalCount
+        pageInfo { hasNextPage }
+        nodes {
+          number
+          url
+          repository { nameWithOwner }
+        }
+      }
+    }
+  }
+}
+""".strip(),
+}
 
 
 @dataclass
@@ -66,9 +117,6 @@ class Transport(Protocol):
     def rest_get(self, path: str, params: dict[str, Any] | None = None) -> Any:
         ...
 
-    def graphql(self, query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
-        ...
-
     def rest_list(
         self,
         path: str,
@@ -79,6 +127,18 @@ class Transport(Protocol):
         ...
 
     def auth_evidence(self) -> AuthEvidence:
+        ...
+
+    def issue_fields(self, owner: str, name: str) -> dict[str, Any]:
+        ...
+
+    def projects(self, owner: str, name: str) -> dict[str, Any]:
+        ...
+
+    def repository_node(self, node_id: str) -> dict[str, Any]:
+        ...
+
+    def issue_closing_prs(self, owner: str, name: str, number: int) -> dict[str, Any]:
         ...
 
 
@@ -148,18 +208,33 @@ def classify_failure(stderr: str, stdout: str = "", returncode: int | None = Non
         return DevflowError(TEMPORARILY_UNAVAILABLE, "GitHub API is temporarily unavailable", detail)
     if "could not resolve host" in low or "connection refused" in low or "timed out" in low:
         return DevflowError(OFFLINE, "GitHub API is unreachable", detail)
-    return DevflowError(GH_API_ERROR, "gh api failed", {"detail": text[:500], "returncode": returncode})
+    safe = redact_text(text[:300])
+    return DevflowError(GH_API_ERROR, "gh api failed", {"detail": safe, "returncode": returncode})
 
 
 def _graphql_error(errors: list[dict[str, Any]]) -> DevflowError:
     first = errors[0] if errors else {}
     kind = str(first.get("type") or "")
-    message = str(first.get("message") or "GraphQL error")
+    message = redact_text(str(first.get("message") or "GraphQL error"))
     if kind == "INSUFFICIENT_SCOPES" or "scope" in message.lower() or "not been granted" in message.lower():
         return DevflowError(AUTH_MISSING, "GraphQL permission denied", {"type": kind, "message": message})
     if kind == "NOT_FOUND":
         return DevflowError(NOT_FOUND, "GraphQL resource not found", {"type": kind, "message": message})
     return DevflowError(GH_API_ERROR, "GraphQL query failed", {"type": kind, "message": message})
+
+
+def build_graphql_args(binary: str, operation: str, variables: dict[str, Any]) -> list[str]:
+    if operation not in GRAPHQL_QUERIES:
+        raise DevflowError(
+            READ_ONLY_VIOLATION,
+            "GraphQL operation is not allowlisted",
+            {"operation": operation},
+        )
+    args = [binary, "api", "graphql", "--header", ACCEPT_HEADER, "-f", "query=%s" % GRAPHQL_QUERIES[operation]]
+    for key, value in variables.items():
+        flag = "-F" if isinstance(value, (int, bool)) else "-f"
+        args.extend([flag, "%s=%s" % (key, value)])
+    return args
 
 
 class GhTransport:
@@ -202,12 +277,23 @@ class GhTransport:
         except json.JSONDecodeError as exc:
             raise DevflowError(PARSE_ERROR, "gh api returned invalid JSON", {"path": path}) from exc
 
-    def graphql(self, query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
-        if re.match(r"^\s*mutation\b", query, re.IGNORECASE):
-            raise DevflowError(READ_ONLY_VIOLATION, "GraphQL mutations are not allowed", {})
-        args = [self.binary, "api", "graphql", "--header", ACCEPT_HEADER, "-f", "query=%s" % query]
-        for key, value in (variables or {}).items():
-            args.extend(["-f", "%s=%s" % (key, value)])
+    def rest_list(
+        self,
+        path: str,
+        params: dict[str, Any] | None = None,
+        max_pages: int = 10,
+        per_page: int = 100,
+    ) -> Paginated:
+        def fetch(page: int, size: int) -> list[Any]:
+            query = dict(params or {})
+            query["page"] = page
+            query["per_page"] = size
+            return self.rest_get(path, query)
+
+        return paginate_pages(fetch, max_pages=max_pages, per_page=per_page)
+
+    def _graphql_operation(self, operation: str, variables: dict[str, Any]) -> dict[str, Any]:
+        args = build_graphql_args(self.binary, operation, variables)
         proc = self._run(args)
         payload: Any = None
         if proc.stdout.strip():
@@ -226,20 +312,37 @@ class GhTransport:
             raise DevflowError(PARSE_ERROR, "gh api graphql returned no data object", {})
         return data
 
-    def rest_list(
-        self,
-        path: str,
-        params: dict[str, Any] | None = None,
-        max_pages: int = 10,
-        per_page: int = 100,
-    ) -> Paginated:
-        def fetch(page: int, size: int) -> list[Any]:
-            query = dict(params or {})
-            query["page"] = page
-            query["per_page"] = size
-            return self.rest_get(path, query)
+    def issue_fields(self, owner: str, name: str) -> dict[str, Any]:
+        return self._graphql_operation("issue_fields", {"owner": owner, "name": name})
 
-        return paginate_pages(fetch, max_pages=max_pages, per_page=per_page)
+    def projects(self, owner: str, name: str) -> dict[str, Any]:
+        return self._graphql_operation("projects", {"owner": owner, "name": name})
+
+    def repository_node(self, node_id: str) -> dict[str, Any]:
+        return self._graphql_operation("repository_node", {"id": node_id})
+
+    def issue_closing_prs(self, owner: str, name: str, number: int) -> dict[str, Any]:
+        data = self._graphql_operation(
+            "issue_closing_prs", {"owner": owner, "name": name, "number": number}
+        )
+        issue = (data.get("repository") or {}).get("issue") or {}
+        connection = issue.get("closedByPullRequestsReferences") or {}
+        nodes = connection.get("nodes") or []
+        if not isinstance(nodes, list):
+            raise DevflowError(PARSE_ERROR, "issue_closing_prs nodes missing", {})
+        total_count = connection.get("totalCount")
+        has_next = bool((connection.get("pageInfo") or {}).get("hasNextPage"))
+        complete = not has_next and (not isinstance(total_count, int) or len(nodes) >= total_count)
+        return {
+            "nodes": nodes,
+            "total_count": total_count if isinstance(total_count, int) else None,
+            "complete": complete,
+            "truncated": not complete,
+        }
+
+    def graphql_operation(self, operation: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Public allowlisted GraphQL entry point for tests and adapters."""
+        return self._graphql_operation(operation, variables or {})
 
     def auth_evidence(self) -> AuthEvidence:
         proc = self._run([self.binary, "auth", "status"])

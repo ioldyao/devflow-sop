@@ -57,9 +57,13 @@ The D5 decision sets **Python 3.10** as the minimum. The implementation uses onl
 python3 -m devflow config validate --config <path> --json
 python3 -m devflow identity --config <path> --json
 python3 -m devflow capabilities --config <path> --sample-issue <n> --json
-python3 -m devflow status --config <path> --issue <n> --json
+python3 -m devflow status --config <path> --json              # project overview
+python3 -m devflow status --config <path> --issue <n> --json  # single issue
 python3 -m devflow audit --config <path> --issue <n> --json
+python3 -m devflow audit --config <path> --issue <n> --search-term <term> --json
 ```
+
+`--config` defaults to `<repo-root>/.devflow/config.json`. `--no-policy` is the explicit raw-facts mode for an intentional `--repo` target with no matching policy. `--no-policy` never borrows the mismatched project policy.
 
 All commands are read-only. The transport exposes only REST GET and GraphQL query
 methods; a GraphQL mutation is refused before `gh` is invoked.
@@ -74,6 +78,21 @@ methods; a GraphQL mutation is refused before `gh` is invoked.
 | S4 | HTTP 2xx or non-empty post-read status does not confirm a write contract | No write executor exists in Slice A. Slice B must verify target repository, issue, field, and expected value; this constraint is carried forward in the plan | Deferred; no writer implementation |
 | S5 | Config validation must not lose user configuration | `ConfigResult` keeps `raw`, validation errors/warnings, and `effective` separate; loader never writes | `ConfigTests.test_loader_does_not_rewrite_user_config`, `test_unknown_field_is_preserved_and_reported` |
 
+## H1–H10 review fixes
+
+| Finding | Disposition |
+|---|---|
+| H1 GraphQL read-only boundary | Removed arbitrary GraphQL document input. Only four allowlisted operations exist: `issue_fields`, `projects`, `repository_node`, `issue_closing_prs`. Arbitrary documents, comments, mutations, subscriptions, and unknown operations are rejected before subprocess execution. |
+| H2 CI completeness | Check runs use bounded object pagination with `total_count`; a short/truncated collection is not complete. Commit status contexts are read separately. `ci_green` is observed-only; `required_checks` stays `unknown`; actual SHA is recorded. |
+| H3 review exact HEAD | Reviews are grouped by reviewer and filtered to `commit_id == current head`; latest current-head state per reviewer wins; old-SHA approvals are historical; changes requested/dismissed block approval; incomplete review pages are unknown; reviewer independence is `unverified`. |
+| H4 PR association identity | Timeline cross-references retain source repository, PR number/URL, association type, and support state. Only same-repository PRs are fetched. `closedByPullRequestsReferences` supplies confirmed delivery associations; ordinary cross-references are not treated as delivery. Cross-repository associations are unsupported, not reinterpreted as local same-number PRs. |
+| H5 project status | `status` without `--issue` returns a bounded project overview: open issues, lifecycle groups, known/unknown classification, assignees, dependencies sample, open PRs, pagination, and next-step facts. It does not deep-query every issue; blockers are sampled and marked complete/partial/unknown. |
+| H6 sensitive output | Git remote URLs are stripped of credential-bearing userinfo/query/fragment before output; the conventional `git@` SSH user is preserved and `url_redacted` is recorded. Error and GraphQL messages are redacted. Synthetic credential fixtures prove secrets do not appear in normal or error output. |
+| H7 repository policy | Config path resolves relative to `--repo-root`. Explicit `--repo` targets are probed by identity, but policy queries refuse a mismatched repository ID unless a matching config or `--no-policy` raw-facts mode is used. Raw mode reports lifecycle authority as `none`. |
+| H8 pagination completeness | Timeline, issue lists, PR lists, reviews, check runs, commit statuses, field values, dependencies, sub-issues, labels, and closing references carry complete/truncated flags. Partial data is never promoted to a complete fact. PR association detail is bounded to 10 and reports truncation. |
+| H9 multilingual duplicate search | The Skill can supply multilingual `--search-term` values; the tool performs a bounded query and does not add an NLP dependency. States distinguish `known`, `no_candidates`, `not_run`, `incomplete` (`incomplete_results=true`), and `unknown`. |
+| H10 config validation | Invalid JSON types, unhashable enum values, malformed full names, duplicate risk values, Projects owner/number mismatch, authority/tier mismatch, and duplicate JSON keys return stable config errors. Null project fields are allowed. Raw config is preserved and never rewritten. |
+
 ## Unit tests
 
 Command:
@@ -82,7 +101,7 @@ Command:
 python3 -m unittest discover -s tests -v
 ```
 
-Actual result: **66 tests passed** in 0.049 s on Python 3.13.5 (`OK`). The suite
+Actual result: **133 tests passed** in 0.086 s on Python 3.13.5 (`OK`). The suite
 covers config, identity, transport errors/pagination/read-only guard, capability
 states, S1/S2 normalization, facts, audit, prompt-injection text handling, and CLI
 config validation. No network is used.
@@ -101,25 +120,38 @@ Environment:
 - gh 2.46.0
 - WSL2, Linux 6.6.87.2-microsoft-standard-WSL2
 
-Results:
+Results (7 commands, all exit 0):
 
-- `config`: exit 0; valid; repository `ioldyao/devflow-sop`, ID `R_kgDOWREKBA`,
+- `config`: valid; repository `ioldyao/devflow-sop`, ID `R_kgDOWREKBA`,
   lifecycle authority `native_status`, classification `native_fields`, board tier
   `native`.
-- `identity`: exit 0; target from config; origin `ioldyao/devflow-sop`; no
-  upstream; not a fork; repository ID matches.
-- `capabilities`: exit 0; planning statuses 7 supported, issue types 3 supported,
-  issue fields supported but count 0, labels supported, sub-issues supported (0 on
-  sample issue), dependencies supported (0), Projects unauthorized (missing
-  `read:project`), repository board unknown/unverified.
-- `status` for Issue #2: exit 0; lifecycle `Backlog`; issue type unknown; risk
-  unknown because the configured Risk field is absent; dependencies and
-  sub-issues known empty; linked PR #8 is draft, so PR-ready is false; no check
-  runs, so CI is `none` (not green); PR not merged; review approval false;
-  validation evidence `not_evaluated`.
-- `audit` for Issue #2: exit 0; headings and keyword hints present; duplicate
-  candidates returned Issue #1; `semantic_verdict` remains
-  `not_evaluated_by_tool`.
+- `identity`: target from config; origin `ioldyao/devflow-sop`; no upstream/fork;
+  repository ID matches; origin URL is sanitized and marked `url_redacted`.
+- `capabilities`: planning statuses 7 supported, issue types 3 supported, labels
+  supported (10 on first page), issue fields supported but count 0, sub-issues
+  supported (0 on sample issue), dependencies supported (0), Projects unauthorized
+  (missing `read:project`), repository board unknown/unverified. All collected
+  lists are complete; Projects and board are not.
+- project `status`: 5 open issues, all `Backlog`; type/risk unknown/not collected;
+  5 unassigned; blockers sampled 5, state complete, 0 blocked; 1 open draft PR
+  (#8); issue and PR pagination complete; risk native fields were not deep-queried.
+- Issue #2 `status`: lifecycle `Backlog`; type and risk unknown; dependencies and
+  sub-issues known empty; PR #8 is a same-repository **cross-reference**, not a
+  confirmed delivery association; confirmed delivery PRs = 0. PR-ready, CI,
+  merged, and review facts are therefore `none`; required checks are `unknown`;
+  validation evidence is `not_evaluated`.
+- Issue #2 `status --no-policy`: `policy_mode: raw`; lifecycle authority `none`;
+  native status `Backlog` shown as a raw fact; no mismatched project policy is
+  applied.
+- Issue #2 `audit` with multilingual `--search-term 生命周期 --search-term 状态`:
+  headings/keyword hints present; duplicate search state `no_candidates`;
+  `semantic_verdict` remains `not_evaluated_by_tool`.
+
+The PR/CI/review evidence is deliberately not presented as a full pass: PR #8 is
+not a confirmed delivery association, the repository has no check runs or legacy
+status contexts, and required-check configuration was not queried. This is the
+real limitation, not a green result.
+
 
 ## Acceptance mapping
 

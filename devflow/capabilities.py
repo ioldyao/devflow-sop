@@ -18,22 +18,6 @@ from .errors import (
 from .identity import IdentityResult
 from .transport import AuthEvidence, Transport
 
-ISSUE_FIELDS_QUERY = """
-query($owner: String!, $name: String!) {
-  repository(owner: $owner, name: $name) {
-    issueFields(first: 100) { totalCount }
-  }
-}
-""".strip()
-
-PROJECTS_QUERY = """
-query($owner: String!, $name: String!) {
-  repository(owner: $owner, name: $name) {
-    projectsV2(first: 1) { totalCount }
-  }
-}
-""".strip()
-
 
 def _permission(resource: str, operation: str, state: str, status: int | None = None, evidence: str = "") -> dict[str, Any]:
     return {
@@ -62,15 +46,17 @@ def _capability(
     transport: Transport,
     resource: str,
     operation: str,
-    probe: Callable[[], tuple[int | None, str]],
+    probe: Callable[[], tuple[int | None, str, bool, bool]],
 ) -> dict[str, Any]:
     try:
-        count, evidence = probe()
+        count, evidence, complete, truncated = probe()
         return {
             "state": "supported",
             "evidence": evidence,
             "permission": _permission(resource, operation, "granted", 200, evidence),
             "count": count,
+            "complete": complete,
+            "truncated": truncated,
         }
     except DevflowError as exc:
         state, permission_state, status = _map_error(exc)
@@ -79,6 +65,8 @@ def _capability(
             "evidence": "%s: %s" % (exc.code, exc.message),
             "permission": _permission(resource, operation, permission_state, status, exc.code),
             "count": None,
+            "complete": False,
+            "truncated": False,
             "error": exc.to_dict(),
         }
 
@@ -91,6 +79,7 @@ def discover_capabilities(
 ) -> dict[str, Any]:
     repository = identity.repository
     full_name = repository["full_name"]
+    owner, name = full_name.split("/", 1)
 
     try:
         auth: AuthEvidence | None = transport.auth_evidence()
@@ -99,57 +88,65 @@ def discover_capabilities(
         auth = None
         auth_error = exc.to_dict()
 
-    def planning_statuses() -> tuple[int | None, str]:
+    def planning_statuses() -> tuple[int | None, str, bool, bool]:
         data = transport.rest_get("/repos/%s/planning-statuses" % full_name)
         if not isinstance(data, list):
             raise DevflowError(PARSE_ERROR, "planning-statuses did not return a list", {})
-        return len(data), "HTTP 200; %d statuses" % len(data)
+        return len(data), "HTTP 200; %d statuses" % len(data), True, False
 
-    def issue_types() -> tuple[int | None, str]:
+    def issue_types() -> tuple[int | None, str, bool, bool]:
         data = transport.rest_get("/repos/%s/issue-types" % full_name)
         if not isinstance(data, list):
             raise DevflowError(PARSE_ERROR, "issue-types did not return a list", {})
-        return len(data), "HTTP 200; %d types" % len(data)
+        return len(data), "HTTP 200; %d types" % len(data), True, False
 
-    def issue_fields() -> tuple[int | None, str]:
-        data = transport.graphql(ISSUE_FIELDS_QUERY, {"owner": identity.repository["full_name"].split("/")[0], "name": identity.repository["full_name"].split("/")[1]})
+    def issue_fields() -> tuple[int | None, str, bool, bool]:
+        data = transport.issue_fields(owner, name)
         fields = (data.get("repository") or {}).get("issueFields") or {}
         total = fields.get("totalCount")
         if not isinstance(total, int):
             raise DevflowError(PARSE_ERROR, "issueFields totalCount missing", {})
-        return total, "GraphQL HTTP 200; %d fields" % total
+        return total, "GraphQL HTTP 200; %d fields" % total, total <= 100, total > 100
 
-    def labels() -> tuple[int | None, str]:
-        data = transport.rest_get("/repos/%s/labels" % full_name, {"per_page": 1})
-        if not isinstance(data, list):
-            raise DevflowError(PARSE_ERROR, "labels did not return a list", {})
-        return None, "HTTP 200"
+    def labels() -> tuple[int | None, str, bool, bool]:
+        page = transport.rest_list("/repos/%s/labels" % full_name, max_pages=1, per_page=100)
+        return len(page.items), "HTTP 200; %d labels on first page" % len(page.items), page.complete, page.truncated
 
-    def sub_issues() -> tuple[int | None, str]:
+    def sub_issues() -> tuple[int | None, str, bool, bool]:
         if sample_issue is None:
             raise DevflowError(PARSE_ERROR, "no sample issue for sub-issue probe", {"probe": "not_run"})
-        data = transport.rest_get("/repos/%s/issues/%d/sub_issues" % (full_name, sample_issue))
-        if not isinstance(data, list):
-            raise DevflowError(PARSE_ERROR, "sub_issues did not return a list", {})
-        return len(data), "HTTP 200; %d sub-issues" % len(data)
+        page = transport.rest_list(
+            "/repos/%s/issues/%d/sub_issues" % (full_name, sample_issue),
+            max_pages=5,
+            per_page=100,
+        )
+        return len(page.items), "HTTP 200; %d sub-issues" % len(page.items), page.complete, page.truncated
 
-    def dependencies() -> tuple[int | None, str]:
+    def dependencies() -> tuple[int | None, str, bool, bool]:
         if sample_issue is None:
             raise DevflowError(PARSE_ERROR, "no sample issue for dependency probe", {"probe": "not_run"})
-        blocked_by = transport.rest_get("/repos/%s/issues/%d/dependencies/blocked_by" % (full_name, sample_issue))
-        blocking = transport.rest_get("/repos/%s/issues/%d/dependencies/blocking" % (full_name, sample_issue))
-        if not isinstance(blocked_by, list) or not isinstance(blocking, list):
-            raise DevflowError(PARSE_ERROR, "dependency endpoints did not return lists", {})
-        return len(blocked_by) + len(blocking), "HTTP 200; %d blocked_by, %d blocking" % (len(blocked_by), len(blocking))
+        blocked = transport.rest_list(
+            "/repos/%s/issues/%d/dependencies/blocked_by" % (full_name, sample_issue),
+            max_pages=5,
+            per_page=100,
+        )
+        blocking = transport.rest_list(
+            "/repos/%s/issues/%d/dependencies/blocking" % (full_name, sample_issue),
+            max_pages=5,
+            per_page=100,
+        )
+        count = len(blocked.items) + len(blocking.items)
+        complete = blocked.complete and blocking.complete
+        truncated = blocked.truncated or blocking.truncated
+        return count, "HTTP 200; %d blocked_by, %d blocking" % (len(blocked.items), len(blocking.items)), complete, truncated
 
-    def projects() -> tuple[int | None, str]:
-        owner, name = identity.repository["full_name"].split("/", 1)
-        data = transport.graphql(PROJECTS_QUERY, {"owner": owner, "name": name})
+    def projects() -> tuple[int | None, str, bool, bool]:
+        data = transport.projects(owner, name)
         project_data = (data.get("repository") or {}).get("projectsV2") or {}
         total = project_data.get("totalCount")
         if not isinstance(total, int):
             raise DevflowError(PARSE_ERROR, "projectsV2 totalCount missing", {})
-        return total, "GraphQL HTTP 200; %d projects" % total
+        return total, "GraphQL HTTP 200; %d projects" % total, True, False
 
     feature_probes = {
         "planning_statuses": ("repository planning statuses", "read", planning_statuses),
@@ -161,8 +158,8 @@ def discover_capabilities(
         "projects": ("repository projects", "read", projects),
     }
     features: dict[str, Any] = {}
-    for name, (resource, operation, probe) in feature_probes.items():
-        features[name] = _capability(transport, resource, operation, probe)
+    for feature_name, (resource, operation, probe) in feature_probes.items():
+        features[feature_name] = _capability(transport, resource, operation, probe)
 
     if sample_issue is None:
         features["sub_issues"] = {
@@ -170,12 +167,16 @@ def discover_capabilities(
             "evidence": "not probed; pass --sample-issue",
             "permission": _permission("issue sub-issues", "read", "unknown", None, "no sample issue"),
             "count": None,
+            "complete": False,
+            "truncated": False,
         }
         features["dependencies"] = {
             "state": "unknown",
             "evidence": "not probed; pass --sample-issue",
             "permission": _permission("issue dependencies", "read", "unknown", None, "no sample issue"),
             "count": None,
+            "complete": False,
+            "truncated": False,
         }
 
     features["repository_board"] = {
@@ -183,39 +184,49 @@ def discover_capabilities(
         "evidence": "repository boards are UI-created and not API-discoverable",
         "permission": _permission("repository board", "read", "unknown", None, "UI-only"),
         "count": None,
+        "complete": False,
+        "truncated": False,
         "verified": False,
     }
 
+    effective = config.effective if config.valid else None
     authority = {
-        "lifecycle": (config.effective or {}).get("lifecycle_authority"),
-        "classification": ((config.effective or {}).get("classification") or {}).get("mode"),
-        "board_tier": ((config.effective or {}).get("board") or {}).get("tier"),
+        "lifecycle": effective.get("lifecycle_authority") if effective else None,
+        "classification": (effective.get("classification") or {}).get("mode") if effective else None,
+        "board_tier": (effective.get("board") or {}).get("tier") if effective else None,
     }
     if authority["lifecycle"] == "labels":
         lifecycle_available = features["labels"]["state"] == "supported"
-    else:
+    elif authority["lifecycle"] == "native_status":
         lifecycle_available = features["planning_statuses"]["state"] == "supported"
+    else:
+        lifecycle_available = False
     has_issues = repository.get("has_issues", True)
     task_list_available = bool(has_issues and (features["labels"]["state"] == "supported" or features["planning_statuses"]["state"] == "supported"))
     if authority["board_tier"] == "compatible":
         board_available: bool | str = False
     elif authority["board_tier"] == "projects":
         board_available = "unknown" if features["projects"]["state"] == "supported" else False
-    elif features["repository_board"]["state"] == "supported":
-        board_available = True
-    elif features["repository_board"]["state"] == "unknown":
-        board_available = "unknown"
+    elif authority["board_tier"] == "native":
+        if features["repository_board"]["state"] == "supported":
+            board_available = True
+        elif features["repository_board"]["state"] == "unknown":
+            board_available = "unknown"
+        else:
+            board_available = False
     else:
-        board_available = False
+        board_available = "unknown"
 
     warnings: list[str] = []
     if auth is None:
         warnings.append("authentication evidence unavailable: %s" % (auth_error or {}).get("code", "unknown"))
     elif auth.method == "unknown":
         warnings.append("authentication method is unknown; permission evidence is not a grant")
-    if authority["lifecycle"] == "native_status" and not lifecycle_available:
+    if authority["lifecycle"] is None:
+        warnings.append("no project policy; raw facts mode; lifecycle authority is not configured")
+    elif authority["lifecycle"] == "native_status" and not lifecycle_available:
         warnings.append("configured lifecycle authority native_status is unavailable; no automatic switch")
-    if authority["lifecycle"] == "labels" and not lifecycle_available:
+    elif authority["lifecycle"] == "labels" and not lifecycle_available:
         warnings.append("configured lifecycle authority labels is unavailable; no automatic switch")
     if authority["classification"] == "native_fields" and features["issue_fields"]["state"] != "supported":
         warnings.append("configured classification mode native_fields is unavailable; no automatic label fallback")
@@ -223,7 +234,7 @@ def discover_capabilities(
         warnings.append("no issue fields are defined; the configured risk field may be absent")
     if features["projects"]["state"] == "unauthorized":
         warnings.append("optional Projects disabled; native lifecycle continues")
-    if features["repository_board"]["state"] == "unknown":
+    if features["repository_board"]["state"] == "unknown" and authority["board_tier"] == "native":
         warnings.append("repository board not verified; do not claim a board")
     if authority["board_tier"] == "compatible":
         warnings.append("Compatible tier guarantees lifecycle and task-list, not a board layout")
@@ -231,6 +242,9 @@ def discover_capabilities(
         warnings.append("sub-issues not probed or unavailable; not treated as zero")
     if features["dependencies"]["state"] == "unknown":
         warnings.append("dependencies not probed or unavailable; not treated as empty")
+    for feature_name, feature in features.items():
+        if feature["state"] == "supported" and feature.get("complete") is False:
+            warnings.append("%s result is incomplete/truncated; not treated as a complete fact" % feature_name)
     if not has_issues:
         warnings.append("repository issues are disabled")
 
@@ -241,11 +255,11 @@ def discover_capabilities(
 
     return {
         "transport": {"type": "gh", "mode": "read_only"},
+        "policy_mode": config.policy_mode,
         "repository": repository,
         "authority": authority,
         "authority_mismatch": bool(
-            (authority["lifecycle"] == "native_status" and not lifecycle_available)
-            or (authority["lifecycle"] == "labels" and not lifecycle_available)
+            authority["lifecycle"] is not None and not lifecycle_available
         ),
         "features": features,
         "auth": (auth.to_dict() if auth else {"method": "unknown", "actor": None, "scopes": [], "source": "unavailable"}),

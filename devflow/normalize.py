@@ -66,6 +66,29 @@ def normalize_lifecycle(issue: dict[str, Any], authority: str | None) -> dict[st
     status = issue.get("status")
     warnings: list[str] = []
 
+    if authority is None:
+        if isinstance(status, dict) and status.get("name"):
+            warnings.append("no project policy selected; native status is shown as a raw fact")
+            return {
+                "authority": "none",
+                "state": status["name"],
+                "category": _status_category(status) or "unknown",
+                "state_kind": "known",
+                "conflicts": [],
+                "source": "raw_native_status",
+                "warnings": warnings,
+            }
+        warnings.append("no project policy selected; native status missing")
+        return {
+            "authority": "none",
+            "state": "unknown",
+            "category": "unknown",
+            "state_kind": "unknown",
+            "conflicts": [],
+            "source": "raw_native_status",
+            "warnings": warnings,
+        }
+
     if authority == "labels":
         if len(lifecycle_labels) == 1:
             state, category = LIFECYCLE_LABELS[lifecycle_labels[0]]
@@ -274,6 +297,7 @@ def normalize_dependencies(
     blocked_by: Any,
     blocking: Any,
     error: DevflowError | None = None,
+    complete: bool = True,
 ) -> dict[str, Any]:
     if error is not None:
         return {
@@ -281,6 +305,7 @@ def normalize_dependencies(
             "state_kind": "unavailable",
             "blocked_by": [],
             "blocking": [],
+            "complete": False,
             "error": error.to_dict(),
         }
     if not isinstance(blocked_by, list) or not isinstance(blocking, list):
@@ -289,17 +314,32 @@ def normalize_dependencies(
             "state_kind": "unavailable",
             "blocked_by": [],
             "blocking": [],
+            "complete": False,
             "error": {"code": "PARSE_ERROR", "message": "dependency response was not a list", "detail": {}},
+        }
+    if not complete:
+        return {
+            "state": "unknown",
+            "state_kind": "incomplete",
+            "blocked_by": [_issue_summary(issue) for issue in blocked_by],
+            "blocking": [_issue_summary(issue) for issue in blocking],
+            "complete": False,
+            "error": {"code": "INCOMPLETE", "message": "dependency collection was truncated or incomplete", "detail": {}},
         }
     return {
         "state": "known",
         "state_kind": "known",
         "blocked_by": [_issue_summary(issue) for issue in blocked_by],
         "blocking": [_issue_summary(issue) for issue in blocking],
+        "complete": True,
     }
 
 
-def normalize_sub_issues(sub_issues: Any, error: DevflowError | None = None) -> dict[str, Any]:
+def normalize_sub_issues(
+    sub_issues: Any,
+    error: DevflowError | None = None,
+    complete: bool = True,
+) -> dict[str, Any]:
     if error is not None:
         return {
             "state": "unknown",
@@ -307,6 +347,7 @@ def normalize_sub_issues(sub_issues: Any, error: DevflowError | None = None) -> 
             "total": None,
             "completed": None,
             "items": [],
+            "complete": False,
             "error": error.to_dict(),
         }
     if not isinstance(sub_issues, list):
@@ -316,16 +357,28 @@ def normalize_sub_issues(sub_issues: Any, error: DevflowError | None = None) -> 
             "total": None,
             "completed": None,
             "items": [],
+            "complete": False,
             "error": {"code": "PARSE_ERROR", "message": "sub-issues response was not a list", "detail": {}},
         }
     items = [_issue_summary(issue) for issue in sub_issues]
     completed = sum(1 for issue in sub_issues if isinstance(issue, dict) and issue.get("state") == "closed")
+    if not complete:
+        return {
+            "state": "unknown",
+            "state_kind": "incomplete",
+            "total": None,
+            "completed": None,
+            "items": items,
+            "complete": False,
+            "error": {"code": "INCOMPLETE", "message": "sub-issue collection was truncated or incomplete", "detail": {}},
+        }
     return {
         "state": "known",
         "state_kind": "known",
         "total": len(items),
         "completed": completed,
         "items": items,
+        "complete": True,
     }
 
 
@@ -357,15 +410,17 @@ def normalize_issue(
     blocked_by: Any = None,
     blocking: Any = None,
     dependencies_error: DevflowError | None = None,
+    dependencies_complete: bool = True,
     sub_issues: Any = None,
     sub_issues_error: DevflowError | None = None,
+    sub_issues_complete: bool = True,
 ) -> dict[str, Any]:
     authority = ((config.effective or {}).get("lifecycle_authority")) if config.valid else None
     lifecycle = normalize_lifecycle(issue, authority)
     issue_type = normalize_issue_type(issue)
     risk = normalize_risk(config, issue, field_values, field_error)
-    dependencies = normalize_dependencies(blocked_by, blocking, dependencies_error)
-    sub = normalize_sub_issues(sub_issues, sub_issues_error)
+    dependencies = normalize_dependencies(blocked_by, blocking, dependencies_error, dependencies_complete)
+    sub = normalize_sub_issues(sub_issues, sub_issues_error, sub_issues_complete)
     milestone = normalize_milestone(issue)
 
     warnings: list[str] = list(lifecycle.get("warnings", []))

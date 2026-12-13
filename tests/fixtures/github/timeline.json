@@ -10,7 +10,8 @@
         "html_url": "https://github.com/owner/repo/pull/8",
         "pull_request": {
           "url": "https://api.github.com/repos/owner/repo/pulls/8"
-        }
+        },
+        "repository_url": "https://api.github.com/repos/owner/repo"
       }
     }
   }

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from devflow.config import ConfigResult, validate_config
 from devflow.errors import NOT_FOUND, DevflowError
@@ -59,6 +59,7 @@ def make_identity(repository: dict[str, Any] | None = None, remotes: list[GitRem
         upstream=next((remote for remote in remote_list if remote.is_upstream), None),
         fork=False,
         warnings=[],
+        policy_match=True,
     )
 
 
@@ -87,17 +88,6 @@ class MockTransport:
             return value(params)
         return value
 
-    def graphql(self, query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
-        self.calls.append(("graphql", query, variables))
-        for marker, value in self.graphql_routes.items():
-            if marker in query:
-                if isinstance(value, DevflowError):
-                    raise value
-                if callable(value):
-                    return value(variables)
-                return value
-        raise DevflowError(NOT_FOUND, "GraphQL fixture route not found", {})
-
     def rest_list(
         self,
         path: str,
@@ -116,9 +106,87 @@ class MockTransport:
             return Paginated(items=data, pages=1, complete=True, truncated=False)
         raise DevflowError(NOT_FOUND, "list fixture route not found", {"path": path})
 
+    def _graphql_value(self, keys: tuple[str, ...], variables: dict[str, Any]) -> Any:
+        for key in keys:
+            if key in self.graphql_routes:
+                value = self.graphql_routes[key]
+                if isinstance(value, DevflowError):
+                    raise value
+                if callable(value):
+                    return value(variables)
+                return value
+        raise DevflowError(NOT_FOUND, "GraphQL fixture route not found", {"keys": keys})
+
+    def issue_fields(self, owner: str, name: str) -> dict[str, Any]:
+        self.calls.append(("issue_fields", owner, name))
+        value = self._graphql_value(("issue_fields", "issueFields"), {"owner": owner, "name": name})
+        return value
+
+    def projects(self, owner: str, name: str) -> dict[str, Any]:
+        self.calls.append(("projects", owner, name))
+        value = self._graphql_value(("projects", "projectsV2"), {"owner": owner, "name": name})
+        return value
+
+    def repository_node(self, node_id: str) -> dict[str, Any]:
+        self.calls.append(("repository_node", node_id))
+        value = self._graphql_value(("repository_node", "node("), {"id": node_id})
+        return value
+
+    def issue_closing_prs(self, owner: str, name: str, number: int) -> dict[str, Any]:
+        self.calls.append(("issue_closing_prs", owner, name, number))
+        value = self._graphql_value(
+            ("issue_closing_prs", "closedByPullRequestsReferences"),
+            {"owner": owner, "name": name, "number": number},
+        )
+        if isinstance(value, list):
+            return {"nodes": value, "total_count": len(value), "complete": True, "truncated": False}
+        if isinstance(value, dict):
+            if "nodes" in value:
+                nodes = value.get("nodes") or []
+                complete = bool(value.get("complete", True)) and not bool(value.get("truncated", False))
+                return {
+                    "nodes": nodes,
+                    "total_count": value.get("total_count", len(nodes)),
+                    "complete": complete,
+                    "truncated": not complete,
+                }
+            issue = (value.get("repository") or {}).get("issue") or {}
+            connection = issue.get("closedByPullRequestsReferences") or {}
+            nodes = connection.get("nodes") or []
+            has_next = bool((connection.get("pageInfo") or {}).get("hasNextPage"))
+            total = connection.get("totalCount")
+            complete = not has_next and (not isinstance(total, int) or len(nodes) >= total)
+            return {
+                "nodes": nodes,
+                "total_count": total if isinstance(total, int) else None,
+                "complete": complete,
+                "truncated": not complete,
+            }
+        raise DevflowError(NOT_FOUND, "issue_closing_prs fixture shape invalid", {})
+
+    def graphql_operation(self, operation: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
+        self.calls.append(("graphql_operation", operation, variables))
+        value = self._graphql_value((operation,), variables or {})
+        if isinstance(value, dict):
+            return value
+        raise DevflowError(NOT_FOUND, "GraphQL operation fixture shape invalid", {})
+
     def auth_evidence(self) -> AuthEvidence:
         self.calls.append(("auth_evidence",))
         return self.auth
+
+
+def repository_node_fixture() -> dict[str, Any]:
+    return {
+        "node": {
+            "id": "R_test",
+            "databaseId": 1494288900,
+            "nameWithOwner": "owner/repo",
+            "visibility": "public",
+            "hasIssuesEnabled": True,
+            "defaultBranchRef": {"name": "main"},
+        }
+    }
 
 
 def standard_routes(issue: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -131,18 +199,23 @@ def standard_routes(issue: dict[str, Any] | None = None) -> dict[str, Any]:
         "/repos/owner/repo/issues/42/dependencies/blocking": load_fixture("github/blocking.json"),
         "/repos/owner/repo/pulls/8": load_fixture("github/pull.json"),
         "/repos/owner/repo/commits/abc123/check-runs": load_fixture("github/check_runs.json"),
+        "/repos/owner/repo/commits/abc123/status": load_fixture("github/commit_status.json"),
         "/repos/owner/repo/pulls/8/reviews": load_fixture("github/reviews.json"),
         "/repos/owner/repo/planning-statuses": load_fixture("github/planning_statuses.json"),
         "/repos/owner/repo/issue-types": load_fixture("github/issue_types.json"),
         "/repos/owner/repo/labels": [{"name": "devflow:kind/feature"}],
+        "/repos/owner/repo/issues": load_fixture("github/open_issues.json"),
+        "/repos/owner/repo/pulls": load_fixture("github/open_pulls.json"),
         "/search/issues": load_fixture("github/search_issues.json"),
     }
 
 
 def standard_graphql_routes() -> dict[str, Any]:
     return {
-        "issueFields": {"repository": {"issueFields": {"totalCount": 1}}},
-        "projectsV2": {"repository": {"projectsV2": {"totalCount": 0}}},
+        "issue_fields": {"repository": {"issueFields": {"totalCount": 1}}},
+        "projects": {"repository": {"projectsV2": {"totalCount": 0}}},
+        "repository_node": repository_node_fixture(),
+        "issue_closing_prs": [],
     }
 
 
@@ -152,3 +225,15 @@ def standard_transport() -> MockTransport:
         graphql_routes=standard_graphql_routes(),
         list_routes={"/repos/owner/repo/issues/42/timeline": Paginated(load_fixture("github/timeline.json"), 1, True, False)},
     )
+
+
+def confirmed_transport() -> MockTransport:
+    transport = standard_transport()
+    transport.graphql_routes["issue_closing_prs"] = [
+        {
+            "number": 8,
+            "url": "https://github.com/owner/repo/pull/8",
+            "repository": {"nameWithOwner": "owner/repo"},
+        }
+    ]
+    return transport
