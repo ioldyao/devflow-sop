@@ -179,7 +179,7 @@
       "Scope",
       "Acceptance",
       "Current snapshot (2026-12-13)",
-      "H1–H10 disposition",
+      "J1–J6 disposition",
       "Tests",
       "Real read-only verification",
       "Acceptance coverage",
@@ -197,19 +197,19 @@
       "why": false
     },
     "links": [
-      "https://github.com/ioldyao/devflow-sop/blob/895a0342be613accb61e9168ad4dc171bf809729/docs/decisions/d5-python-stdlib.md",
-      "https://github.com/ioldyao/devflow-sop/blob/895a0342be613accb61e9168ad4dc171bf809729/docs/implementation/slice-a.md",
-      "https://github.com/ioldyao/devflow-sop/blob/895a0342be613accb61e9168ad4dc171bf809729/docs/plans/issue-2-implementation-plan.md",
-      "https://github.com/ioldyao/devflow-sop/blob/895a0342be613accb61e9168ad4dc171bf809729/docs/specs/issue-2-task-lifecycle-design.md",
+      "https://github.com/ioldyao/devflow-sop/blob/9dd064cdbea46d173a143400142cfd53ffb0badd/docs/decisions/d5-python-stdlib.md",
+      "https://github.com/ioldyao/devflow-sop/blob/9dd064cdbea46d173a143400142cfd53ffb0badd/docs/implementation/slice-a.md",
+      "https://github.com/ioldyao/devflow-sop/blob/9dd064cdbea46d173a143400142cfd53ffb0badd/docs/plans/issue-2-implementation-plan.md",
+      "https://github.com/ioldyao/devflow-sop/blob/9dd064cdbea46d173a143400142cfd53ffb0badd/docs/specs/issue-2-task-lifecycle-design.md",
       "https://github.com/ioldyao/devflow-sop/pull/8",
-      "https://github.com/ioldyao/devflow-sop/tree/895a0342be613accb61e9168ad4dc171bf809729/docs/evidence/slice-a"
+      "https://github.com/ioldyao/devflow-sop/tree/9dd064cdbea46d173a143400142cfd53ffb0badd/docs/evidence/slice-a"
     ],
     "note": "Headings and keywords are hints only; readiness is a semantic judgment.",
     "semantic_verdict": "not_evaluated_by_tool",
-    "word_count": 903
+    "word_count": 822
   },
   "issue": {
-    "body": "## Problem / outcome\n\nDefine the tracker contract without creating a second mutable state store.\n\n## Scope\n\nSpecify intake, readiness, task types, ownership, statuses, transitions, parent/sub-issues, dependencies, Projects projection, templates, failure handling and permissions. Verify GitHub capability and access before choosing implementation.\n\n## Acceptance\n\nLifecycle spec, example task records, deterministic board projection and tests for stale state, duplicates, blockers and unauthorized writes. Depends on foundation approval.\n\n## Current snapshot (2026-12-13)\n\nDesign and D5 are approved. Slice A read-only implementation is complete, H1–H10 review fixes are applied, and independent re-review is pending. Slice B writes are not authorized.\n\n- Execution owner for this round: `ioldyao` (maintainer-authorized; Slice A read-only implementation and authorized read-only verification only).\n- Branch: `design/issue-2-task-lifecycle`\n- Full remote HEAD: `895a0342be613accb61e9168ad4dc171bf809729`\n- H1–H10 fix commit: `0af90869fa378dd7bbbe675aede42807ca362fed`\n- Evidence commit: `895a0342be613accb61e9168ad4dc171bf809729`\n- Draft PR #8: https://github.com/ioldyao/devflow-sop/pull/8\n- Design: https://github.com/ioldyao/devflow-sop/blob/895a0342be613accb61e9168ad4dc171bf809729/docs/specs/issue-2-task-lifecycle-design.md\n- Plan: https://github.com/ioldyao/devflow-sop/blob/895a0342be613accb61e9168ad4dc171bf809729/docs/plans/issue-2-implementation-plan.md\n- D5 decision: https://github.com/ioldyao/devflow-sop/blob/895a0342be613accb61e9168ad4dc171bf809729/docs/decisions/d5-python-stdlib.md\n- Slice A doc: https://github.com/ioldyao/devflow-sop/blob/895a0342be613accb61e9168ad4dc171bf809729/docs/implementation/slice-a.md\n- Evidence: https://github.com/ioldyao/devflow-sop/tree/895a0342be613accb61e9168ad4dc171bf809729/docs/evidence/slice-a\n\n## H1–H10 disposition\n\n- **H1:** Only four allowlisted read-only GraphQL operations; arbitrary documents/comments/mutations/subscriptions rejected before subprocess.\n- **H2:** Check-run pagination and `total_count`; commit status contexts separate; incomplete collections do not become CI green; required checks stay unknown; SHA recorded.\n- **H3:** Reviews filtered to current HEAD and latest per reviewer; old-SHA approvals historical; changes requested/dismissed block approval; incomplete pages unknown; reviewer independence unverified.\n- **H4:** PR associations preserve source repository and type; only same-repo PRs fetched; confirmed delivery from closing references; ordinary cross-reference is not delivery; cross-repo same-number PRs unsupported.\n- **H5:** `status` without `--issue` is a bounded project overview; `status --issue` remains deep; no full deep query of every issue; partial blockers/pagination reported.\n- **H6:** Credential-bearing remote URL content and error/GraphQL messages redacted; conventional `git@` preserved; synthetic credential tests.\n- **H7:** Config path resolves under `--repo-root`; explicit `--repo` policy mismatch requires matching config or `--no-policy` raw facts; no origin-based write target guess.\n- **H8:** Timeline, issue/PR lists, reviews, checks, commit statuses, field values, dependencies, sub-issues, labels, and closing refs report complete/truncated; PR detail capped and truncated.\n- **H9:** Skill supplies multilingual `--search-term`; states distinguish known/no_candidates/not_run/incomplete/unknown; no NLP dependency.\n- **H10:** Invalid JSON types/unhashable enums, full name, risk option duplicates, Projects owner/number, authority/tier, duplicate JSON keys produce stable config errors; null project fields allowed; raw config preserved.\n\n## Tests\n\n- `python3 -m unittest discover -s tests -v`: **133 tests passed** on Python 3.13.5; no network.\n- 67 new regression tests over the previous 66-test Slice A suite.\n\n## Real read-only verification\n\nSeven commands against `ioldyao/devflow-sop`, all exit 0. All calls were REST GET or allowlisted GraphQL query; no mutation/write probe.\n\n- Identity: target ID `R_kgDOWREKBA`, policy match true; URL has no credentials.\n- Capabilities: 7 statuses, 3 types, labels 10, issue fields 0, sub-issues/dependencies 0, Projects unauthorized, board unknown.\n- Project overview: 5 open issues (all Backlog); type/risk unknown/not collected; 5 unassigned; blockers complete/0 blocked; 1 open draft PR #8; issue/PR pagination complete.\n- Issue #2: Backlog; type/risk unknown; dependencies/sub-issues known empty; PR #8 same-repo cross-reference, not confirmed delivery; confirmed delivery PRs 0; PR-ready/CI/merged/review facts none; required checks unknown; validation not evaluated.\n- Raw-facts mode: authority none; native status Backlog shown as raw fact.\n- Audit with multilingual terms: duplicate state no_candidates; semantic verdict not evaluated by tool.\n\nThe real repository does not validate all CI/review boundary cases: PR #8 has no check runs or status contexts, and required-check configuration was not queried. Synthetic tests cover those boundaries; real evidence is partial.\n\n## Acceptance coverage\n\nPartial only: A02, A07, A09, A12, A16, A18, A19, A22, A24, A27, A28. A25 optional/unexecuted. Full A01–A28 not claimed. A07/A12 depend on #4; A16 has no live field write; A25 lacks Projects scope.\n\n## Design approval vs implementation acceptance\n\n- Design and D5 approved.\n- Slice A implementation and H1–H10 fixes complete but not independently re-reviewed.\n- Real read-only evidence is partial; no full CI/review platform pass is claimed.\n- Slice B write behavior is not implemented.\n\n## Ownership\n\n`ioldyao` for this round. Issue #2 snapshot maintenance is authorized. Issues #3–#6 are not claimed or modified.\n\n## Next action\n\nIndependent re-review of Slice A H1–H10 fixes, tests, Skills, and evidence. Do not merge. Do not start Slice B without separate authorization. D10 remains separately gated.\n\n## Verification\n\n- 133 unittest cases: pass.\n- 7 real read-only CLI commands: all exit 0.\n- `python3 -m compileall`: pass.\n- Relative Markdown link check: 0 broken.\n- Sensitive-content scan: clean.\n- Remote HEAD = PR #8 head = `895a0342be613accb61e9168ad4dc171bf809729`.\n- Draft PR remains open, draft, base `main`.\n\nNot executed: full A01–A28, Slice B writes, test repository, remote write tests, Windows-native run, Python 3.10 execution, a real confirmed-delivery PR with checks/reviews.\n\n## Blockers\n\n- Independent Slice A re-review.\n- Separate Slice B authorization.\n- D10 test-repository and remote write-test authorization.\n- Repository board/Projects setup is UI-only and must be observed before a board is claimed.\n",
+    "body": "## Problem / outcome\n\nDefine the tracker contract without creating a second mutable state store.\n\n## Scope\n\nSpecify intake, readiness, task types, ownership, statuses, transitions, parent/sub-issues, dependencies, Projects projection, templates, failure handling and permissions. Verify GitHub capability and access before choosing implementation.\n\n## Acceptance\n\nLifecycle spec, example task records, deterministic board projection and tests for stale state, duplicates, blockers and unauthorized writes. Depends on foundation approval.\n\n## Current snapshot (2026-12-13)\n\nDesign and D5 are approved. Slice A read-only implementation is complete; H1–H10 and J1–J6 final fixes are applied. Final independent Slice A re-review is pending. Slice B writes are not authorized.\n\n- Execution owner: `ioldyao` (maintainer-authorized; read-only implementation and verification only).\n- Branch: `design/issue-2-task-lifecycle`\n- Full remote HEAD: `9dd064cdbea46d173a143400142cfd53ffb0badd`\n- J1–J6 fix commit: `6120cb0f6ba3fd2c205b492845cea0f653ed7a5a`\n- Evidence commit: `9dd064cdbea46d173a143400142cfd53ffb0badd`\n- Draft PR #8: https://github.com/ioldyao/devflow-sop/pull/8\n- Design: https://github.com/ioldyao/devflow-sop/blob/9dd064cdbea46d173a143400142cfd53ffb0badd/docs/specs/issue-2-task-lifecycle-design.md\n- Plan: https://github.com/ioldyao/devflow-sop/blob/9dd064cdbea46d173a143400142cfd53ffb0badd/docs/plans/issue-2-implementation-plan.md\n- D5 decision: https://github.com/ioldyao/devflow-sop/blob/9dd064cdbea46d173a143400142cfd53ffb0badd/docs/decisions/d5-python-stdlib.md\n- Slice A doc: https://github.com/ioldyao/devflow-sop/blob/9dd064cdbea46d173a143400142cfd53ffb0badd/docs/implementation/slice-a.md\n- Evidence: https://github.com/ioldyao/devflow-sop/tree/9dd064cdbea46d173a143400142cfd53ffb0badd/docs/evidence/slice-a\n\n## J1–J6 disposition\n\n- **J1:** Per-operation GraphQL variable allowlist, required fields, and types. Extra/missing/mistyped/conflicting variables reject before subprocess; generic public GraphQL entry removed.\n- **J2:** Reviews aggregated across revisions per reviewer. Exact-head approval, historical approval, unresolved older changes requested, dismissed review, native `reviewDecision`, and unverified independence are separate. New commits do not auto-resolve old blockers.\n- **J3:** Full Authorization/Proxy-Authorization headers redacted before truncation; minimal structured API error detail; synthetic bearer/basic/boundary tests.\n- **J4:** Native risk values mapped via configured `risk_options` to canonical Lightweight/Standard/High-risk; raw value retained; unmapped/ambiguous/conflicting values unknown.\n- **J5:** Labels authority checks native open/closed against lifecycle labels; drift reported as unknown, never auto-fixed.\n- **J6:** Only documented feature-level 404s are unsupported; ambiguous issue/GraphQL 404s are unknown with explicit evidence; no write probes, no authority switch.\n\n## Tests\n\n- `python3 -m unittest discover -s tests -v`: **156 tests passed** on Python 3.13.5; no network.\n- 23 new tests over the H1–H10 round.\n\n## Real read-only verification\n\nSeven commands against `ioldyao/devflow-sop`, all exit 0. All calls were REST GET or allowlisted GraphQL query; no mutation/write probe.\n\n- Identity: target ID `R_kgDOWREKBA`, policy match true; URL has no credentials.\n- Capabilities: 7 statuses, 3 types, labels 10, issue fields 0, sub-issues/dependencies 0; Projects unauthorized; board unknown.\n- Project overview: 5 open issues (all Backlog); type unknown, risk not collected; 5 unassigned; blockers complete/0 blocked; 1 open draft PR #8; pagination complete.\n- Issue #2: Backlog; type/risk unknown; risk raw value null (configured field absent); dependencies/sub-issues known empty; PR #8 same-repo cross-reference, not confirmed delivery.\n- PR #8 reviews at capture head `6120cb0`: complete; no exact-head/historical approvals, no unresolved changes requested, no dismissed review; native reviewDecision null.\n- PR #8 checks: no check runs/legacy status contexts; required checks unknown.\n- Raw-facts mode: authority none; native status Backlog as raw fact.\n- Audit with multilingual terms: duplicate no_candidates; semantic verdict not evaluated by tool.\n\nThe real repository does not validate all CI/review boundary cases: no confirmed-delivery PR, no check runs/status contexts, required checks not queried. Synthetic tests cover those boundaries; no platform acceptance is claimed.\n\n## Acceptance coverage\n\nPartial only: A02, A07, A09, A12, A16, A18, A19, A22, A24, A27, A28. A25 optional/unexecuted. Full A01–A28 not claimed. A07/A12 depend on #4; A16 has no live field write; A25 lacks Projects scope.\n\n## Design approval vs implementation acceptance\n\n- Design and D5 approved.\n- Slice A implementation and H1–H10/J1–J6 fixes complete but not final-reviewed.\n- Real read-only evidence is partial; no full CI/review platform pass is claimed.\n- Slice B write behavior is not implemented.\n\n## Ownership\n\n`ioldyao` for this round. Issue #2 snapshot maintenance is authorized. Issues #3–#6 are not claimed or modified.\n\n## Next action\n\nFinal independent Slice A re-review of J1–J6, tests, Skills, and evidence. Do not merge. Do not start Slice B without separate authorization. D10 remains separately gated.\n\n## Verification\n\n- 156 unittest cases: pass.\n- 7 real read-only CLI commands: all exit 0.\n- `python3 -m compileall`: pass.\n- Relative Markdown link check: 0 broken.\n- Sensitive-content scan: clean.\n- Remote HEAD = PR #8 head = `9dd064cdbea46d173a143400142cfd53ffb0badd`.\n- Draft PR remains open, draft, base `main`.\n\nNot executed: full A01–A28, Slice B writes, test repository, remote write tests, Windows-native run, Python 3.10 execution, a real confirmed-delivery PR with active checks/reviews.\n\n## Blockers\n\n- Final Slice A re-review.\n- Separate Slice B authorization.\n- D10 test-repository and remote write-test authorization.\n- Repository board/Projects setup is UI-only and must be observed before a board is claimed.\n",
     "dependencies": {
       "blocked_by": [],
       "blocking": [],
@@ -262,7 +262,7 @@
       "type",
       "risk"
     ],
-    "updated_at": "2026-12-13T11:32:32Z",
+    "updated_at": "2026-12-13T11:53:59Z",
     "url": "https://github.com/ioldyao/devflow-sop/issues/2",
     "warnings": [
       "issue type unknown; do not infer it from labels",
@@ -358,7 +358,7 @@
           "evidence": "no check runs",
           "observed": 0,
           "pages": 1,
-          "sha": "6120cb0f6ba3fd2c205b492845cea0f653ed7a5a",
+          "sha": "d6b8b3ff39d45d0369faf12736761054df4d9cf5",
           "state": "none",
           "total_count": 0,
           "truncated": false,
@@ -371,7 +371,7 @@
           "value": null
         },
         "draft": true,
-        "head_sha": "6120cb0f6ba3fd2c205b492845cea0f653ed7a5a",
+        "head_sha": "d6b8b3ff39d45d0369faf12736761054df4d9cf5",
         "merged_at": null,
         "number": 8,
         "repository": "ioldyao/devflow-sop",
@@ -381,7 +381,7 @@
           "changes_requested": false,
           "changes_requested_by": [],
           "complete": true,
-          "current_head": "6120cb0f6ba3fd2c205b492845cea0f653ed7a5a",
+          "current_head": "d6b8b3ff39d45d0369faf12736761054df4d9cf5",
           "dismissed": false,
           "dismissed_by": [],
           "exact_head_approvals_by": [],
@@ -392,16 +392,18 @@
             "state": "known",
             "value": null
           },
+          "non_decisive_reviews_by": [],
           "pages": 1,
           "review_count": 0,
           "reviewer_independence": "unverified",
           "state": "known",
+          "unknown_review_states_by": [],
           "unresolved_changes_requested_by": []
         },
         "same_repository": true,
         "state": "open",
         "supported": true,
-        "title": "Issue #2: Slice A read-only implementation with H1-H10 fixes",
+        "title": "Issue #2: Slice A read-only implementation with J1-J6 fixes",
         "url": "https://github.com/ioldyao/devflow-sop/pull/8"
       }
     ],
@@ -425,7 +427,7 @@
           "evidence": "no check runs",
           "observed": 0,
           "pages": 1,
-          "sha": "6120cb0f6ba3fd2c205b492845cea0f653ed7a5a",
+          "sha": "d6b8b3ff39d45d0369faf12736761054df4d9cf5",
           "state": "none",
           "total_count": 0,
           "truncated": false,
@@ -438,7 +440,7 @@
           "value": null
         },
         "draft": true,
-        "head_sha": "6120cb0f6ba3fd2c205b492845cea0f653ed7a5a",
+        "head_sha": "d6b8b3ff39d45d0369faf12736761054df4d9cf5",
         "merged_at": null,
         "number": 8,
         "repository": "ioldyao/devflow-sop",
@@ -448,7 +450,7 @@
           "changes_requested": false,
           "changes_requested_by": [],
           "complete": true,
-          "current_head": "6120cb0f6ba3fd2c205b492845cea0f653ed7a5a",
+          "current_head": "d6b8b3ff39d45d0369faf12736761054df4d9cf5",
           "dismissed": false,
           "dismissed_by": [],
           "exact_head_approvals_by": [],
@@ -459,16 +461,18 @@
             "state": "known",
             "value": null
           },
+          "non_decisive_reviews_by": [],
           "pages": 1,
           "review_count": 0,
           "reviewer_independence": "unverified",
           "state": "known",
+          "unknown_review_states_by": [],
           "unresolved_changes_requested_by": []
         },
         "same_repository": true,
         "state": "open",
         "supported": true,
-        "title": "Issue #2: Slice A read-only implementation with H1-H10 fixes",
+        "title": "Issue #2: Slice A read-only implementation with J1-J6 fixes",
         "url": "https://github.com/ioldyao/devflow-sop/pull/8"
       }
     ],

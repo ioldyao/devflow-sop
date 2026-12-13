@@ -1,6 +1,6 @@
-# Slice A real GitHub read-only verification (J1-J6 final fix round)
-date_utc: 2026-12-13T11:51:01Z
-revision: 6120cb0f6ba3fd2c205b492845cea0f653ed7a5a
+# Slice A real GitHub read-only verification (J2-J4 supplement)
+date_utc: 2026-12-13T12:00:35Z
+revision: d6b8b3ff39d45d0369faf12736761054df4d9cf5
 python: Python 3.13.5
 gh: gh version 2.46.0 (2025-01-13 Debian 2.46.0-3)
 host: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 GNU/Linux
