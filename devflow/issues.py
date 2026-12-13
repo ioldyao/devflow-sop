@@ -1795,10 +1795,26 @@ def update_issue(
     _verify_update(transport, identity, config, request, issue, report, plan, attempted)
     for item in plan["no_op_items"]:
         report.mark_verified(item)
+    already_satisfied: list[dict[str, Any]] = []
     for step in definite_failed_steps:
-        for item in step["items"]:
+        items = step["items"]
+        if items and all(item in report.verified for item in items):
+            already_satisfied.append(
+                {
+                    "operation": step["name"],
+                    "items": items,
+                    "reason": "target_state_already_satisfied",
+                }
+            )
+            continue
+        for item in items:
             if item not in report.verified:
                 report.mark_failed(item)
+    if already_satisfied:
+        report.evidence["already_satisfied"] = already_satisfied
+        report.warnings.append(
+            "the attempted write did not produce a new effect, but the target state was already satisfied"
+        )
     for step in steps:
         if step["name"] not in attempted:
             for item in step["items"]:

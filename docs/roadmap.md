@@ -2,6 +2,8 @@
 
 Status: APPROVED v0.2 roadmap (2026-12-13). Approved at review HEAD `716da60ce198e6ba8b5ccbeed086064638528ea7`. Dependency order, not live status. GitHub Issues record actual progress and ownership. No phase is implicitly authorized. The v0.1 roadmap is preserved at [history/v0.1/roadmap.md](history/v0.1/roadmap.md).
 
+Current implementation note (2026-12-13): Issue #2 Slice A read-only and Slice B authorized lifecycle are implemented; D10 executed representative real-platform main paths. Installation, full A01–A28 acceptance, checkpoints/manifests, and the remaining phases are not complete. This note records progress; it does not change the dependency order or authorize other phases. See Issue #2 and PR #8.
+
 ## MVP phases
 
 1. **Foundation approval.** Finalize the v0.2 requirements, architecture, acceptance, and decisions. MIT license is recorded; continue the deterministic-tool language spike; obtain test-fixture authorization. No implementation.

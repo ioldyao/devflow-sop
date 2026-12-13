@@ -1,0 +1,26 @@
+{
+  "schema": "devflow.project/v1",
+  "repository": {
+    "id": "R_kgDOWREKBA",
+    "full_name": "ioldyao/devflow-sop",
+    "integration_branch": "main",
+    "task_branch_pattern": "devflow/<issue-number>-<slug>"
+  },
+  "docs": {
+    "root": "docs/devflow/tasks"
+  },
+  "lifecycle_authority": "native_status",
+  "classification": {
+    "mode": "labels"
+  },
+  "board": {
+    "tier": "native",
+    "project_owner": null,
+    "project_number": null
+  },
+  "providers": {
+    "design": "native",
+    "implement": "native",
+    "review": "native"
+  }
+}

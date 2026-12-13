@@ -1,7 +1,8 @@
 # Slice B — authorized issue lifecycle
 
-Status: **IMPLEMENTED and D10-tested on 2026-12-13; final integration review
-pending.** D10 executed against two disposable private repositories. No Projects
+Status: **IMPLEMENTED and D10-tested on 2026-12-13.** D10 executed against two
+disposable private repositories; integration status is tracked in Issue #2 and
+PR #8. No Projects
 write, checkpoint, installation, or merge was performed. Both D10 repositories
 remain private because the token lacks `delete_repo`; test issues were closed
 and created labels removed. Results:
@@ -23,8 +24,33 @@ Slice B adds the smallest authorized lifecycle layer on top of Slice A:
 10. `devflow-task` write instructions, local fixtures, stateful mocks, and tests.
 
 Out of scope: checkpoints (#4), Task Manifest (#4), installer (#5), full
-engineering workflow (#3), multi-host adapters, Projects writes, real remote
-write tests (D10), and merge.
+engineering workflow (#3), multi-host adapters, and Projects writes. D10
+representative remote writes were executed separately; their blocked/unexecuted
+rows remain limitations.
+
+## Current support levels
+
+1. **Implemented and real-platform main path verified by D10:** native issue
+   status and open/closed/state-reason transitions; Compatible label lifecycle;
+   native type; risk labels under native lifecycle; issue labels; dependencies
+   and sub-issues with stable identity; parent/child creation; snapshot
+   maintenance; label preview/ensure; Duplicate reference; authorization,
+   permission, identity, conflict, and snapshot refusals.
+2. **Implemented and locally verified, live platform write unverified:** native
+   Issue Fields/risk-field writes (POST-only, paginated read, unrelated-field
+   preservation); multi-account owner/takeover; read-only/triage/App/Actions
+   credential evidence; deliberate unknown-create reconciliation; controlled
+   partial failure and concurrency; Windows-native and Python 3.10 execution.
+3. **Not implemented or optional:** Projects/Status sync, board creation and
+   board verification, installer, Task Manifest, checkpoints, full engineering
+   workflow, and other hosts.
+
+For risk, the real-platform-verified combination is `native_status` + risk
+labels. Native Fields is implemented with local protection tests but its live
+write was blocked in D10 because the account has no Issue Field definitions;
+it is not silently recommended, not automatically migrated, and no account-level
+field is created. Board enablement, observation, and A09/A27 board acceptance
+remain Issue #6 end-to-end validation responsibilities.
 
 ## Module structure
 
@@ -125,7 +151,8 @@ A write proceeds only when all gates pass:
 - Direct edits to lifecycle/risk labels through `--add-label`/`--remove-label` are refused.
 - Dependencies and sub-issues use repository identity, issue number, and stable issue ID. Same-number issues from another repository are reported as foreign and are never treated as local relations. Ambiguous identity stops the relationship write.
 - `--status Done` is a tracker mutation, not engineering review, validation, integration, release, or delivery acceptance.
-- `Duplicate` verifies the target through the fixed GraphQL `Issue.duplicateOf` field; an unreadable reference is unverified, not success. Delivery gates remain Issue #3.
+- `Duplicate` verifies the target through the fixed GraphQL `Issue.duplicateOf` field; an unreadable reference is unverified, not success.
+- A rejected write whose requested state is already satisfied is reported with `evidence.already_satisfied`; the HTTP rejection and attempted operation remain in evidence, and the result is not presented as a new successful write. Delivery gates remain Issue #3.
 - Snapshot replacement accepts one `## Current snapshot` heading, optionally with a parenthetical date/qualifier. Fence tracking uses the actual marker character and length, so a shorter inner fence does not close a longer outer fence. An H1 or H2 heading ends the section. Unclosed fences, zero candidates, or multiple candidates are refused.
 - Label setup is generated independently for lifecycle and risk authorities. Existing labels are preserved; `color_only` differences are warnings, while `semantic`/`unknown` definition conflicts require `--accept-existing-definitions` or stop with `CONFLICT`.
 - The execution owner contract is checked on every update, including snapshot/lifecycle-only updates. Multiple assignees require explicit `--owner` plus `--take-ownership`; co-assignees are never removed silently.
@@ -151,8 +178,8 @@ python3 -m compileall -q devflow tests
 python3 -m unittest discover -s tests -v
 ```
 
-Actual result on 2026-12-13: **251 tests passed** on Python 3.13.5, including
-47 original Slice B tests plus 41 B1–B10 regression tests and two D10 API-shape regression tests. Before the fixes,
+Actual result on 2026-12-13: **252 tests passed** on Python 3.13.5, including
+47 original Slice B tests plus 41 B1–B10 regression tests and two D10 API-shape regression tests plus one K1 already-satisfied regression test. Before the fixes,
 the new regression file reproduced 28 failures/errors; after the fixes it
 passes. The B2/B5/B10 supplements then reproduced 5 failures/errors before
 their fixes. The evidence retains `b-regressions-before.log`,
@@ -201,5 +228,5 @@ Evidence: [`docs/evidence/slice-b/`](../evidence/slice-b/).
 ## Next gates
 
 1. Independent code review of Slice B at the exact remote HEAD.
-2. Final integration review of the D10 matrix, including the retained private repositories and cleanup limitation; see [`d10-remote-write-test-plan.md`](../plans/d10-remote-write-test-plan.md).
+2. Final integration review of the D10 matrix, including the retained private repositories and cleanup limitation; status is tracked in Issue #2/PR #8 and [`d10-remote-write-test-plan.md`](../plans/d10-remote-write-test-plan.md).
 3. Separate authorization for merge, installation, and checkpoint work.

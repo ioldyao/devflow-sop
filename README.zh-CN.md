@@ -2,7 +2,7 @@
 
 一套独立的、以 GitHub 为核心的 AI 软件工程开发工作流工具包。
 
-**v0.2 总体设计已于 2026-12-13 批准；实现、安装和兼容性测试尚未完成。**
+**v0.2 总体设计已于 2026-12-13 批准。Issue #2 Slice A 只读能力与 Slice B 授权生命周期已实现；D10 已在一次性私有仓库完成真实平台主路径验证。安装、完整 A01–A28 验收、宿主兼容性、Checkpoint/Manifest 及后续阶段尚未完成。Issue #2 的集成状态记录在 PR #8。**
 
 [English](README.md) | [产品需求](docs/specs/product-requirements.md) | [架构](docs/architecture/overview.md) | [验收](docs/validation/acceptance.md) | [研发路线](docs/roadmap.md) | [决策](docs/decisions/v0.2-decision-proposals.md) | [研究](docs/research/github-native-capabilities.md) | [任务](https://github.com/ioldyao/devflow-sop/issues)
 
@@ -16,4 +16,20 @@ GitHub Issues 保存原生生命周期状态，Git 保存设计契约、检查�
 
 ## 当前阶段
 
-v0.2 总体设计已批准；实现尚未开始，没有可安装版本，也没有已验证的宿主兼容性。A01–A28 验收场景全部未执行。D5（确定性工具语言 spike）、D10（测试仓库授权）及 D14 的模块级 Manifest 细节（Issue #4/#5）属于后续门禁，不阻塞总体架构批准。当前文档不构成实施授权。MIT License，见 [LICENSE](LICENSE)。第三方源码和文本复用仍须遵守其许可证与版权声明；本项目的 MIT 许可不替代上游许可审查。v0.1 设计记录保留在 [`docs/history/v0.1/`](docs/history/v0.1/)。
+安装尚未实现。确定性工具可在本仓库内用 Python 3.10+ 与已认证的 `gh` 运行；没有可安装版本，也没有已验证的宿主兼容性。
+
+Issue #2 当前提供：
+
+- **Slice A：** 只读 config/identity/capabilities/status/audit，以及 `devflow-status` / `devflow-task` audit Skills。
+- **Slice B：** 显式授权的 issue create/update、Native 与 Compatible 生命周期、type、labels、risk、dependencies、sub-issues、snapshot 维护、前后读验证、冲突控制与四种写入结果。
+- **D10：** 在两个一次性私有仓库验证 native status、Compatible labels、type、labels、dependency/sub-issue、snapshot 及拒绝路径等真实平台主路径。结果见 [`docs/evidence/d10-20261213t143804z/matrix.md`](docs/evidence/d10-20261213t143804z/matrix.md)。
+
+支持等级：
+
+1. **真实平台主路径已验证：** native status、Compatible labels、type、risk labels、labels、dependencies/sub-issues、parent/child、snapshot、label setup、Duplicate reference，以及拒绝/冲突路径。
+2. **已实现且本地验证通过、真实写入未验证：** native Issue Fields/risk field 写入、多账户 owner/takeover、read-only/triage/App/Actions 凭据、刻意网络丢失/部分失败/并发、Windows-native、Python 3.10。
+3. **未实现或可选：** Projects/Status 同步、安装器、Task Manifest、Checkpoint、完整工程工作流、其他宿主。
+
+Risk 推荐使用真实已验的 `native_status` + risk labels 组合。Native Fields 已实现但真实写入未验证，不默认推荐、不自动迁移，也不创建账户级 Issue Fields。
+
+A01–A28 **未完整验收**。D10 只覆盖代表性主路径；blocked/unexecuted 行作为限制记录，不计为通过。Board 启用/观察及 A09/A27 看板验收属于 Issue #6 端到端验证责任。不得把 `Done`、CI 或 merge 事实当作工程验收。MIT License，见 [LICENSE](LICENSE)。v0.1 设计记录保留在 [`docs/history/v0.1/`](docs/history/v0.1/)。

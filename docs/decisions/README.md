@@ -6,4 +6,4 @@ Use short, versioned decision records for consequential choices. Each record sho
 
 History is preserved primarily through Git and decision records. The `docs/history/v0.1/` directory is a one-time major-version preservation; future small document revisions do not require copying a full history directory.
 
-Pending follow-up gates: D10 test-fixture authorization and the module-level Task Manifest and Installation Manifest details delegated to Issues #4 and #5. These do not block the approved overall architecture. Accepted directions are recorded in the current v0.2 file and the D5 record. Track live work in Issues.
+D10 test-fixture authorization was executed on 2026-12-13; results are in [`docs/evidence/d10-20261213t143804z/matrix.md`](../evidence/d10-20261213t143804z/matrix.md). The module-level Task Manifest and Installation Manifest details remain delegated to Issues #4 and #5. These do not block the approved overall architecture. Accepted directions are recorded in the current v0.2 file and the D5 record. Track live work in Issues.

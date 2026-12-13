@@ -265,6 +265,12 @@ def _human_write(report: dict[str, Any]) -> str:
         "failed: %s" % (", ".join(report["failed"]) or "none"),
         "not attempted: %s" % (", ".join(report.get("not_attempted", [])) or "none"),
     ]
+    satisfied = report.get("evidence", {}).get("already_satisfied") or []
+    if satisfied:
+        lines.append(
+            "already satisfied: %s"
+            % ", ".join(item["operation"] for item in satisfied)
+        )
     if report.get("reconciliation"):
         reconciliation = report["reconciliation"]
         lines.append(

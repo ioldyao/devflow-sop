@@ -13,6 +13,7 @@ from devflow.cli import main
 from devflow.config import no_policy_config, validate_config
 from devflow.errors import (
     AUTHORITY_UNAVAILABLE,
+    GH_API_ERROR,
     CAPABILITY_MISSING,
     CONFLICT,
     IDENTITY_MISMATCH,
@@ -383,6 +384,21 @@ class UpdateTests(unittest.TestCase):
         self.assertIn("duplicate_reference", result["verified"])
         self.assertEqual(transport.issue["state"], "closed")
         self.assertEqual(transport.issue["state_reason"], "duplicate")
+
+    def test_already_satisfied_write_reports_no_new_effect(self):
+        transport = StatefulTransport()
+        transport.issue["state"] = "closed"
+        transport.issue["state_reason"] = "duplicate"
+        transport.issue["status"] = {"name": "Duplicate", "category": "duplicate"}
+        transport.issue["duplicate_of"] = {"number": 57, "url": "https://example/57"}
+        transport.fail_writes[("PATCH", "/repos/owner/repo/issues/42")] = DevflowError(
+            GH_API_ERROR, "validation failed", {"status": 422}
+        )
+        result = self._update(transport, make_config(), status="Duplicate", duplicate_of=57)
+        self.assertEqual(result["outcome"], "confirmed_success")
+        self.assertEqual(result["evidence"]["already_satisfied"][0]["operation"], "patch")
+        self.assertEqual(result["evidence"]["errors"][0]["error"]["detail"]["status"], 422)
+        self.assertIn("already satisfied", " ".join(result["warnings"]))
 
     def test_duplicate_reference_unreadable_is_not_confirmed(self):
         transport = StatefulTransport()

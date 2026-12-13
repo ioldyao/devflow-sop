@@ -1,6 +1,6 @@
 # Issue #2 — GitHub-native task lifecycle and board integration
 
-Status: APPROVED for Slice A implementation (2026-12-13), independently reviewed at HEAD `0d8452d45bda45e0eff897331b6ea78d17b7ddb5`. Slice A read-only implementation was completed on 2026-12-13 and is pending independent code review. Slice B write implementation was authorized on 2026-12-13 and is locally complete with mocks; real writes, installation, checkpoints, and merge remain unauthorized. This design is based on the approved v0.2 contract in `main` at `13e87b9b99746b89488cbf8b5c89756516c6ab66`.
+Status: APPROVED for Slice A implementation (2026-12-13), independently reviewed at HEAD `0d8452d45bda45e0eff897331b6ea78d17b7ddb5`. Slice A read-only implementation and Slice B authorized lifecycle are complete, including B1–B10 hardening. D10 representative real-platform validation was executed on 2026-12-13; results and blocked/unexecuted rows are in `../evidence/d10-20261213t143804z/matrix.md`. Integration/merge status is tracked in PR #8 and Issue #2. Installation, checkpoints, Task Manifest, and other phases remain unauthorized. This design is based on the approved v0.2 contract in `main` at `13e87b9b99746b89488cbf8b5c89756516c6ab66`.
 
 ## 1. Scope
 
@@ -665,7 +665,7 @@ The D5 spike was executed locally on 2026-12-13. It is experiment evidence, not 
 - Decision: use **Python 3 standard library** for deterministic tools, with no third-party package or general framework. Minimum Python version: **3.10**; tested on 3.13.5. Shell is limited to thin host wrappers; do not maintain two implementations.
 - Limits: one WSL2 host, small fixtures, no live GitHub API in the spike, no Windows-native run, no remote writes, no test repository.
 
-The decision is recorded in [D5 — deterministic tool language](../decisions/d5-python-stdlib.md). It does not by itself authorize Slice B writes, installation, checkpoints, or remote write tests.
+The decision is recorded in [D5 — deterministic tool language](../decisions/d5-python-stdlib.md). It does not by itself authorize Slice B writes, installation, checkpoints, or remote write tests; D10 was later authorized and executed separately (see `../evidence/d10-20261213t143804z/matrix.md`).
 
 ## 15. Minimal vertical slice
 

@@ -1,6 +1,6 @@
 # Issue #2 — implementation plan
 
-Status: Slice A was independently reviewed at HEAD `0d8452d45bda45e0eff897331b6ea78d17b7ddb5`. Slice B write implementation was authorized on 2026-12-13 and is locally complete with mocks; independent code review and D10 remote-write authorization are pending. Installation, checkpoints, real remote write tests, and merge remain unauthorized. This plan is based on the approved v0.2 contract and the Issue #2 detailed design. The D5 decision is recorded in [D5 — deterministic tool language](../decisions/d5-python-stdlib.md).
+Status: Slice A was independently reviewed at HEAD `0d8452d45bda45e0eff897331b6ea78d17b7ddb5`. Slice B write implementation, B1–B10 hardening, and K1–K4 final closure are complete. D10 representative real-platform validation was executed on 2026-12-13 in disposable private repositories. Integration/merge and Issue closure status are tracked in PR #8 and Issue #2. Installation, checkpoints, Task Manifest, and other phases remain unauthorized. This plan is based on the approved v0.2 contract and the Issue #2 detailed design. The D5 decision is recorded in [D5 — deterministic tool language](../decisions/d5-python-stdlib.md).
 
 ## 1. Goal
 
@@ -35,8 +35,8 @@ Implementation completion requires separate authorization and evidence. This pla
 | Issue #2 design review, including G1–G8 | Complete at `0d8452d...` |
 | D5 local spike and decision | Accepted 2026-12-13; Python 3 stdlib, minimum 3.10 |
 | Slice A implementation authorization | Authorized 2026-12-13 |
-| Slice B write executor | Authorized 2026-12-13; local implementation complete; real writes pending D10 |
-| D10 test repository + remote write authorization | Pending |
+| Slice B write executor | Implemented; local tests and D10 main paths complete |
+| D10 test repository + remote write authorization | Executed 2026-12-13; results in `docs/evidence/d10-20261213t143804z/matrix.md`; retained private repos need separately scoped deletion |
 | Task Manifest integration (#4) | Out of scope |
 | Installation Manifest (#5) | Out of scope |
 
@@ -239,7 +239,7 @@ Tests:
 Deliverables:
 
 - Unit tests with local fixtures/mocks.
-- Planned remote test matrix for after D10 authorization.
+- Original planned remote test matrix; actual D10 results are in `../evidence/d10-20261213t143804z/matrix.md`.
 - Commands, exit codes, and results recorded.
 - Explicit list of unexecuted scenarios and mock-vs-platform distinctions.
 - Review package for independent review.
@@ -278,7 +278,7 @@ This slice proves the write contract without checkpoints, installation, or host 
 - No credentials in fixtures.
 - Explicit cases for unknown, partial, unauthorized, and temporarily unavailable.
 
-### 8.2 Planned remote tests (after D10 authorization)
+### 8.2 Original planned remote tests (D10 executed 2026-12-13)
 
 - Disposable private repository.
 - Unique branch/label/field/project prefixes.
@@ -340,8 +340,8 @@ An implementation may be considered complete only when:
 - The design and plan are approved, including G1–G8.
 - The D5 decision is accepted.
 - Slice A implementation authorization is recorded in Issue #2.
-- Slice A and Slice B tests pass on local mocks; remote write tests run only after D10 authorization.
-- Authorized remote tests pass on a disposable fixture (D10 authorization).
+- Slice A and Slice B tests pass locally; D10 executed representative remote main paths with blocked/unexecuted rows recorded.
+- D10 disposable-fixture results are recorded; blocked/unexecuted rows are limitations, not passes.
 - A02/A09/A15/A18/A24/A25/A27/A28 evidence is recorded, with partial scenarios labeled.
 - A07/A12/A16/A19/A22 coverage is explicitly partial or completed where applicable.
 - No unauthorized write, duplicate state, board overclaim, authority migration, or CAS claim remains.

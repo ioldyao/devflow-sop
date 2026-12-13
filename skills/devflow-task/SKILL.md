@@ -147,6 +147,8 @@ python3 -m devflow issue update --config <path> --issue <number> \
 - Never maintain both native status and lifecycle labels as authority. Report drift; do not silently fix it outside an explicit status write.
 - `--type` writes only a native type available in the repository. If types are unavailable, report `type_unknown`; do not emulate with a label.
 - Risk writes use exactly one configured mode: native field or canonical labels. Never copy one to the other.
+- Current support reality: `native_status` + risk labels is the D10 real-platform-verified combination. Native Fields is implemented and locally tested, but its live write was blocked in D10 because the test account had no Issue Field definitions. Do not present Native Fields as live-verified, do not create account-level fields, and do not migrate an existing configuration automatically.
+- Repository-board enablement/observation and A09/A27 board acceptance belong to Issue #6 end-to-end validation; a capability report is not a verified board.
 - Native field writes are non-destructive: the tool reads **all** field-value pages, sends only the target field with `POST`, refuses unknown/incomplete field shapes, and verifies every pre-existing field survived. If it cannot prove preservation, it refuses.
 - Dependency/sub-issue writes compare repository identity plus issue number plus stable issue ID. A same-number issue from another repository is reported as foreign and is not treated as a local relation. If identity is ambiguous, the tool stops rather than guessing.
 - `--status Done` is an authorized tracker mutation. It is **not** engineering review, validation, integration, release, or delivery acceptance. Delivery gates remain Issue #3; do not claim them from a tracker update.
