@@ -167,7 +167,7 @@ def normalize_lifecycle(issue: dict[str, Any], authority: str | None) -> dict[st
 
 
 def normalize_issue_type(issue: dict[str, Any]) -> dict[str, Any]:
-    issue_type = issue.get("issue_type")
+    issue_type = issue.get("issue_type") or issue.get("type")
     if isinstance(issue_type, dict) and issue_type.get("name"):
         return {"value": issue_type["name"], "state": "known", "source": "native_issue_type"}
     return {

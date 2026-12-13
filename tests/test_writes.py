@@ -578,6 +578,12 @@ class TransportBoundaryTests(unittest.TestCase):
         self.assertIn("## Decision log\n- Keep history.", updated)
         self.assertNotIn("- Status: Backlog", updated)
 
+    def test_native_type_reads_real_api_type_field(self):
+        from devflow.normalize import normalize_issue_type
+
+        self.assertEqual(normalize_issue_type({"type": {"name": "Task"}})["value"], "Task")
+        self.assertEqual(normalize_issue_type({"issue_type": {"name": "Bug"}})["value"], "Bug")
+
     def test_status_exposes_body_hash_without_body(self):
         report = build_status(standard_transport(), make_identity(), valid_config(), 42)
         self.assertIn("body_sha256", report["issue"])

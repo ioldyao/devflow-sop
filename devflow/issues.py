@@ -309,9 +309,10 @@ def _status_name(issue: dict[str, Any]) -> str | None:
 
 
 def _type_name(issue: dict[str, Any]) -> str | None:
-    issue_type = issue.get("issue_type")
-    if isinstance(issue_type, dict) and isinstance(issue_type.get("name"), str):
-        return issue_type["name"]
+    for key in ("issue_type", "type"):
+        issue_type = issue.get(key)
+        if isinstance(issue_type, dict) and isinstance(issue_type.get("name"), str):
+            return issue_type["name"]
     return None
 
 
