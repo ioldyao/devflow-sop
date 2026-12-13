@@ -2,7 +2,7 @@
 
 Status: APPROVED v0.2 roadmap (2026-12-13). Approved at review HEAD `716da60ce198e6ba8b5ccbeed086064638528ea7`. Dependency order, not live status. GitHub Issues record actual progress and ownership. No phase is implicitly authorized. The v0.1 roadmap is preserved at [history/v0.1/roadmap.md](history/v0.1/roadmap.md).
 
-Current implementation note (2026-12-13): Issue #2 Slice A read-only and Slice B authorized lifecycle are implemented; D10 executed representative real-platform main paths. Installation, full A01–A28 acceptance, checkpoints/manifests, and the remaining phases are not complete. This note records progress; it does not change the dependency order or authorize other phases. See Issue #2 and PR #8.
+Current implementation note (2026-12-13): Issue #2 Slice A read-only and Slice B authorized lifecycle are implemented; D10 executed representative real-platform main paths. Issue #3 has a draft detailed design, Skill contracts, implementation plan, and acceptance plan for review; no core engineering Skill has been implemented and no Issue #3 implementation is authorized. Installation, full A01–A28 acceptance, checkpoints/manifests, and the remaining phases are not complete. This note records progress; it does not change the dependency order or authorize other phases. See Issue #2, Issue #3, and PR #8. Issue #3 draft: [design](specs/issue-3-engineering-workflow-design.md), [Skill contracts](specs/issue-3-skill-contracts.md), [implementation plan](plans/issue-3-implementation-plan.md), [acceptance plan](validation/issue-3-acceptance-plan.md).
 
 ## MVP phases
 
