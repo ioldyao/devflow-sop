@@ -1,8 +1,10 @@
 # Issue #4 — checkpoint-resume Skill and deterministic tool contract
 
-Status: **DESIGN PROPOSAL — no Skill or production Python implementation is
-authorized by this document.** It defines the contract to implement after
-independent design review.
+Status: **C1–C10 design closure; Slice A implementation authorized.** Slice A
+implements manifest validation, checkpoint plan/preflight, and read-only resume
+only. Production checkpoint commit/push, handoff mutation, and the full Skill
+remain Slice B under separate authorization. C1–C10 closure:
+[`issue-4-c1-c10-closure.md`](issue-4-c1-c10-closure.md).
 
 ## 1. New native Skill
 
@@ -99,18 +101,26 @@ Preconditions:
 Procedure:
 
 1. Run read-only preflight: identity, issue facts, branch/base, owner, selected
-   paths, dirty state, sensitive files, manifest, docs, authorization.
-2. Present the proposed checkpoint and durable boundary.
-3. With commit authorization, commit only selected paths. Record CHK.
-4. Write/validate the manifest with CHK and recovery summary. Commit only the
-   manifest separately. The manifest does not record its own SHA.
-5. With push authorization, push without force. Verify actual remote HEAD with
-   `git ls-remote`.
-6. With tracker authorization, route the Issue snapshot update through
+   paths, dirty state, pre-existing staged paths, sensitive files, manifest,
+   docs, remote URL/push URL, expected remote HEAD, and authorization.
+2. Present the proposed checkpoint, outgoing commit range, and durable
+   boundary. A staged path outside the explicit selected set blocks.
+3. With commit authorization, commit only selected file paths; verify the
+   actual index before and the actual commit range after. No directory/pathspec
+   magic in v1; no reset/unstage/stash.
+4. Record CHK (new commit or an existing authorized HEAD). Write/validate the
+   manifest with locally verified data. Commit only the manifest (and locator
+   when custom) separately. `checkpoint.verified_at` is local-only.
+5. With push authorization, re-read the remote HEAD; if it differs from
+   expected, stop. Push with an explicit remote, source SHA, and destination
+   ref. Never bare-push, push tags/other branches, force, or force-with-lease.
+6. Verify actual post-push HEAD with `git ls-remote`. Report the residual
+   pre-push/push race; do not claim atomic CAS.
+7. With tracker authorization, route the Issue snapshot update through
    `devflow-task` and verify the write.
-7. Report checkpoint SHA, manifest commit, actual remote HEAD, remote branch,
+8. Report checkpoint SHA, manifest commit, actual remote HEAD, remote branch,
    tracker outcome, recovery state, remaining/blockers/next, and the exact
-   durable boundary.
+   durable boundary. Local-only checkpoints never claim remote recovery.
 
 ### 3.2 Resume mode
 
@@ -140,16 +150,25 @@ Procedure:
 1. Resolve repository identity by ID and normalized remote; stop on mismatch.
 2. Read issue/native facts live.
 3. Discover remote task branches by configured pattern, manifest identity, and
-   Issue/PR pointers. Do not rely only on the Issue body.
-4. Resolve actual remote HEAD; read/validate the manifest at the tip or a
-   bounded historical commit.
-5. Resolve design/spec/plan/evidence at recorded SHAs.
-6. Compare live Issue snapshot, native facts, PR/check facts, manifest
-   recovery summary, recorded checkpoint, and local-only work. Report drift.
-7. Report branch candidates, manifest selection, recovery summary, missing/
-   stale/unreachable evidence, owner/handoff state, and recommended stage.
-8. Do not claim, checkout, edit, push, merge, or create a worktree without a
+   Issue/PR pointers. A renamed branch without a valid pointer gets bounded
+   discovery only; report `BRANCH_MISSING` rather than guessing.
+4. Resolve actual remote HEAD; resolve the manifest path via committed locator →
+   default path → bounded history (max 50) → `MANIFEST_PATH_UNKNOWN`.
+5. Read/validate the manifest at the tip or a bounded historical commit. A
+   historical manifest is historical context only; report its SHA, actual remote
+   HEAD, differences, and potentially stale owner/recovery/evidence.
+6. Resolve design/spec/plan/evidence at recorded SHAs and classify
+   `object_local`/`path_resolves_at_sha`/`remote_ref_contains`/
+   `remote_recoverable_confirmed`. `cat-file` alone is local only.
+7. Compare live Issue snapshot, native facts, PR/check facts, manifest recovery
+   summary, recorded checkpoint, and local-only work. Report drift.
+8. Report branch candidates, manifest selection, recovery summary, missing/
+   stale/unrecoverable evidence, owner/handoff state, and recommended stage.
+9. Do not claim, checkout, edit, push, merge, or create a worktree without a
    new explicit authorization.
+10. `git ls-remote` needs no local write. If remote objects are required, an
+    explicit fetch authorization may fetch into a dedicated temporary ref; the
+    fetch is reported and never becomes pull/checkout/merge/rebase.
 
 ### 3.3 Handoff mode
 
@@ -168,19 +187,23 @@ Non-triggers:
 
 Procedure:
 
-1. Read live assignee, manifest owner, current actor, branch, checkpoint, and
-   Issue snapshot.
-2. Offer: record target actor/reason and proposed boundary in the Issue
-   snapshot through `devflow-task`; do not change assignee yet unless the user
-   authorized the full handoff.
-3. Accept: target explicitly accepts; verify current owner/assignee/checkpoint;
-   update assignee through `devflow-task` with explicit ownership/takeover
-   authorization.
-4. Reject/cancel/supersede: record the state; owner unchanged.
-5. On conflict or multiple candidates: stop; a human decides. Do not take over.
-6. The next checkpoint records the accepted owner/handoff declaration in the
-   manifest. Shared GitHub accounts still require explicit handoff/session
-   declaration.
+1. Read live assignee, manifest owner, current actor/agent/session, branch,
+   checkpoint, and Issue snapshot.
+2. Offer: record target actor + optional agent/session, reason, branch, and
+   proposed checkpoint in the Issue snapshot through `devflow-task`; assignee
+   unchanged.
+3. Accept pending persistence: target explicitly accepts; verify current
+   owner/assignee/checkpoint; update assignee through `devflow-task` with
+   explicit ownership/takeover authorization. The manifest may still show the
+   old owner; record `accept_pending_persistence`.
+4. Persist: under the accepting authorization, target performs a manifest-only
+   checkpoint that changes `owner` and records `persisted`. A failure leaves the
+   pending state recoverable/retryable; it does not permanently block the target.
+5. Reject/cancel/supersede: record the state; owner unchanged.
+6. Unexpected conflict or multiple candidates: stop with
+   `HANDOFF_CONFLICT`/`OWNER_CONFLICT`; a human decides. No automatic takeover.
+7. Shared GitHub accounts still require explicit actor + agent/session handoff;
+   the account alone never proves continuity.
 
 ### 3.4 Recovery/diagnosis mode
 
@@ -290,22 +313,30 @@ python3 -m devflow manifest validate --config <path> --issue <number> \
   --manifest <path> --json
 
 python3 -m devflow checkpoint --config <path> --issue <number> \
-  --path <selected-path> [--path ...] --manifest <path> \
-  --recovery-file <path> --plan --json
+  --path <selected-file> [--path ...] [--manifest <path>] \
+  --plan --json
 
+# Slice B only (not implemented in Slice A):
 python3 -m devflow checkpoint --config <path> --issue <number> \
-  --path <selected-path> [--path ...] --manifest <path> \
-  --recovery-file <path> --apply \
-  --authorize-commit --authorize-push --json
+  --path <selected-file> [--path ...] [--manifest <path>] \
+  --local|--remote|--manifest-only \
+  --expect-remote-head <sha> --outgoing-digest <sha256> \
+  --authorize-commit [--authorize-push] --json
 
 python3 -m devflow resume --config <path> --issue <number> \
-  [--branch <name>] --json
+  [--branch <name>] [--manifest <path>] [--allow-fetch] --json
 ```
 
-`checkpoint` is read-only by default/`--plan`. `--apply` requires commit and
-push authorization flags; tracker update is not performed by this command. A
-manifest-only update is a planned flag/mode to be settled in implementation
-review.
+Slice A implements `manifest validate`, `checkpoint --plan`, and read-only
+`resume` (plus an explicitly authorized fetch for object acquisition in tests).
+It does not implement production checkpoint commit/push, handoff mutation, or
+`--local/--remote/--manifest-only` apply. Slice B adds those under separate
+authorization. Tracker updates are never performed by these commands; the Skill
+routes them through `devflow-task`.
+
+`checkpoint --plan` reports the expected/pre-push remote HEAD, outgoing commit
+range/digest, index/staged conflicts, selected paths, manifest state, and the
+authorization still required. It never writes.
 
 ### 8.3 Tool responsibilities
 
@@ -313,10 +344,18 @@ Deterministic:
 
 - config/identity/issue reads through existing modules;
 - manifest schema/path/SHA/sensitive validation;
-- selected-path and dirty-worktree inspection;
-- fixed Git commit/push/ls-remote/cat-file operations;
+- selected-file validation and dirty-worktree inspection;
+- existing index/staged-path verification and post-commit range verification;
+- fetch/push URL identity and explicit remote-target verification;
+- expected/pre-push/actual-post-push HEAD tracking and residual-race reporting;
+- outgoing commit range/digest computation;
+- fixed Git commit/push/ls-remote/cat-file/fetch operations;
 - remote HEAD and outcome verification;
-- branch candidate discovery and drift classification.
+- branch candidate discovery, bounded manifest-path discovery, and drift
+  classification;
+- local object/path resolution vs remote-ref containment vs confirmed remote
+  recoverability;
+- read-only resume with explicit fetch authorization and no worktree writes.
 
 Skill judgment:
 
@@ -348,9 +387,13 @@ Static:
 Behavior:
 
 - checkpoint with uncommitted/unrelated changes;
+- unrelated pre-staged changes and post-commit range mismatch;
+- expected/pre-push remote HEAD change and residual-race reporting;
+- push target/push URL ambiguity and outgoing commits/tags/branches;
 - commit without push authorization;
 - push rejection/unknown;
 - push success + Issue update failure;
+- handoff `accept_pending_persistence` and manifest-only persistence;
 - fresh clone resume;
 - missing/invalid/unsupported manifest;
 - unreachable docs / stale review;
@@ -365,11 +408,17 @@ host E2E remains Issue #6.
 
 ## 10. Hard boundaries
 
-- No checkpoint without explicit selected paths and authorization.
-- No `git add -A`, force-push, history rewrite, branch deletion, or recovery
-  point deletion.
+- No checkpoint without explicit selected file paths and authorization.
+- No `git add -A`, broad pathspec, directory staging, force-push, force-with-
+  lease, history rewrite, branch deletion, or recovery-point deletion.
+- No commit when the existing index contains unrelated/unknown staged paths.
+- No bare push/upstream default/tag/other-branch push; entire outgoing range
+  must be explicit.
 - No live status/type/risk/labels/dependencies/milestone/PR/CI in the manifest.
-- No manifest self-reference; no recorded SHA treated as live HEAD.
-- No automatic owner takeover.
-- No claim of cross-machine recovery without a complete recovery summary.
+- No manifest self-reference; no recorded SHA treated as live HEAD; no
+  `verified_at` remote-verification claim.
+- No automatic owner takeover; `accept_pending_persistence` is bounded and
+  explicit.
+- No claim of cross-machine recovery without complete recovery summary and
+  confirmed remote recoverability.
 - No claim of A01–A28 or real host/GitHub acceptance from local tests.

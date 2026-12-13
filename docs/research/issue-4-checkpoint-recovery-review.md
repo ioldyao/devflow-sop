@@ -115,3 +115,22 @@ another runtime or state store. Issue #4 therefore keeps:
 
 The design does not implement any upstream source and does not start a new
 large research round.
+
+## 4. C1–C10 design follow-up
+
+The later C1–C10 review did not add a new upstream study. It strengthened these
+contracts:
+
+- fast-forward push is conditional protection, not atomic CAS;
+- index/selected-path and outgoing-range verification;
+- explicit push target/source/destination;
+- handoff `accept_pending_persistence` and manifest-only persistence;
+- local object vs remote-ref containment vs confirmed remote recoverability;
+- historical manifests as historical-only context;
+- local-only `verified_at` semantics;
+- local/remote/manifest-only checkpoint modes and existing-commit checkpoints;
+- committed manifest locator for custom paths;
+- read-only resume with an explicit fetch/namespace boundary.
+
+The dispositions and seven implementation decisions are recorded in
+[`../specs/issue-4-c1-c10-closure.md`](../specs/issue-4-c1-c10-closure.md).

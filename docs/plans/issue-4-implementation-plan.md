@@ -1,12 +1,15 @@
 # Issue #4 — implementation plan
 
-Status: **DESIGN STAGE — implementation is not authorized.** This plan sequences
-the work for review. It does not create production code, a Skill, a test
-repository, or real GitHub writes.
+Status: **C1–C10 design closure; Slice A authorized.** Slice A implements
+manifest validation, Git read/query mechanics, checkpoint preflight/plan, and
+read-only resume discovery. Production checkpoint commit/push, handoff mutation,
+the full Skill, and real GitHub E2E remain Slice B/Issue #6 under separate
+authorization.
 
 - Design: [`../specs/issue-4-checkpoint-handoff-recovery-design.md`](../specs/issue-4-checkpoint-handoff-recovery-design.md)
 - Manifest schema: [`../specs/issue-4-task-manifest-schema.md`](../specs/issue-4-task-manifest-schema.md)
 - Skill/tool contract: [`../specs/issue-4-skill-and-tool-contract.md`](../specs/issue-4-skill-and-tool-contract.md)
+- C1–C10 closure: [`../specs/issue-4-c1-c10-closure.md`](../specs/issue-4-c1-c10-closure.md)
 - Acceptance: [`../validation/issue-4-acceptance-plan.md`](../validation/issue-4-acceptance-plan.md)
 - Research: [`../research/issue-4-checkpoint-recovery-review.md`](../research/issue-4-checkpoint-recovery-review.md)
 - Base: `main` at `255a02fc72f76b16a74eb4d6a3156ab7b92d676c`
@@ -14,309 +17,302 @@ repository, or real GitHub writes.
 
 ## 1. Goal
 
-Implement one native stage Skill and the minimal deterministic tools needed to:
+Implement the read-only half of the checkpoint/recovery module with enough
+deterministic mechanics to make later write execution reviewable and safe:
 
-- create a remote Git checkpoint with a separate Task Manifest commit;
-- verify the actual remote HEAD;
-- hand off the Issue snapshot update to `devflow-task`;
-- resume read-only from a fresh clone/fresh agent;
-- report partial failure, drift, evidence staleness, and owner/handoff state;
-- move the explicit response to a fresh clone without a database, queue,
-  scheduler, or controller.
+- validate the Task Manifest v1;
+- inspect Git objects/refs/commits/paths without modifying the worktree;
+- produce a checkpoint preflight/plan with index, target, remote HEAD, outgoing
+  range, manifest, document, and authorization evidence;
+- discover a recoverable task read-only from a fresh clone/agent;
+- report branch candidates, historical manifests, evidence staleness,
+  Issue drift, local-only work, and owner/handoff conflicts.
 
-## 2. Architecture of the slice
+## 2. Slice A / Slice B split
+
+### Slice A (authorized now)
+
+- `devflow/manifest.py`: Task Manifest v1 validation.
+- `devflow/gitfacts.py`: fixed Git object/ref/commit/path queries.
+- `devflow/checkpoint.py`: checkpoint preflight/plan only.
+- `devflow/resume.py`: read-only discovery.
+- Minimal CLI: `manifest validate`, `checkpoint --plan`, `resume`.
+- Unit/mock tests and real temporary Git/bare-remote/clone fixtures.
+
+### Slice B (not authorized now)
+
+- Production checkpoint local/remote/manifest-only apply.
+- Commit/push execution, outgoing-range authorization, index verification.
+- Handoff mutation and `accept_pending_persistence` persistence.
+- `devflow-checkpoint-resume` Skill and behavior scenarios.
+- Real GitHub checkpoint/E2E writes (Issue #6).
+- Merge/close/release.
 
 Semantic implementation risk: **High-risk** (persisted recovery, Git refs,
-concurrency/ownership, evidence durability, sensitive content). The native
-risk field is not changed by this design round.
-
-```text
-devflow-status (read-only facts)
-        │
-        ▼
-devflow-task (issue/snapshot writes)
-        │
-        ▼
-devflow-checkpoint-resume (new)
-  ├─ checkpoint: preflight → CHK commit → manifest commit → push → remote verify
-  ├─ resume: live facts → branch/manifest/docs → drift/recovery report
-  ├─ handoff: explicit owner transfer/conflict
-  └─ recovery: classify failure/durable boundary
-        │
-        ▼
-devflow-design-plan / implement / review / deliver (unchanged)
-```
-
-No new controller or second tracker. The Skill is a stateless stage entry
-point. The deterministic tools perform fixed checks/Git operations only.
+ownership/concurrency, evidence durability, sensitive content). The native risk
+field is not changed by this design round.
 
 ## 3. Files
 
-### New deterministic modules
+### Slice A
 
 ```text
 devflow/manifest.py        # schema/path/SHA/redaction/recovery validation
-devflow/checkpoint.py      # preflight/apply, fixed Git commit/push/ls-remote
+devflow/gitfacts.py        # fixed local/remote Git queries; no writes except fetch
+devflow/checkpoint.py      # checkpoint preflight/plan only
 devflow/resume.py          # read-only discovery/drift classification
+devflow/cli.py             # manifest validate; checkpoint --plan; resume
+tests/test_manifest.py
+tests/test_gitfacts.py
+tests/test_checkpoint_plan.py
+tests/test_resume.py
+tests/gitfixtures.py       # temp repo/bare remote/clone helpers
 ```
 
-### CLI
+### Slice B (planned)
 
 ```text
-devflow/cli.py             # manifest validate; checkpoint; resume
-```
-
-### New Skill
-
-```text
+devflow/checkpoint.py      # apply/local/remote/manifest-only modes
+devflow/handoff.py         # only if the evidence requires a separate module
 skills/devflow-checkpoint-resume/
   SKILL.md
-  references/
-    checkpoint-protocol.md
-    manifest-schema.md
-    resume.md
-    handoff.md
-    partial-failure.md
-```
-
-### Canonical shared reference
-
-```text
+  references/checkpoint-protocol.md
+  references/manifest-schema.md
+  references/resume.md
+  references/handoff.md
+  references/partial-failure.md
 skills/_shared/references/checkpoint-recovery.md
-```
-
-It holds revision terms, checkpoint durable-boundary semantics, ownership, and
-recovery rules shared by status/task/checkpoint/deliver. Links, not copies.
-
-### Tests
-
-```text
-tests/test_manifest.py
-tests/test_checkpoint.py
-tests/test_resume.py
+tests/skill_scenarios/checkpoint-*.md
+tests/test_checkpoint_apply.py
 tests/test_handoff.py
-tests/test_checkpoint_cli.py
-tests/test_skill_contracts.py          # extend existing static checks
-tests/skill_scenarios/checkpoint-*.md  # behavior fixtures, not automated LLM tests
 ```
 
-### Documentation
-
-- Issue #4 design/schema/Skill/tool/plan/acceptance docs;
-- README/README.zh-CN issue status when implementation lands;
-- roadmap note;
-- Issue #4 snapshot/evidence.
-
-## 4. Task sequence
+## 4. Slice A task sequence
 
 ### Task 0 — Design closure
 
-**Files:** Issue #4 design/schema/Skill/tool/plan/acceptance docs.
+**Files:** Issue #4 six design/research/plan/acceptance documents plus
+`issue-4-c1-c10-closure.md`.
 
-**Acceptance:** independent design review approves the schema, checkpoint
-sequence, partial-failure matrix, resume/ownership contract, tool boundaries,
-and #5/#6 interfaces. No production code before this gate.
+**Acceptance:** C1–C10 and the seven decisions are consistent; no new state
+authority/lock/database/controller/permission model; closure committed
+separately before implementation.
 
-### Task 1 — Manifest validator (RED to GREEN)
+### Task 1 — Manifest validator
 
 **Files:** `devflow/manifest.py`, `tests/test_manifest.py`.
 
-**Action:** implement deterministic validation for:
+Implement:
 
-- schema version and required fields;
-- repository/issue identity (live check supplied by caller);
-- owner/checkpoint/document/evidence/recovery types;
-- path safety and SSH/SHA format;
-- size limits, unknown fields, sensitive content;
+- exact `devflow.task-manifest/v1` schema;
+- required identity/owner/checkpoint fields;
+- optional documents/verification/review/recovery/handoff/extensions;
+- duplicate-key rejection;
+- unknown schema/fields/object types;
+- 64 KiB manifest / 8 KiB extensions limits;
+- path safety (absolute/traversal/symlink-like/control/`.git`);
+- full Git object IDs;
+- sensitive content/path scan;
 - live-state duplication rejection;
-- `recovery_state` complete/absent/incomplete;
-- error codes (`SCHEMA_UNSUPPORTED`, `SCHEMA_INVALID`, `MANIFEST_TOO_LARGE`,
+- recovery complete/absent/incomplete;
+- issue/repository identity comparison;
+- `SCHEMA_UNSUPPORTED`, `SCHEMA_INVALID`, `MANIFEST_TOO_LARGE`,
   `SENSITIVE_CONTENT`, `PATH_INVALID`, `SHA_INVALID`,
   `LIVE_STATE_DUPLICATION`, `IDENTITY_MISMATCH`,
-  `RECOVERY_CONTEXT_INSUFFICIENT`).
+  `RECOVERY_CONTEXT_INSUFFICIENT`.
 
-**Tests:** valid unfinished manifest; unknown version; missing fields; unknown
-inside-object fields; unknown top-level field; oversized; malicious paths/
-tokens; no live fields; absent/incomplete recovery; docs at SHA; no self-SHA.
+Tests: duplicate keys, unknown schema, missing fields, wrong types, oversize,
+extensions, sensitive values, path traversal, SHA forms, valid recovery,
+missing recovery, live-state keys, top-level unknown field.
 
-**Verification:** `python3 -m unittest tests.test_manifest -v`.
+### Task 2 — Git facts/query layer
 
-### Task 2 — Checkpoint preflight and plan (read-only)
+**Files:** `devflow/gitfacts.py`, `tests/test_gitfacts.py`.
 
-**Files:** `devflow/checkpoint.py`, `tests/test_checkpoint.py`.
+Implement read-only, shell-free, fixed Git operations:
 
-**Action:** resolve identity/issue/config/branch/base/owner; inspect dirty/
-untracked/staged paths; validate selected paths and sensitive files; validate
-existing/new manifest; return a plan with exact proposed CHK/manifest path/
-authorization needed.
+- `status --porcelain=v1 -z`;
+- `diff --cached --name-status -z`;
+- `rev-parse --verify`;
+- `symbolic-ref --short HEAD`;
+- `remote get-url --all` and `--push`;
+- `ls-remote --heads`;
+- `cat-file -t`, `cat-file -e <sha>:<path>`, `show <sha>:<path>`;
+- `merge-base --is-ancestor`, `rev-list`;
+- `worktree list` (read-only);
+- optional authorized `fetch` into a dedicated temporary ref.
 
-**Tests:** wrong branch/base; integration branch; no owner; owner conflict;
-unrelated dirty files; selected path overlap; manifest path selected; invalid
-manifest; sensitive file; no authorization; read-only plan leaves no changes.
+No general Git command builder, no shell, no arbitrary options from
+manifest/Issue text. Use deterministic environment and no user/global config
+in tests.
 
-### Task 3 — Checkpoint apply (local commit + manifest commit)
+### Task 3 — Checkpoint preflight/plan
 
-**Files:** `devflow/checkpoint.py`, `tests/test_checkpoint.py`.
+**Files:** `devflow/checkpoint.py`, `tests/test_checkpoint_plan.py`.
 
-**Action:** stage explicit paths, create CHK commit, write/validate manifest,
-create separate manifest commit, return exact outcomes. No push yet.
+Implement read-only plan:
 
-**Tests:** selected-path staging only; no `git add -A`; CHK != manifest commit;
-manifest has no own SHA; manifest-only mode; commit failure; manifest failure
-after commit; local-only durable boundary.
+- identity/issue/config/base/branch/owner;
+- existing index/staged paths; unrelated/unknown staged block;
+- selected-file validation (no directories/pathspec magic/globs);
+- sensitive path/content scan;
+- manifest path/locator and validation;
+- fetch/push URL and target identity;
+- expected remote HEAD, pre-push observed HEAD (same in plan), actual local HEAD;
+- outgoing commit range/digest from the remote/base;
+- local-only vs remote-capable classification;
+- proposed CHK (existing HEAD or new selected set), manifest commit is not
+  created;
+- authorization checklist (commit/push/tracker/fetch);
+- structured `plan` result with durable boundary `none`.
 
-### Task 4 — Push and remote verification
+No commit, push, fetch, or tracker write. `--apply` is not implemented in Slice
+A.
 
-**Files:** `devflow/checkpoint.py`, `tests/test_checkpoint.py`,
-`tests/test_checkpoint_cli.py`.
-
-**Action:** ordinary push; handle rejection/non-fast-forward; query
-`git ls-remote`; compare actual remote HEAD with local manifest commit; classify
-`confirm_success`/`partial_success`/`unknown`; never force.
-
-**Tests:** bare remote push; non-fast-forward rejection; remote advanced;
-remote missing; simulated unknown/unavailable; remote HEAD mismatch; no force
-option.
-
-### Task 5 — Resume read-only discovery
+### Task 4 — Resume discovery
 
 **Files:** `devflow/resume.py`, `tests/test_resume.py`.
 
-**Action:** identity/issue; remote branch candidates; actual remote HEAD;
-manifest at tip/historical commit; doc SHA reachability; live Issue vs manifest
-drift; PR/check evidence staleness; local-only work; owner/handoff state;
-recommended stage. No checkout/commit/push.
+Implement read-only:
 
-**Tests:** fresh clone; multiple branch candidates; renamed branch with explicit
-pointer; no branch; missing manifest; invalid/unsupported manifest; historical
-manifest selection; unreachable docs; stale review; remote HEAD moved/diverged;
-Issue drift; local-only work; no old chat.
+- identity/issue live facts;
+- branch candidates from configured pattern and explicit branch;
+- bounded renamed-branch discovery; no guessing;
+- remote HEAD via `ls-remote`;
+- manifest path locator → default → bounded history (max 50);
+- tip/historical manifest selection; historical context only;
+- document local/path/remote-ref containment classification;
+- evidence stale, Issue drift hints, local-only work, owner/handoff conflicts;
+- recommended next stage, no execution;
+- optional authorized fetch for object acquisition, reported; no
+  pull/checkout/merge/rebase.
 
-### Task 6 — Handoff/ownership
+### Task 5 — CLI wiring
 
-**Files:** `devflow/resume.py` (or `handoff.py` if evidence requires),
-`tests/test_handoff.py`.
+**Files:** `devflow/cli.py`, `tests/test_checkpoint_cli.py`.
 
-**Action:** verify live assignee/manifest owner/current actor; offer/accept/
-reject/conflict; explicit takeover; shared-account session distinction; no auto
-claim.
+Add:
 
-**Tests:** offer without assignee change; accept with authorized owner update;
-reject; different actor; same actor different session; stale owner; multiple
-candidates; conflict stops.
+```bash
+python3 -m devflow manifest validate --config <path> --issue <number> \
+  --manifest <path> --json
 
-### Task 7 — Skill
+python3 -m devflow checkpoint --config <path> --issue <number> \
+  --path <file> [--path ...] [--manifest <path>] --plan --json
 
-**Files:** `skills/devflow-checkpoint-resume/SKILL.md` and references; shared
-`checkpoint-recovery.md`; `tests/test_skill_contracts.py`.
+python3 -m devflow resume --config <path> --issue <number> \
+  [--branch <name>] [--manifest <path>] [--allow-fetch] --json
+```
 
-**Action:** implement portable frontmatter, four modes, stop/handoff/progress,
-and links. Do not duplicate shared rules.
+`checkpoint --apply`/local/remote/manifest-only return `CAPABILITY_MISSING` or
+are not wired until Slice B. Tracker writes remain outside these commands.
 
-**Acceptance:** static contract tests pass; checkpoint/resume/handoff refer to
-the same revision terms; no live-state duplication.
+### Task 6 — Tests and evidence
 
-### Task 8 — Behavior scenarios
+**Files:** unit/mock, real temp Git/bare remote/clone tests, docs/evidence.
 
-**Files:** `tests/skill_scenarios/checkpoint-*.md` and evidence.
+Cover the special test list from the C1–C10 instruction:
 
-**Action:** run fresh-context scenarios for normal checkpoint, unpushed work,
-push rejection/unknown, tracker failure, fresh clone, missing/invalid manifest,
-unreachable docs, stale evidence, owner/handoff conflict, multiple branches,
-malicious text, local-only work, completed-task retention.
+- duplicate keys, unknown schema, oversize, extensions, sensitive content;
+- illegal paths, symlink/traversal, object types, SHA forms;
+- local object exists but remote not recoverable;
+- historical manifest vs current HEAD;
+- multiple branch candidates;
+- custom manifest path/locator;
+- missing/unreadable remote ref;
+- uncommitted/unpushed local work;
+- unrelated staged changes;
+- outgoing commits outside the authorized range;
+- shared actor/different session;
+- Git config/remote push URL/target identity;
+- untrusted manifest/Issue text cannot grant authority/execute commands;
+- fresh clone does not depend on source workspace objects.
 
-**Acceptance:** recorded prompts/results/rubrics and unverified limits; no real
-host/GitHub claim.
+Use real bare remotes where possible; mocks are not evidence of real Git
+behavior.
 
-### Task 9 — Real Git integration suite
+### Task 7 — Docs/status
 
-**Files:** tests using temporary repositories and bare remotes.
+Update Issue #4 snapshot, Draft PR body, implementation evidence, and any
+status note. Do not claim Slice B, A01–A28, or real GitHub E2E.
 
-**Action:** exercise actual commit/push/ls-remote/fetch/clone; no network
-GitHub. Use only temp directories; no user repository or global config.
+## 5. Slice B task sequence (not authorized)
 
-**Acceptance:** reproducible local test suite; cleanup own temp dirs.
+1. Local checkpoint apply: index verification, selected-path commit, post-commit
+   range verification.
+2. Remote checkpoint: expected/pre-push/actual-post-push HEAD, explicit push
+   target/source/destination, outgoing digest authorization, residual race.
+3. Manifest-only checkpoint and handoff `accept_pending_persistence` →
+   `persisted`.
+4. `devflow-checkpoint-resume` Skill and shared reference.
+5. Behavior scenarios and static contract tests.
+6. Real GitHub/clean-host E2E (Issue #6).
 
-### Task 10 — Docs/status/evidence
-
-**Action:** update README both languages, roadmap, design status, implementation
-evidence, Issue snapshot. Do not claim A01–A28 or real E2E.
-
-### Task 11 — Real GitHub/clean-host E2E
-
-**Deferred to Issue #6.** Requires separate test-repository and write
-authorization. Do not start under Issue #4.
-
-## 5. Test strategy
+## 6. Test strategy
 
 | Layer | What it proves | How |
 |---|---|---|
-| Static/unit | Schema, path, SHA, redaction, outcome/error classification | Python stdlib tests, no network |
-| Temp Git integration | Real commit/push/ls-remote/fetch/clone behavior | Temporary local repos + bare remote |
-| Fresh-clone resume | Recovery without old chat/local state | Separate temp clone + read-only resume |
-| Behavior | Skill routing/stop/authorization decisions | Fresh Agent contexts, recorded rubric |
-| Real GitHub/clean host | Actual remote/host behavior | Issue #6, separate authorization |
+| Unit/mock | Schema, paths, SHAs, redaction, outcomes | Python stdlib tests, no network |
+| Real temp Git | Commit/ref/object/path/ls-remote/fetch/clone behavior | Temp repo + bare remote, isolated config |
+| Fresh clone | Recovery without source workspace | Separate clone + read-only resume |
+| Behavior | Skill routing/stop/authorization in Slice B | Fresh Agent contexts |
+| Real GitHub/clean host | Actual platform/host behavior | Issue #6 |
 
-No mock is claimed as real GitHub platform acceptance.
+## 7. Acceptance criteria for Slice A
 
-## 6. Acceptance criteria for the slice
-
-- A normal checkpoint creates CHK and a separate manifest commit, pushes, and
-  verifies actual remote HEAD.
-- Unrelated dirty/untracked work is not staged; sensitive paths stop.
-- Commit/push/tracker authorizations are independent and explicit.
-- Push rejection/unknown and tracker failure report the durable boundary.
-- A fresh clone can recover issue/branch/manifest/docs/recovery summary/remote
-  HEAD without old chat.
-- A missing/invalid/unsupported manifest blocks recovery claims.
-- Unreachable docs and stale review/validation are reported.
-- Owner/handoff conflicts stop; no auto takeover.
-- Multiple branch candidates are listed; no automatic merge/choice.
-- No live state is duplicated in the manifest; no second state store.
-- No database, queue, scheduler, controller, or general Git/GitHub wrapper.
+- Valid v1 manifest passes; malformed/unknown/oversized/sensitive manifests are
+  rejected with stable codes.
+- No live state is accepted in the manifest.
+- Checkpoint plan detects index conflicts, explicit selected paths, target/push
+  URL identity, expected remote HEAD, outgoing range/digest, and authorization
+  gaps without writing.
+- Resume discovers branch candidates, manifest path (locator/default/history),
+  actual remote HEAD, checkpoint, docs, recovery summary, drift, local-only work,
+  and owner/handoff state read-only.
+- Historical manifests are clearly historical-only; unknown schema never
+  downgrades.
+- Document evidence distinguishes local object/path from confirmed remote
+  recoverability; independent clone tests pass.
+- No production checkpoint commit/push, handoff mutation, Skill, test
+  repository, real GitHub write, merge, close, or release.
 - A01–A28 statuses unchanged.
 
-## 7. Risks and mitigations
+## 8. Risks and mitigations
 
 | Risk | Mitigation |
 |---|---|
-| Manifest becomes a second state store | Strict field inventory; no live tracker fields; schema validation |
-| SHA self-reference | Separate CHK and manifest commits; manifest never records own SHA |
-| Tool becomes a general Git CLI | Fixed subcommands/operations; no arbitrary shell/options |
-| Resume mutates worktree | Read-only by default; no checkout/claim/push; explicit new auth for workspace |
-| Owner conflict/data loss | Single-owner declaration; pre/post reads; stop on conflict; no force |
-| Push appears successful but remote differs | Always `ls-remote`; report actual remote HEAD |
-| Stale evidence is mistaken for current | SHA-bound review/validation; stale detection; no completion claim |
-| Deleted recovery point | Explicit warning; no deletion without authorization |
-| Sensitive data in public manifest | Path/secret scan; size limits; redaction |
-| Behavior tests overclaimed | Separate static/temp-Git/behavior/E2E evidence; record unverified |
+| Manifest becomes a second state store | Strict schema and live-state rejection |
+| Wrong push target/outgoing commits | Explicit remote/source/destination/range; plan-only in Slice A |
+| Pre-staged unrelated changes | Index verification before/after; no reset/stash |
+| Push race mistaken for CAS | expected/pre-push/actual HEAD distinction; residual race report |
+| Handoff deadlock | explicit `accept_pending_persistence` + manifest-only persistence |
+| Local object mistaken for remote recovery | remote-ref containment + independent clone |
+| Historical manifest mistaken for current | historical-only report; no auto-continue |
+| `verified_at` mistaken for remote | local-only semantics; remote report separate |
+| Custom path undiscoverable | committed locator + bounded discovery |
+| Fetch mutates repo unexpectedly | explicit authorization, dedicated temp ref, report |
+| Tool becomes general Git CLI | fixed commands, no arbitrary options/shell |
 
-## 8. Rollback
+## 9. Rollback
 
-Additive Skill/tool/docs change:
+Additive read-only tooling:
 
-1. Revert the new `devflow-checkpoint-resume` Skill and references.
-2. Revert `devflow/manifest.py`, `checkpoint.py`, `resume.py`, CLI wiring, and
-   tests.
-3. Revert `skills/_shared/references/checkpoint-recovery.md`.
-4. Restore README/roadmap/design status text.
-5. Preserve design/research history; mark superseded rather than delete.
-6. Do not delete Task Manifests or user task branches as part of rollback.
+1. Revert `devflow/manifest.py`, `gitfacts.py`, `checkpoint.py`, `resume.py`,
+   CLI wiring, and tests.
+2. Revert Issue #4 implementation docs/evidence.
+3. Preserve design/research history; mark superseded rather than delete.
+4. Do not delete Task Manifests or task branches.
 
-No database migration or installation state is involved.
+No database migration/runtime state is involved.
 
-## 9. Review focus
+## 10. Review focus
 
 - Does the schema stay minimal and historical?
-- Are required/optional fields and unknown-version/malicious handling explicit?
-- Is the checkpoint commit/manifest commit separation preserved?
-- Are commit/push/tracker authorizations separate?
-- Does resume remain read-only and avoid auto-claim/checkout?
-- Are branch discovery, manifest selection, and remote HEAD vs recorded SHA
-  distinguished?
-- Are all partial-failure cases honest about the durable boundary?
+- Are C1–C10 and the seven decisions consistent?
+- Does plan-only avoid all writes while proving the future write boundary?
+- Are index/target/outgoing-range checks strong enough for Slice B?
+- Is resume truly read-only with an explicit fetch boundary?
+- Are historical manifests, remote recoverability, and `verified_at` honest?
 - Is ownership a declaration, not a lock?
-- Is evidence durability inherited correctly?
-- Is the tool boundary minimal and not a general Git/GitHub wrapper?
-- Are #5/#6 interfaces explicit and unimplemented here?
-- Is no A01–A28 status silently upgraded?
+- Is the tool minimal rather than a general Git/GitHub wrapper?
+- Are Slice B and #5/#6 interfaces explicit and unimplemented?

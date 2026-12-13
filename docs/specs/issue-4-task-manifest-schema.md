@@ -1,18 +1,23 @@
 # Issue #4 — Task Manifest schema contract
 
-Status: **DESIGN PROPOSAL — not implemented, not approved for implementation.**
+Status: **C1–C10 design closure; Slice A validation implementation authorized.**
 This document formalizes the existing approved `devflow.task-manifest/v1` draft
 from the v0.2 architecture. It does not change GitHub-native state authority,
-the Issue #2 write contract, or the Issue #3 workflow contracts.
+the Issue #2 write contract, or the Issue #3 workflow contracts. Production
+checkpoint commit/push and handoff mutation remain Slice B.
 
 - Schema: `devflow.task-manifest/v1`
 - Default path: `<docs.root>/<issue-number>/manifest.json`; `docs.root` comes
   from project config (default `docs/devflow/tasks`)
-- Explicit path override: `--manifest <repo-relative-path>`
+- Custom path discovery: committed `<docs.root>/<issue-number>/manifest.path`
+  locator
+- Explicit path override: `--manifest <repo-relative-path>` for plan/validation;
+  persisted discovery still requires the locator
 - The Task Manifest is a **checkpoint-bound historical recovery record**, not a
   live task-state authority
 - The Installation Manifest is separate (`devflow.installation/v1`); the two are
   never merged
+- C1–C10 closure: [`issue-4-c1-c10-closure.md`](issue-4-c1-c10-closure.md)
 
 ## 1. Canonical shape
 
@@ -77,10 +82,10 @@ the Issue #2 write contract, or the Issue #3 workflow contracts.
   "handoff": {
     "from_actor": "previous-login",
     "to_actor": "next-login",
-    "state": "accepted",
+    "state": "persisted",
     "requested_at": "2026-12-13T17:00:00Z",
     "resolved_at": "2026-12-13T17:05:00Z",
-    "note": "explicit handoff accepted"
+    "note": "explicit handoff accepted and persisted"
   },
   "extensions": {}
 }
@@ -110,7 +115,7 @@ it does not omit a required identity field or write a weaker manifest.
 | `checkpoint.branch` | string | Task branch name, not the integration branch |
 | `checkpoint.base` | string | Integration/base branch name |
 | `checkpoint.recorded_sha` | Git object ID | Last verified code/document/evidence checkpoint commit |
-| `checkpoint.verified_at` | timestamp | When the checkpoint was verified |
+| `checkpoint.verified_at` | timestamp | Time the **local** checkpoint revision and manifest inputs were verified; never asserts remote push or remote ref verification |
 
 ### Optional
 
@@ -139,14 +144,25 @@ and A12 cannot be claimed when it is not `complete`.
 
 - `recorded_sha` is the checkpoint commit, not the manifest commit and not the
   live remote HEAD. The manifest never records its own commit SHA.
+- `checkpoint.verified_at` records local checkpoint revision/manifest-input
+  verification only. It must not be read as proof that the commit was pushed,
+  that the remote ref matched, or that a remote object is recoverable. Remote
+  verification time/evidence belongs in the checkpoint report and the
+  authorized Issue/PR evidence.
 - `documents.*.sha` is the commit at which that document path is valid. The
-  path must resolve at that SHA.
+  path must resolve at that SHA. Resolution proves local object/path presence,
+  not remote recoverability; resume reports remote-ref containment separately.
 - `verification.sha` and `review.sha` are the exact revisions tested/reviewed.
   They may be older than the live remote HEAD; resume reports staleness.
 - `recovery` is historical fallback context. It is not current native status
   and must not be used to overwrite the Issue snapshot or native facts.
-- `handoff` records the latest declared handoff for recovery/audit. The current
-  execution owner is still a declaration, not a distributed lock.
+- `handoff` records the latest declared handoff for recovery/audit. Allowed
+  states are `offered`, `accept_pending_persistence`, `persisted`, `rejected`,
+  `cancelled`, and `superseded`. The current execution owner is still a
+  declaration, not a distributed lock. `accept_pending_persistence` is an
+  expected intermediate state that permits the accepted target to persist the
+  owner change in a manifest-only checkpoint under the accepting authorization;
+  unexpected mismatches are conflicts and cannot auto-bypass.
 - `extensions` is preserved but never used to grant authority, select commands,
   or override schema fields.
 - Maximum manifest size: **64 KiB**. Maximum string: 4,000 characters unless a
@@ -194,6 +210,17 @@ Validation is read-only. It does not repair, rewrite, or execute the manifest.
 | `LIVE_STATE_DUPLICATION` | Recognized live tracker field appears where the schema forbids it | Reject; the Issue/native API remains authority |
 | `IDENTITY_MISMATCH` | Repository/issue identity does not match the live target | Stop; never apply to another repository or issue |
 | `RECOVERY_CONTEXT_INSUFFICIENT` | Unfinished checkpoint claims recovery but `recovery` is absent/incomplete | Valid manifest may be reported, but no cross-machine recovery claim |
+
+Document resolution has three distinct levels:
+
+1. `object_local`: the Git object exists in the current repository.
+2. `path_resolves_at_sha`: `<sha>:<path>` resolves locally.
+3. `remote_recoverable_confirmed`: the SHA is contained in a confirmed retained
+   remote ref/history, verified from a fetch/clone of that remote (or an
+   explicitly named retained ref with its own evidence).
+
+`git cat-file -e` proves only the first two. Resume must not report
+`remote_recoverable_confirmed` without level 3 evidence.
 
 Unknown **top-level** fields are preserved and reported as warnings when safe.
 Unknown fields inside `task`, `owner`, `checkpoint`, `documents`,
@@ -293,13 +320,35 @@ The manifest's own commit SHA is deliberately absent.
 
 - Default path: `<docs.root>/<issue-number>/manifest.json`.
 - `docs.root` is project policy, defaulting to `docs/devflow/tasks`.
-- An explicit `--manifest` path may be used when the project has a different
-  structure, including `docs/superpowers` or an OpenSpec tree.
-- The path must remain inside the repository and must not traverse outside it.
+- A custom per-task path requires a versioned, committed locator at
+  `<docs.root>/<issue-number>/manifest.path`. The locator contains one
+  repo-relative path (UTF-8, optional trailing newline) and is committed with
+  the manifest.
+- Resume discovery order: locator at the branch tip → default path → bounded
+  history of locator/default path (maximum 50 manifest-touching commits) →
+  `MANIFEST_PATH_UNKNOWN`.
+- The locator is a discovery pointer, not a live state authority. It must be
+  versioned Git content; do not rely only on old chat, a temporary CLI flag, or
+  an Issue pointer that may have failed to update.
+- If no locator and no default manifest exists, report unknown; do not scan the
+  whole repository indefinitely.
+- The manifest path must remain inside the repository and must not traverse
+  outside it.
 - Do not force migration to `docs/devflow` or `.claude/epics`.
 - The manifest is committed on the task branch, not on the integration branch.
 
-## 9. Schema versioning
+## 9. Historical manifest use
+
+- A manifest found in a bounded historical commit is historical context only.
+- Report the historical manifest SHA, the manifest commit, the actual remote
+  HEAD, their differences, and potentially stale owner/recovery/evidence.
+- An unknown schema version is `SCHEMA_UNSUPPORTED`; do not downgrade or select
+  an older schema.
+- An identity mismatch or suspicious content is not bypassed by selecting an
+  older manifest.
+- Historical recovery never authorizes automatic continuation or implementation.
+
+## 10. Schema versioning
 
 - `devflow.task-manifest/v1` is the only accepted version in this design.
 - Unknown versions are rejected with `SCHEMA_UNSUPPORTED`.
