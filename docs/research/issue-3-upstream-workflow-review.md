@@ -30,6 +30,7 @@ source-level evidence needed for Issue #3's workflow and Skill contracts.
 | [gstack](https://github.com/garrytan/gstack) | `2f2e799f262306c130b2c251f99dbd0311b74cbe` | MIT (Copyright 2026 Garry Tan) | `spec`, `review`, `ship`, `build-check`, `context-save`, `context-restore`; generated `SKILL.md` frontmatter/triggers/contracts; installer and ownership docs. |
 | [OpenSpec](https://github.com/Fission-AI/OpenSpec) | `288182470c89874d098609396b98ce129ff4d4ab` | MIT (Copyright 2025 FISSION AI INC) | `docs/concepts.md`, `docs/workflows.md`, `docs/agent-contract.md`, `skills/openspec-*`; CLI JSON shapes and schema/archive contracts. |
 | [GSD](https://github.com/gsd-build/get-shit-done) | `bdcaab2c752d9a33a1a1ca9acf3a3c81fb991815` | MIT (Copyright 2025 Lex Christopherson) | `docs/ARCHITECTURE.md`, `docs/issue-driven-orchestration.md`, `plan-phase`, `execute-phase`, `code-review`, `resume-project`, agent cards and workflow budget rules. |
+| [CCPM](https://github.com/automazeio/ccpm) | `0bcfabb516913b6d484f20a8c9e449fae8e0c0ee` | MIT (Copyright 2025 Ran Aroussi) | `README.md`, `skill/ccpm/SKILL.md`, `references/conventions.md`, `sync.md`, `execute.md`, `structure.md`, `track.md`, `scripts/status.sh`, `standup.sh`, `next.sh`, `blocked.sh`. |
 | [Agentic Engineering Field Study](https://github.com/ianhxu/agentic-engineering-field-study) | `2d062706483c5bca3faf79febb0f59cd1f639c25` | **CC BY 4.0** (research reports) | Chapters 02 Context Engineering, 03 Harness Engineering, 04 Spec-Driven Development, 05 Loop Engineering / Multi-Agent, 06 Practitioner Workflows. Concepts are paraphrased with attribution; no report text is copied. |
 
 The three MIT sources may be reused under the MIT notice if implementation is
@@ -244,6 +245,59 @@ verification-before-completion, and the issue-driven no-daemon/no-auto-merge
 stance**. Reject the runtime, second state store, agent manager, and large
 command surface.
 
+## CCPM
+
+CCPM is a project-management Skill layered over GitHub Issues. It is a useful
+reference for decomposition and read-only tracking views, not for its local
+state architecture.
+
+### What is reusable
+
+- **Traceability chain:** PRD → Epic → Task → GitHub Issue → Code → Commit. The
+  chain keeps the source intent and the execution item linked. In devflow-sop
+  the PRD/epic layer is optional; the durable link is Issue → spec/plan →
+  commit/PR.
+- **Task decomposition fields:** task description, acceptance criteria,
+  dependencies (`depends_on`), file-conflict analysis (`conflicts_with`), and
+  a parallel-readiness signal. These are useful as *advisory planning data*;
+  they must not become a second live status authority.
+- **Read-only views:** standup, next, blocked, in-progress, status, search, and
+  validate. These concepts map well to the existing `devflow status` project
+  overview and can be offered as read-only natural-language views without new
+  Python.
+- **Bug follow-up linkage:** a new bug carries a link to the original
+  feature/issue and keeps the original context. In devflow-sop this is a
+  semantic routing decision in `devflow-task`, using native issue links and
+  the original Issue Contract.
+- **Small Skill entry point, references on demand:** the `SKILL.md` is short
+  and delegates phase detail to focused references.
+- **Progress/execution/handoff information shape:** completed, in progress,
+  technical notes, acceptance status, next steps, blockers. devflow-sop uses
+  the Issue snapshot and Git evidence instead of local frontmatter.
+
+### What not to adopt
+
+- `.claude/prds` and `.claude/epics` as mandatory project directories.
+- Local frontmatter as a second live task-state authority.
+- Local-first sync as the source of truth. devflow-sop is GitHub + Git first.
+- Multiple agents writing code in the same task/worktree. devflow-sop keeps one
+  writer per code task.
+- Fixed `main` / project-root / worktree assumptions.
+- Automatic merge, push, remote branch deletion, or environment cleanup.
+- `gh-sub-issue` as a required extension instead of native sub-issue APIs.
+- A central PM Agent or resident Controller.
+- CCPM's full PRD/Epic ceremony for every Lightweight task.
+
+### Decision
+
+Adopt **optional PRD/epic-style decomposition, acceptance/dependency/conflict
+analysis, read-only standup/next/blocked views, bug-to-original linkage, and
+compact Skill/reference structure**. Adapt them into existing `devflow-design-plan`,
+`devflow-status`, and `devflow-task` contracts. Reject the local state store,
+parallel writers, fixed directories, and automatic delivery actions. The
+progress/execution/handoff shape informs the Issue #4 handoff interface; it is
+not implemented as a new subsystem here.
+
 ## Agentic Engineering Field Study
 
 Attribution: the following concepts are paraphrased from the Agentic
@@ -332,7 +386,9 @@ process, long instruction files, and autonomy without verification.
 | When is delivery complete? | PRP exact-head/READY TO MERGE; gstack ship gates; GSD UAT; devflow v0.2 exact-head/Fact semantics. | Engineering acceptance = review + validation + checks + authorized close; never a single native event. |
 | How to handle third-party skills? | gstack triggers/contracts; PRP provider dependency; v0.2 optional provider routing. | Native baseline; explicit per-stage route; coexistence/trigger checks; no automatic adapter framework. |
 | Should there be a controller? | GSD/Superpowers have orchestrators; devflow v0.2 explicitly rejects a permanent controller. | No. Skills are stateless stage entry points; the user or host selects the stage. |
-| How to persist state? | PRP local store, GSD `.planning`, gstack local checkpoints; devflow v0.2 requires GitHub+Git. | Issue snapshot + Git artifacts + Task Manifest (#4). No local-only authority. |
+| How should large work be decomposed and tracked? | CCPM links PRD/epic/task/issue and offers standup/next/blocked; GSD/OpenSpec decompose phases/tasks. | Optional decomposition map in the design/plan; native sub-issues/dependencies remain authority; read-only status views only; no local task store. |
+| How are new bugs linked to original work? | CCPM creates a linked bug task against the original issue. | Semantic routing in `devflow-task`: continue the original task for the same outcome, or create a linked Bug issue for a separate reproducible outcome; preserve native links. |
+| How to persist state? | PRP local store, GSD `.planning`, gstack local checkpoints, CCPM local frontmatter; devflow v0.2 requires GitHub+Git. | Issue snapshot + Git artifacts + Task Manifest (#4). No local-only authority. |
 
 ## License and reuse constraints
 

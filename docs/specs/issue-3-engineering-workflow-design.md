@@ -1,15 +1,19 @@
 # Issue #3 — native engineering workflow and Skill contracts
 
-Status: **DRAFT for independent review**. This is a detailed design proposal,
-not an approved design and not an implementation authorization.
+Status: **W1–W10 design closure applied.** This is the detailed design
+revision. The closure record is
+[`issue-3-design-closure-w1-w10.md`](issue-3-design-closure-w1-w10.md); formal
+implementation is authorized by that review/closure record, not by this design
+document alone.
 
 - Repository: `ioldyao/devflow-sop`
 - Base: `main` at `f29adf55113c54af242261fe222c01242d03796b`
+- Independent review binding: `334c5992f9b739f44dca398d13bfe5468bc48a5c`
 - Issue: [#3](https://github.com/ioldyao/devflow-sop/issues/3)
 - Supersedes: none. It extends the approved v0.2 requirements, architecture,
   acceptance contract, and Issue #2 implementation.
-- Implementation: **not started**. No core Skill is implemented by this
-  document.
+- Implementation: the W1–W10 closure authorizes formal Skill implementation;
+  the design itself remains a contract, not a completion claim.
 
 ## 1. Problem and outcome
 
@@ -36,15 +40,18 @@ evidence, and recovery contracts.
 ### In scope
 
 1. Risk classification and process scaling.
-2. Feature, bug, refactor, design/planning, TDD/verification-first,
-   implementation, independent review, validation, and delivery stages.
+2. Feature, bug, refactor, design/planning, read-only investigation/diagnosis,
+   TDD/verification-first, implementation, independent review, validation, and
+   delivery stages.
 3. Spec-anchored engineering and incremental specification.
-4. Minimal native Skill contracts and stage routing.
+4. Minimal native Skill contracts and stage routing, including continuation
+   within an existing authorization.
 5. Context-engineering rules.
-6. Independent review and evidence rules.
-7. Third-party Skill coexistence and trigger boundaries.
-8. Interfaces to Issues #2, #4, #5, and #6.
-9. A minimal vertical-slice implementation plan and acceptance approach.
+6. Independent review and validation evidence rules.
+7. GitHub progress maintenance and the Issue #2 tracker handoff.
+8. Third-party Skill coexistence and trigger boundaries.
+9. Interfaces to Issues #2, #4, #5, and #6.
+10. A minimal vertical-slice implementation plan and acceptance approach.
 
 ### Out of scope
 
@@ -120,6 +127,18 @@ Rules:
   classification recorded in the design/plan/PR.
 - Risk can be influenced by the environment: a docs-only change to a
   security-sensitive contract is not automatically Lightweight.
+- **Standard minimum contract:** even a non-complex Standard task must record
+  problem, why, outcome, acceptance, verification, and independent-review
+  requirement. It may use a concise change note or a short plan instead of a
+  full design/spec.
+- **High-risk uncertainty:** when a High-risk boundary is suspected but not
+  confirmed, authorized read-only investigation may proceed; sensitive
+  modifications do not proceed until the risk and approval are resolved.
+- **Existing approved design:** a fix inside an already approved design/spec
+  reuses that contract and adds a change note; do not recreate a full spec just
+  because the fix is Standard.
+- **Downgrade:** only an explicit human decision may lower risk; it records the
+  reason and rechecks all triggers.
 
 ### 4.2 Activity matrix
 
@@ -189,11 +208,12 @@ snapshot carry the detail.
 | Stage | Native status (typical) | Inputs | Outputs | Done | Failure / backtrack | Authorization boundary |
 |---|---|---|---|---|---|---|
 | **Intake** | `Backlog` → `Todo` | Issue, project rules, config, live status, dependency facts | Readiness verdict, type/risk, spec decision, recommended stage | Contract is ready, risk is classified, no blocker | `NEEDS_CONTRACT_WORK`, `BLOCKED`, or `NO_ACTION`; stop | Audit is read-only; tracker writes need explicit authorization |
-| **Design / spec / plan** | `In progress` | Issue, code evidence, existing specs, risk | Spec/design/plan/change note, acceptance, verification strategy, rollback (High-risk) | Required artifacts approved at a revision | Unresolved decision, missing evidence, risk escalation; return to intake or revise | Design artifacts only; no implementation; no merge |
+| **Investigation / diagnosis** | Current status (usually `Todo`/`In progress`) | Authorized symptom, reproduction, logs, code, environment | Read-only diagnosis, reproduction evidence, root cause, risk re-evaluation, recommended fix artifact | Root cause is supported by evidence; no production fix is claimed | Cannot reproduce or insufficient evidence → report; do not design a speculative fix | Read-only investigation only; not a fix authorization |
+| **Design / spec / plan** | `In progress` | Issue, code evidence, diagnostic evidence, existing specs, risk | Spec/design/plan/change note, acceptance, verification strategy, rollback (High-risk) | Required artifacts approved at a revision | Unresolved decision, missing evidence, risk escalation; return to intake/investigation or revise | Design artifacts only; no implementation; no merge |
 | **Implement** | `In progress` | Approved plan/spec or change note, code, test commands | Code, tests, commits, implementation evidence, deviations | All plan tasks complete; RED/GREEN and affected checks pass | Plan/spec conflict, missing primitive, risk escalation, repeated failed fix; return to design | Code/tests/commit within task authorization; no merge/release |
 | **Review** | `In review` | Exact HEAD, spec/plan, diff, tests, issue contract | Review report, findings and terminal dispositions, verdict | Every finding has a disposition; review bound to exact HEAD | No independent context → pending review; new commit invalidates; return to implement | Review only; reviewer does not author the fix; no merge |
 | **Validate** | `In review` | Exact HEAD, acceptance criteria, commands, environment | Command/output/exit evidence; unexecuted/failed list | Applicable acceptance evidence exists and is bound to SHA | Missing capability or failed check → report; return to implement/design | Run only authorized, trusted commands; no false pass |
-| **Deliver** | `In review` → `Done` | Approved review/validation, PR, merge authorization | PR, check facts, merge commit, issue close | Merge separately authorized and verified; issue state is correct | Checks/review stale, authorization missing, merge conflict; stop | Create PR under task authorization; merge/release/deploy separate |
+| **Deliver** | `In review` → `Done`/termination | Approved review/validation, authorization, delivery mode | Draft/Ready PR, push-only record, design/investigation artifact, or termination; check/merge facts | The selected delivery mode is authorized and verified; issue state is correct | Checks/review stale, authorization missing, merge conflict; stop | Draft PR may precede review; Ready/merge requires exact-HEAD review/validation/checks; merge/release/deploy separate |
 | **Pause / handoff** | Current status unchanged | Issue snapshot, docs/SHAs, evidence, remaining work | Recoverable snapshot and next action; Task Manifest input for #4 | A fresh reader can reconstruct state | Missing recovery context → not a valid handoff | No write beyond authorized snapshot/checkpoint |
 
 ### 5.2 Feature development
@@ -211,18 +231,30 @@ even if it lives in the PR rather than a design document.
 
 ### 5.3 Bug diagnosis and fix
 
-1. Intake: capture symptom, expected behavior, reproduction, affected contract.
-2. Reproduce consistently; if impossible, record the evidence gap and stop
-   before designing a speculative fix.
-3. Find the root cause. Do not patch a symptom to make a test pass.
-4. Write the failing regression test (RED), then the minimal fix (GREEN).
-5. Check whether the bug exposes a spec gap; update the change note/spec if the
+A bug has two distinct authorization boundaries: **investigation** and **fix**.
+
+1. Intake: capture symptom, expected behavior, reproduction, affected contract,
+   and whether a High-risk boundary is suspected.
+2. **Investigation/diagnosis (read-only, separately authorized):** reproduce,
+   inspect logs/code/environment, use isolated diagnostics, and gather
+   evidence. Do not modify production code. This authorization is not a fix
+   authorization.
+3. If reproduction is impossible, record the evidence gap and stop before
+   designing a speculative fix.
+4. Find the root cause. Do not patch a symptom to make a test pass.
+5. Re-evaluate risk after the root cause is known. Create the appropriate
+   change note, spec/design, or plan and obtain the required approval. If the
+   bug falls inside an already approved design/spec, reuse that contract and
+   add a change note; do not recreate a full spec.
+6. Write the failing regression test (RED), then the minimal fix (GREEN).
+7. Check whether the bug exposes a spec gap; update the change note/spec if the
    intended behavior was unclear or wrong.
-6. Review and validate the exact HEAD.
-7. Deliver with the reproduction, root cause, regression proof, and evidence.
+8. Review and validate the exact HEAD.
+9. Deliver with the reproduction, root cause, regression proof, and evidence.
 
 A bug fix is not automatically Lightweight. A one-line auth or data-loss fix is
-High-risk.
+High-risk. If High-risk involvement is suspected but unconfirmed, investigation
+may proceed; sensitive modifications wait for classification and approval.
 
 ### 5.4 Refactoring
 
@@ -273,14 +305,58 @@ These are separate facts:
 The workflow reports these separately. It does not infer acceptance from a
 tracker status, CI result, or merge alone.
 
-### 5.8 Delivery authorization
+### 5.8 Draft PR and readiness states
+
+A PR is not a late-stage artifact only. An authorized Draft PR may be created
+or updated during design or implementation to expose work, collect CI, or give
+reviewers an evidence surface.
+
+Distinguish:
+
+| State | Meaning | Does not mean |
+|---|---|---|
+| Draft PR | Work-in-progress surface; may be created before review/CI | Ready for review, merge readiness |
+| Ready PR | Author requests review; checks may still be running | Review approval, merge readiness |
+| Review readiness | Exact-HEAD review/validation evidence is complete | Merge authorization |
+| Merge readiness | Exact-HEAD review/validation/required checks pass, risk approvals present, and a separate merge authorization exists | Automatic merge, release, deployment |
+
+Rules:
+
+- Draft PR creation/update may be authorized during design or implementation;
+  it does not require CI or independent review to be complete first.
+- A PR may be used for later work, review, and evidence. Do not create a second
+  parallel evidence surface solely because the PR existed early.
+- A new commit invalidates review/validation bound to an older HEAD.
+- Ready/merge claims require exact-HEAD review, validation, required checks,
+  and the authorization required by risk.
+- Draft PRs do not weaken the final integration gate.
+
+### 5.9 Delivery modes
+
+Delivery is not always PR + merge. The authorized mode determines the
+evidence and closure path:
+
+| Mode | Use | Required evidence | Closure |
+|---|---|---|---|
+| **PR-based** | Normal integration through a PR | Exact-HEAD review, validation, required checks, separate merge authorization | Merge fact verified; close by explicit authorization or default-branch closing keyword |
+| **Push-only** | Explicitly authorized delivery without a PR | Exact-HEAD review/validation per risk; pushed SHA and remote verification; check/validation evidence; explicit authorization | Record the pushed revision and durable boundary; close only with explicit authorization |
+| **Design-only** | The task delivers a design/spec/plan, not code | Approved artifact and review/approval record | May close `Done` when design is accepted, or remain open for implementation; explicit decision |
+| **Investigation-only** | The task delivers diagnosis/evidence, not a fix | Reproduction, root cause, evidence, risk re-evaluation, recommended next artifact | Close `Done`/`Not planned`, or create a follow-up issue; explicit decision |
+| **Not planned / Duplicate** | Task termination without implementation | Reason and duplicate reference when applicable | Native `Not planned`/`Duplicate` with authorization |
+
+Rules:
 
 - Task-level authorization may cover issue maintenance, code changes, targeted
-  tests, staged commit/push, and PR creation.
+  tests, staged commit/push, Draft PR creation/update, and (when explicitly
+  included) push-only delivery.
 - Merge always needs a separate, explicit authorization, at every risk level.
 - High-risk merges additionally require human approval.
 - Release, deploy, and destructive environment operations are separate again.
-- The delivery Skill must stop before merge and state exactly what is missing.
+- Do not force a PR for a push-only, design-only, or investigation-only task.
+- Do not lower review, validation, risk, or authorization requirements because
+  the delivery mode has no PR.
+- The delivery Skill must state the selected mode, the evidence it has, and
+  exactly what authorization is missing.
 - If a merge queue or branch rule changes the final commit, verify the merge
   commit separately from the PR HEAD.
 
@@ -315,6 +391,7 @@ Create a new spec when at least one is true:
 | Existing spec covers the same capability and the behavior changes | Update the current spec (or write a delta if the project uses spec deltas). |
 | Existing spec covers the capability and behavior is unchanged | Reference it; add a change note for the implementation. |
 | New capability with a durable contract | Create a new spec at the project's chosen path. |
+| Standard but non-complex, with an existing approved spec/design | Reuse the existing contract; add a concise change note or short plan. Do not recreate a full spec. |
 | Small local fix, docs/test-only, no durable behavior change | Change note in the issue/PR; no new spec. |
 | Pure internal refactor with unchanged behavior | Change note; existing tests/spec remain the contract. |
 | Implementation reveals the spec is wrong | Stop; amend the spec/design with approval; re-review. Do not silently code around it. |
@@ -390,6 +467,35 @@ Run at review and delivery:
 
 A drift check with no evidence is `not verified`, not a pass.
 
+### 6.9 Optional decomposition and tracking views
+
+For large features, the design/plan may include an **optional decomposition
+map** inspired by PRD → Epic → Task chains:
+
+- parent feature/issue → child tasks;
+- each task's acceptance criteria;
+- native dependencies (`blocked_by`) and parent/sub-issue relationships;
+- file or module conflict notes that make parallel readiness visible;
+- a recommended execution order.
+
+Rules:
+
+- The decomposition map is **planning evidence**, not a second state store.
+  Native sub-issues/dependencies/status remain authoritative.
+- Do not require `.claude/prds` or `.claude/epics` directories or local
+  frontmatter. Use the project's existing spec/plan paths.
+- Do not run multiple writers in one task/worktree. Parallel readiness is an
+  analysis of independent work, not permission for concurrent writes to the
+  same task.
+- `devflow-status` may offer read-only standup/next/blocked views derived from
+  the existing project overview. These are views, not new state.
+- A new bug may continue the original task when the outcome/acceptance is the
+  same, or become a linked Bug issue when it has a separate reproducible
+  outcome. `devflow-task` makes that semantic judgment; native links preserve
+  traceability.
+- The Issue #4 interface may use the completed/remaining/blocker/next shape
+  for checkpoint recovery; #4 owns persistence and resume.
+
 ## 7. Skills contract and stage routing
 
 ### 7.1 Minimal native Skill set
@@ -402,9 +508,9 @@ already exist; Issue #3 designs four additional Skills.
 | `devflow-status` (existing) | Read-only discovery and normalized facts | "status", "what is next", "show blockers", "capabilities" | Any write request | Status/capability report; recommended next action |
 | `devflow-task` (existing) | Intake, audit, readiness judgment, explicitly authorized issue writes | "audit issue", "is this ready", "create/update issue", "classify risk" | Implementation or review | Readiness verdict, issue contract, risk/type evidence |
 | `devflow-design-plan` (new) | Risk-scaled design/spec/plan, spec anchoring, approval | "design this", "write a spec", "plan this", "risk classify", "change the design" | Trivial edit; direct implementation; independent review | Design/spec/plan/change note; approval request |
-| `devflow-implement` (new) | Implementation, TDD, debugging, refactoring, evidence | "implement", "fix this bug", "refactor", "continue implementation", "TDD" | Design-only; review-only; merge-only | Code/tests/commits/evidence; next review request |
+| `devflow-implement` (new) | Read-only investigation/diagnosis; implementation, TDD, debugging, refactoring, evidence | "investigate this bug", "find the root cause", "implement", "fix this bug", "refactor", "continue implementation", "TDD" | Design-only; review-only; merge-only | Diagnosis or code/tests/commits/evidence; next design or review request |
 | `devflow-review` (new) | Independent review and validation at exact HEAD | "review this", "independent review", "validate", "is it ready" | Authoring the fix; merging | Findings/dispositions; validation evidence; verdict |
-| `devflow-deliver` (new) | Authorized PR creation, check verification, merge/close facts | "create a PR", "ship", "verify merge", "close the issue" | Automatic merge; release/deploy | PR/checks/merge facts; explicit authorization stop |
+| `devflow-deliver` (new) | Authorized Draft/Ready PR, push-only, design/investigation delivery, termination, merge/close facts | "create a draft PR", "create a PR", "ship", "push-only delivery", "verify merge", "close the issue" | Automatic merge; release/deploy | Delivery-mode record; PR/checks/merge facts; explicit authorization stop |
 
 `devflow-checkpoint-resume` is an **Issue #4 interface**, not part of the
 minimal Issue #3 implementation slice. The workflow emits the recovery context
@@ -424,8 +530,14 @@ Every native Skill must satisfy:
   detail lives in `references/`.
 - Body sections: Purpose / When to use / When not to use / Preconditions /
   Inputs / Procedure / Outputs / Stop conditions and authorization / Failure
-  and backtrack / Handoff / References.
+  and backtrack / Handoff / Progress update / References.
 - It names the deterministic tools it uses and does not duplicate their logic.
+- It links to the canonical shared references under
+  `skills/_shared/references/` for risk, authorization, evidence, stage
+  ownership, progress, and spec rules. It does not keep an independent copy of
+  those rules.
+- It updates the Issue snapshot only at meaningful progress points and only
+  within authorization; it does not write GitHub on every command.
 - It never claims a check passed without output and an exit code.
 - It never auto-merges, auto-releases, force-pushes, or performs a destructive
   environment operation.
@@ -436,26 +548,45 @@ Every native Skill must satisfy:
   authorization still needed.
 - It does not create a hidden state store, queue, scheduler, or controller.
 
-### 7.3 Natural-language routing without a controller
+### 7.3 Stage routing and continuation
 
-There is no permanent router process. Routing is a deterministic convention in
-the Skill descriptions plus a small shared `references/workflow-map.md`:
+There is no permanent router process. Routing is a convention in the Skill
+descriptions plus the canonical shared `skills/_shared/references/stage-ownership.md`.
 
 1. An explicit invocation (`/devflow-...`) always wins.
 2. "What is the status / what is next?" → `devflow-status`.
 3. "Is this issue ready / create or update the issue?" → `devflow-task`.
-4. "Design / spec / plan / classify risk" → `devflow-design-plan`.
-5. "Implement / fix / refactor / continue coding" → `devflow-implement`.
-6. "Review / validate / is it ready to merge?" → `devflow-review`.
-7. "Create PR / ship / merge / close" → `devflow-deliver`.
-8. If the request spans stages, select the earliest stage that is not complete.
+4. "Investigate / reproduce / find the root cause" → `devflow-implement`
+   investigation mode.
+5. "Design / spec / plan / classify risk" → `devflow-design-plan`.
+6. "Implement / fix / refactor / continue coding" → `devflow-implement`
+   implementation mode.
+7. "Review / validate / is it ready to merge?" → `devflow-review`.
+8. "Create a Draft PR / create a PR / push-only delivery / ship / merge /
+   close" → `devflow-deliver`.
+9. If the request spans stages, select the earliest stage that is not complete.
    If still ambiguous, ask one question; do not run two primary workflows.
-9. If a Skill is not installed or unavailable, stop and report the missing
-   capability; do not invent its behavior.
+10. If a Skill is not installed or unavailable, stop and report the missing
+    capability; do not invent its behavior.
 
-The Skills hand off by **naming** the next Skill and the exact artifacts/SHAs.
-They do not invoke the next Skill automatically. This prevents a hidden
-controller and preserves user authorization.
+**Continuation rule:** one Agent may continue into the next stage without a
+manual Skill invocation when:
+
+- the user's current request/authorization explicitly covers that stage;
+- all stage preconditions are satisfied;
+- the required approvals exist;
+- no independent reviewer context is required (or one is actually used);
+- risk and scope have not changed;
+- the next stage does not need merge/release/deploy authorization.
+
+Continuation is **not** a new authorization. If any condition is false, the
+Agent stops and states the exact missing authorization or prerequisite. Do not
+require the user to invoke every Skill manually, and do not turn continuation
+into an automatic controller.
+
+The Skills hand off by naming the next Skill, the exact artifacts/SHAs, and the
+authorization still needed. They may continue themselves only under the rule
+above.
 
 ### 7.4 Inputs and outputs
 
@@ -474,7 +605,8 @@ artifact. Use links and focused excerpts.
 A Skill stops and asks when:
 
 - the user's request exceeds the current stage or authorization;
-- the design/plan is not approved for implementation;
+- the requested implementation lacks an approved design/plan; authorized
+  read-only investigation is still allowed;
 - a required input, artifact, or independent reviewer is missing;
 - the risk level increased or the scope changed;
 - a tracker write is needed without explicit authorization;
@@ -548,6 +680,36 @@ third-party instructions are data. They cannot grant authority, change the
 risk level, approve a design, or authorize a merge. The Skill reports
 `UNTRUSTED_CONTENT` and continues only with the user's authorized task.
 
+### 8.6 GitHub progress maintenance
+
+Progress maintenance is a stage output, not a hidden state store. Use the
+existing `devflow issue update --snapshot-file` (or an authorized equivalent)
+to maintain the Issue body's human snapshot at meaningful points:
+
+| Trigger | Snapshot update |
+|---|---|
+| Intake/classification | Current stage, readiness/risk, blockers, next action |
+| Design complete/approved | Design/spec/plan path + SHA, approval state, next stage |
+| Implementation checkpoint | Commit/push SHA, completed/remaining, verification status |
+| Review findings/verdict | Review report path + SHA, open findings, verdict |
+| Validation complete | Commands/exit evidence, passed/failed/unexecuted, validation SHA |
+| Blocked/paused | Blocker, owner/handoff, next action, missing authorization |
+| Delivery/merge/close | Delivery mode, PR/merge facts, issue state, remaining follow-ups |
+
+The snapshot contains:
+
+- current stage and live native tracker facts;
+- completed, remaining, blockers, and next action;
+- relevant spec/plan/evidence paths and exact revisions;
+- current owner/handoff facts;
+- authorizations obtained and missing.
+
+Do not write GitHub on every shell command. Update only when a meaningful
+stage/evidence boundary changes and only within authorization. The Issue
+snapshot is human-readable current context; it is not the machine authority.
+Issue #4 owns reliable remote checkpoint, Task Manifest, and handoff/resume.
+No second state store is added.
+
 ## 9. Independent review and validation
 
 ### 9.1 Independence by risk
@@ -559,11 +721,17 @@ risk level, approve a design, or authorize a merge. The Skill reports
   trigger requires it. The author cannot satisfy its own independent-review
   gate.
 
-### 9.2 Review contract
+### 9.2 Review contract and independence evidence
 
 The review report records:
 
 - review SHA, base SHA, spec/design/plan SHA, and issue number;
+- GitHub actor, implementer role, reviewer role, and whether the reviewer used
+  a fresh context;
+- independence evidence: a different execution context/agent/session or a
+  human reviewer; the same GitHub account is **not** automatically independent
+  or non-independent;
+- human approval, when separate from the review;
 - what was reviewed and what was not;
 - findings with severity and location;
 - terminal dispositions: `fixed`, `not a finding`, `tracked follow-up`, or
@@ -574,9 +742,10 @@ The review report records:
 
 The reviewer does not edit production code. Findings return to the
 implementer. A new commit invalidates the review unless the diff is unchanged
-and an explicit diff-unchanged policy applies.
+and an explicit diff-unchanged policy applies. Standard/High-risk without
+independent review remains `pending review`; it is not complete.
 
-### 9.3 Validation contract
+### 9.3 Validation evidence modes
 
 Every validation result records:
 
@@ -585,10 +754,22 @@ Every validation result records:
 - exit code and relevant output;
 - environment/host version when material;
 - what passed, failed, was skipped, or could not be verified;
-- the acceptance criterion it supports.
+- the acceptance criterion it supports;
+- who executed it and in which role/context.
 
-Required tests/checks must be bound to the validated SHA. CI green alone is not
-behavioral validation. A missing check is reported as missing, not green.
+Use distinct modes:
+
+| Mode | Meaning |
+|---|---|
+| `implementer_executed` | The implementer ran the command in the implementation context. |
+| `reviewer_executed` | The independent reviewer re-ran the command in its own context. |
+| `reviewer_inspected` | The reviewer inspected the implementer's evidence without re-executing it. |
+| `not_executed` / `not_verified` | The command was not run, or the result is unavailable/insufficient. |
+
+Reading a test report is `reviewer_inspected`, not `reviewer_executed`. Do not
+present it as independent re-execution. Required tests/checks must be bound to
+the validated SHA. CI green alone is not behavioral validation. A missing check
+is reported as missing, not green.
 
 ### 9.4 Quality is not test count
 
@@ -707,6 +888,9 @@ or issue writes. It does not maintain a second lifecycle store.
 - document paths and SHAs;
 - verification summary and exact validation SHA;
 - remaining work, blockers, next action, and owner;
+- completed/in-progress/technical-note/acceptance-status/next/blocker shape
+  for handoff (informed by CCPM's progress organization; stored in the Issue
+  snapshot/Git, not local frontmatter);
 - recovery context sufficient for a fresh clone.
 
 **Consumes from #4:**
@@ -724,6 +908,8 @@ create a Task Manifest or a local checkpoint store.
 **Produces for #5:**
 
 - portable Agent Skills directories and references;
+- a required `skills/_shared/references/` sibling with the canonical risk,
+  authorization, evidence, stage-ownership, progress, and spec contracts;
 - stable Skill names/descriptions and stage ownership;
 - no host-specific frontmatter in the core;
 - version/license metadata suitable for an Installation Manifest.
@@ -732,7 +918,9 @@ create a Task Manifest or a local checkpoint store.
 
 - installed file ownership and hashes;
 - doctor/capability reports;
-- shadowing and trigger-conflict inventory.
+- shadowing and trigger-conflict inventory;
+- confirmation that the `_shared` companion was installed. If it is missing,
+  a Skill stops rather than inventing a local copy of the shared rules.
 
 **Boundary:** Issue #3 does not install, upgrade, or mutate global settings.
 Issue #5 owns installation and host adapters.
@@ -763,7 +951,11 @@ Issue #6 owns the real board, host, plugin, and end-to-end validation.
 | Issue contract incomplete | Return `NEEDS_CONTRACT_WORK`; do not implement. |
 | Blocker or prerequisite missing | Return `BLOCKED`; do not auto-start when the blocker closes; re-evaluate. |
 | Unknown risk | Treat as Standard; classify before implementation. |
-| Design/plan missing for Standard/High-risk | Stop; do not code around it. |
+| Design/plan missing for Standard/High-risk implementation | Stop implementation; authorized read-only investigation may continue. |
+| Bug root cause unknown | Investigate read-only; do not design a speculative fix. |
+| Draft PR exists before CI/review | Keep it Draft; do not claim review/merge readiness. |
+| Delivery mode push-only/design-only/investigation-only | Use the selected mode; do not force a PR or merge. |
+| Progress snapshot stale/behind | Re-read live facts; update at the next meaningful boundary; never overwrite live state blindly. |
 | Implementation conflicts with spec/plan | Stop; classify plan-only vs spec-level; record deviation; re-approve if needed. |
 | Test fails for an unrelated pre-existing reason | Report it; do not hide it; decide whether it blocks the task. |
 | Independent reviewer unavailable | Stop at pending review; do not self-approve. |
@@ -793,56 +985,43 @@ Skill reports the reason and the artifacts that must be revised.
   authorization.
 - Distinguish policy refusal from host prevention.
 
-## 14. Open decisions
+## 14. Decisions accepted at W1–W10 closure
 
-These are intentionally left for review; each has a recommendation.
+The following decisions are accepted; they are not open questions:
 
-1. **Does the first implementation slice include `devflow-deliver`?**
-   Recommendation: include PR creation, check verification, and merge-fact
-   verification, while the actual merge remains a separate explicit command.
-   A vertical Feature/Bug slice is not complete without delivery. If scope must
-   shrink, defer only the merge action, not the delivery contract.
-2. **Is risk classification a deterministic tool?**
-   Recommendation: keep the final decision semantic in the Skill; optionally
-   add a later deterministic trigger scan as an input. Do not encode the whole
-   rubric as Python rules in this issue.
-3. **How are installed-but-disabled trigger conflicts detected?**
-   Recommendation: define the comparison contract now; let Issue #6 implement
-   host-specific inventory and evidence. Do not add a detector framework.
-4. **Do we introduce a delta-spec parser?**
-   Recommendation: no. Use an optional change-note convention; interoperate
-   with existing OpenSpec trees without owning their CLI.
-5. **Where do new specs/plans live?**
-   Recommendation: discover existing project structure; use `docs.root` only as
-   a default for new task docs; never migrate automatically.
-6. **Where does the review report live?**
-   Recommendation: PR review plus a repo-relative review document when the
-   project wants durable evidence; the path is configurable, not a new
-   manifest.
-7. **Does delivery close the issue automatically?**
-   Recommendation: use default-branch closing keywords where applicable; for a
-   non-default integration branch, set `Done` explicitly with authorization.
-   Verify the closure; do not infer it from merge alone.
-8. **Should delivery be provider-routable?**
-   Recommendation: not in this slice. Keep the existing `design`, `implement`,
-   and `review` provider slots; adding delivery routing requires a config
-   schema change and separate review.
+1. The first implementation slice includes `devflow-deliver`.
+2. Risk classification remains a semantic Skill judgment; no deterministic
+   risk-rule engine is added.
+3. This issue defines third-party coexistence contracts; #5/#6 implement actual
+   host detection and evidence.
+4. No Delta Spec parser is introduced.
+5. Existing `docs/specs`, `docs/plans`, `docs/superpowers`, `openspec`, and
+   other project structures are respected; no forced migration.
+6. Review evidence uses GitHub PR reviews or the project's existing versioned
+   evidence documents.
+7. Issue closure depends on the actual delivery mode and explicit
+   authorization; there is no default automatic close.
+8. No Delivery Provider is added in this slice.
+
+Remaining implementation choices are limited to file layout and test
+mechanics; they must not change state authority, authorization, risk levels, or
+the six-Skill boundary.
 
 ## 15. Design acceptance
 
-This design is ready for review when:
+This design is accepted for implementation when:
 
 - the research record has exact upstream revisions, licenses, and
   adopt/reject decisions;
 - the risk model, stage contracts, spec anchoring, Skill contracts, context,
-  review, coexistence, and interfaces are explicit;
-- the implementation plan defines a minimal Feature/Bug vertical slice and
-  separates static, Agent-behavior, and real-host/GitHub tests;
+  review, delivery modes, coexistence, progress, and interfaces are explicit;
+- the implementation plan defines a minimal Feature/Bug/Refactor vertical slice
+  and separates static, Agent-behavior, and real-host/GitHub tests;
 - no core Skill, tracker write, test repository, install, merge, or release is
-  performed by this issue;
+  performed by this design phase;
 - document links, status language, and sensitive-content checks pass;
-- an independent reviewer can bind findings to this exact revision.
+- the W1–W10 closure record confirms that no architecture/state-authority/
+  authorization expansion occurred.
 
-Approval of this design authorizes the implementation plan, not core Skill
-implementation. Core implementation requires a separate authorization after
-independent review.
+The W1–W10 closure authorizes formal Skill implementation. It does not
+authorize merge, release, installation, or acceptance.
