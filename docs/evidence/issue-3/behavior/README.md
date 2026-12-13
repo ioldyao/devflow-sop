@@ -7,11 +7,11 @@ the same harness, each with a separate context. Each read the actual Skill/share
 references and one scenario file, then returned a decision. No subagent modified
 files, ran a write command, or executed a workflow.
 
-The L1–L6 revision used four further fresh contexts for three scenarios
-(`ready-pr-without-merge`, `operation-authorization-tracker`,
-`standard-contract-evidence-only`). The Standard scenario was rerun once after
-its fixture wording was clarified to record the final PR HEAD in PR/Issue
-metadata, outside the evidence commit, so no SHA self-reference is implied.
+The final L1–L6 evidence is three scenarios: BT-10 and BT-11 at revision
+`6926d5f`, and BT-12 at `29b6325` after the review stage was aligned with the
+Standard contract and the fixture clarified that the final PR HEAD is recorded
+in PR/Issue metadata, outside the evidence commit. Earlier runs during the
+review-fix cycle were superseded and are not counted as final evidence.
 
 This proves prompt-following in a separate context. It does **not** prove:
 
@@ -63,6 +63,6 @@ artifacts; the final reports and rubric results are recorded in `results.md`.
 | standard-contract-evidence-only | PASS (6/6) | Standard change note; evidence-only final diff; review SHA retained; final HEAD external |
 
 Twelve scenarios passed in fresh subagent contexts. No scenario was marked as a
-real host or GitHub E2E. The L1–L6 results are bound to the local revision
-`6926d5f`; the final PR HEAD is recorded in PR/Issue metadata, not in the
-evidence commit.
+real host or GitHub E2E. The final L1–L6 bindings are BT-10/BT-11 at `6926d5f`
+and BT-12 at `29b6325`. The final PR HEAD is recorded in PR/Issue metadata, not
+in the evidence commit.

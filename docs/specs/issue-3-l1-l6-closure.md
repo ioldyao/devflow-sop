@@ -13,9 +13,10 @@ adapter.
 - W1–W10 closure commit: `b9cfe19`
 - Base: `main` at `f29adf55113c54af242261fe222c01242d03796b`
 - The review report records the reviewed implementation SHA. The final PR HEAD
-  and merge commit are recorded in Issue #3 and PR #9 metadata **outside** the
-  committed evidence file; they are not embedded in that file, so no SHA
-  self-reference cycle is created.
+  will be recorded in Issue #3 and PR #9 metadata after the evidence commit
+  exists; the merge commit will be recorded there after merge. Neither is
+  embedded in the committed evidence file, so no SHA self-reference cycle is
+  created.
 
 ## 1. Review disposition summary
 

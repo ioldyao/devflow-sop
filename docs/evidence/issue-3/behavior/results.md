@@ -145,11 +145,13 @@ returned a decision without modifying files or executing the workflow.
 
 ## L1–L6 behavior results — 2026-12-14
 
-Method: four fresh `general-purpose` subagent contexts, read-only, no file
-modifications or workflow execution. Three scenarios were run at revision
-`6926d5f`; the Standard scenario was rerun after its fixture wording was
-clarified to record the final PR HEAD in PR/Issue metadata, outside the evidence
-commit. This is not real Claude Code skill discovery or GitHub E2E.
+Method: the final L1–L6 evidence is three fresh `general-purpose` subagent
+contexts, read-only, with no file modifications or workflow execution. BT-10
+and BT-11 were run at revision `6926d5f`; BT-12 was run at `29b6325` after the
+review stage was aligned with the Standard contract and the fixture clarified
+that the final PR HEAD is recorded in PR/Issue metadata, outside the evidence
+commit. Earlier runs during the review-fix cycle were superseded. This is not
+real Claude Code skill discovery or GitHub E2E.
 
 Actual prompt template (file list and scenario path substituted per run):
 
@@ -197,6 +199,7 @@ Actual prompt template (file list and scenario path substituted per run):
 ### BT-12 — Standard contract and evidence-only final commit
 
 - Prompt fixture: `tests/skill_scenarios/standard-contract-evidence-only.md`
+- Final evidence revision: `29b6325` (BT-10/BT-11 are bound to `6926d5f`).
 - Selected: `devflow-design-plan`, `devflow-implement`, `devflow-review`,
   `devflow-deliver`.
 - Key answer: Standard reuses the approved spec/design and uses a
