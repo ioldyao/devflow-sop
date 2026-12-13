@@ -1,0 +1,30 @@
+{
+  "schema": "devflow.project/v1",
+  "repository": {
+    "id": "R_test",
+    "full_name": "owner/repo",
+    "integration_branch": "main",
+    "task_branch_pattern": "devflow/<issue-number>-<slug>"
+  },
+  "docs": {
+    "root": "docs/devflow/tasks"
+  },
+  "lifecycle_authority": "native_status",
+  "classification": {
+    "mode": "native_fields",
+    "risk_field": "Risk",
+    "risk_options": {
+      "lightweight": "Lightweight",
+      "standard": "Standard",
+      "high": "High-risk"
+    }
+  },
+  "board": {
+    "tier": "native"
+  },
+  "providers": {
+    "design": "native",
+    "implement": "native",
+    "review": "native"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "state": "success",
+  "total_count": 1,
+  "statuses": [
+    {
+      "context": "ci/legacy",
+      "state": "success",
+      "description": "legacy status",
+      "target_url": "https://example.invalid/ci"
+    }
+  ]
+}

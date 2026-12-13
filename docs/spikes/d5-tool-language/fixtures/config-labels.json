@@ -1,0 +1,20 @@
+{
+  "schema": "devflow.project/v1",
+  "repository": {
+    "id": "R_kgDOExample",
+    "full_name": "ioldyao/devflow-sop",
+    "integration_branch": "main"
+  },
+  "lifecycle_authority": "labels",
+  "classification": {
+    "mode": "labels",
+    "risk_field": null
+  },
+  "board": {
+    "tier": "compatible"
+  },
+  "providers": {
+    "design": "native",
+    "implement": "native"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "error": {
+    "code": "UNSUPPORTED",
+    "detail": {
+      "available": [
+        "Task",
+        "Bug",
+        "Feature"
+      ],
+      "type": "Epic"
+    },
+    "message": "requested issue type is not available"
+  },
+  "ok": false
+}

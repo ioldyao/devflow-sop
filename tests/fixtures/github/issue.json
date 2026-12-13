@@ -1,0 +1,19 @@
+{
+  "number": 42,
+  "title": "Implement native status query",
+  "state": "open",
+  "html_url": "https://github.com/owner/repo/issues/42",
+  "updated_at": "2026-12-13T00:00:00Z",
+  "body": "## Problem\nUsers cannot see the current task state.\n\n## Why\nSessions are disposable.\n\n## Outcome\nThe state is visible without writes.\n\n## Acceptance\nRead-only status reports the native state.",
+  "status": {
+    "name": "In progress",
+    "category": "started"
+  },
+  "issue_type": {
+    "name": "Feature"
+  },
+  "labels": [
+    {"name": "devflow:kind/feature"}
+  ],
+  "milestone": null
+}

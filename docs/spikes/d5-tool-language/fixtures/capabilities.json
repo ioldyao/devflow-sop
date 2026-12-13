@@ -1,0 +1,50 @@
+{
+  "auth": {
+    "method": "classic_pat",
+    "scopes": [
+      "repo",
+      "read:org"
+    ],
+    "actor": "ioldyao"
+  },
+  "repository": {
+    "id": "R_kgDOExample",
+    "full_name": "ioldyao/devflow-sop",
+    "default_branch": "main"
+  },
+  "features": {
+    "planning_statuses": {
+      "state": "supported",
+      "evidence": "HTTP 200; 7 statuses"
+    },
+    "issue_types": {
+      "state": "supported",
+      "evidence": "HTTP 200; 3 types"
+    },
+    "issue_fields": {
+      "state": "unauthorized",
+      "evidence": "HTTP 403; read:user missing"
+    },
+    "sub_issues": {
+      "state": "supported",
+      "evidence": "HTTP 200"
+    },
+    "dependencies": {
+      "state": "temporarily_unavailable",
+      "evidence": "HTTP 503"
+    },
+    "projects": {
+      "state": "unauthorized",
+      "evidence": "read:project missing"
+    },
+    "repository_board": {
+      "state": "unknown",
+      "evidence": "UI-only; not observed",
+      "verified": false
+    },
+    "labels": {
+      "state": "supported",
+      "evidence": "HTTP 200"
+    }
+  }
+}

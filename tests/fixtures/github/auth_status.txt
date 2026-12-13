@@ -1,0 +1,6 @@
+github.com
+  ✓ Logged in to github.com account octocat
+  - Active account: true
+  - Git operations protocol: ssh
+  - Token: gho_************************************
+  - Token scopes: 'repo', 'read:org'

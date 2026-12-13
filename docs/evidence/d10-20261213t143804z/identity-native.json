@@ -1,0 +1,28 @@
+{
+  "fork": false,
+  "origin": null,
+  "policy_match": true,
+  "policy_mismatch": null,
+  "remotes": [],
+  "repo_root": "/tmp/devflow-d10-run",
+  "repository": {
+    "database_id": 1495130201,
+    "default_branch": null,
+    "full_name": "ioldyao/devflow-d10-20261213t143804z",
+    "has_issues": true,
+    "id": "R_kgDOWR3gWQ",
+    "node_id": "R_kgDOWR3gWQ",
+    "permissions": null,
+    "visibility": "PRIVATE"
+  },
+  "target": {
+    "full_name": "ioldyao/devflow-d10-20261213t143804z",
+    "repository_id": "R_kgDOWR3gWQ",
+    "source": "config"
+  },
+  "upstream": null,
+  "warnings": [
+    "git remote discovery failed: GIT_MISSING",
+    "no git remotes discovered"
+  ]
+}

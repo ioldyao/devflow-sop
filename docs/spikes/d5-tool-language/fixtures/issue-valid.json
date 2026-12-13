@@ -1,0 +1,59 @@
+{
+  "number": 123,
+  "title": "Feature",
+  "state": "open",
+  "status": {
+    "name": "In progress",
+    "category": {
+      "key": "started"
+    }
+  },
+  "issue_type": {
+    "name": "Feature"
+  },
+  "issue_fields": [
+    {
+      "field": "Risk",
+      "value": "Standard"
+    }
+  ],
+  "labels": [
+    "devflow:kind/feature"
+  ],
+  "dependencies": {
+    "blocked_by": [
+      {
+        "number": 120,
+        "state": "OPEN"
+      }
+    ],
+    "blocking": []
+  },
+  "sub_issues": {
+    "total": 2,
+    "completed": 1
+  },
+  "milestone": null,
+  "pagination": {
+    "pages": [
+      {
+        "comments": [
+          {
+            "id": 1
+          }
+        ],
+        "has_next": true
+      },
+      {
+        "comments": [
+          {
+            "id": 2
+          }
+        ],
+        "has_next": false
+      }
+    ]
+  },
+  "updated_at": "2026-12-13T00:00:00Z",
+  "body_hash": "abc"
+}

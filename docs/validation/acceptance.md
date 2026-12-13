@@ -1,6 +1,6 @@
 # Acceptance — v0.2 approved
 
-Status: APPROVED v0.2 acceptance contract (2026-12-13). Approved at review HEAD `716da60ce198e6ba8b5ccbeed086064638528ea7`. Every scenario remains unexecuted; design approval does not mean any scenario passed. The v0.1 record is preserved at [../history/v0.1/acceptance.md](../history/v0.1/acceptance.md). No test repository is created and no environment is modified by this document.
+Status: APPROVED v0.2 acceptance contract (2026-12-13). Approved at review HEAD `716da60ce198e6ba8b5ccbeed086064638528ea7`. A01–A28 have **not** been formally accepted; design approval does not mean any scenario passed. Issue #2 implemented Slice A/B and executed representative D10 main paths, recorded as partial evidence in [`docs/evidence/d10-20261213t143804z/matrix.md`](../evidence/d10-20261213t143804z/matrix.md); blocked/unexecuted rows are limitations, not passes. The Status column below remains authoritative and is not changed by partial evidence. The v0.1 record is preserved at [../history/v0.1/acceptance.md](../history/v0.1/acceptance.md). No new test repository is created by this document.
 
 ## Principles
 

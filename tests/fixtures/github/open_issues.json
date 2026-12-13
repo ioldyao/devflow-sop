@@ -1,0 +1,56 @@
+[
+  {
+    "number": 42,
+    "title": "Implement native status query",
+    "state": "open",
+    "html_url": "https://github.com/owner/repo/issues/42",
+    "updated_at": "2026-12-13T00:00:00Z",
+    "status": {
+      "name": "In progress",
+      "category": "started"
+    },
+    "issue_type": {
+      "name": "Feature"
+    },
+    "labels": [
+      {
+        "name": "devflow:risk/standard"
+      }
+    ],
+    "assignees": [
+      {
+        "login": "alice"
+      }
+    ],
+    "milestone": null
+  },
+  {
+    "number": 43,
+    "title": "Investigate unknown failure",
+    "state": "open",
+    "html_url": "https://github.com/owner/repo/issues/43",
+    "updated_at": "2026-12-13T00:00:00Z",
+    "status": {
+      "name": "Backlog",
+      "category": "backlog"
+    },
+    "issue_type": null,
+    "labels": [],
+    "assignees": [],
+    "milestone": null
+  },
+  {
+    "number": 8,
+    "title": "A pull request in the issues endpoint",
+    "state": "open",
+    "html_url": "https://github.com/owner/repo/pull/8",
+    "pull_request": {
+      "url": "https://api.github.com/repos/owner/repo/pulls/8"
+    },
+    "status": null,
+    "issue_type": null,
+    "labels": [],
+    "assignees": [],
+    "milestone": null
+  }
+]

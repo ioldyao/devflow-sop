@@ -1,0 +1,14 @@
+[
+  {
+    "issue_field_id": 1,
+    "issue_field_name": "Risk",
+    "node_id": "IFV_test",
+    "data_type": "single_select",
+    "value": "Standard",
+    "single_select_option": {
+      "id": 10,
+      "name": "Standard",
+      "color": "yellow"
+    }
+  }
+]

@@ -1,0 +1,12 @@
+{
+  "errors": [
+    "missing schema",
+    "missing repository.id",
+    "invalid lifecycle_authority: unknown",
+    "invalid classification.mode: magic",
+    "invalid board.tier: experimental"
+  ],
+  "normalized": null,
+  "valid": false,
+  "warnings": []
+}

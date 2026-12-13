@@ -1,0 +1,10 @@
+{
+  "error": {
+    "code": "POLICY_REFUSED",
+    "detail": {
+      "label": "devflow:status/todo"
+    },
+    "message": "a lifecycle label requires an explicit lifecycle status"
+  },
+  "ok": false
+}

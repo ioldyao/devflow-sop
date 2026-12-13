@@ -1,0 +1,107 @@
+{
+  "evidence": {
+    "authorization": {
+      "actor": "ioldyao",
+      "credential_method": "oauth",
+      "credential_scope_state": "scopes_present",
+      "credential_scopes": [
+        "admin:public_key",
+        "gist",
+        "read:org",
+        "repo"
+      ],
+      "policy_match": true,
+      "policy_mode": "configured",
+      "repository_permissions": {
+        "admin": true,
+        "maintain": true,
+        "pull": true,
+        "push": true,
+        "triage": true
+      },
+      "required_permission": "relationship",
+      "target_permission_source": "repository.permissions push-or-higher",
+      "target_permission_state": "allowed",
+      "user_authorized": true,
+      "warnings": []
+    },
+    "foreign_relationships": [
+      {
+        "id": 6982044444,
+        "number": 1,
+        "repository": "ioldyao/devflow-d10-foreign-20261213t143804z"
+      }
+    ],
+    "issue": {
+      "html_url": "https://github.com/ioldyao/devflow-d10-20261213t143804z/issues/4",
+      "number": 4,
+      "state": "open",
+      "status": "Backlog",
+      "type": "Bug",
+      "updated_at": "2026-12-13T14:46:50Z"
+    },
+    "owner_contract": {
+      "assignee": null,
+      "assignees": [],
+      "authenticated_actor": "ioldyao",
+      "execution_owner_state": "none",
+      "handoff_contract": "Issue #4",
+      "identity_scope": "github_account",
+      "requested_owner": null,
+      "session_lock_claimed": false,
+      "take_ownership": false
+    },
+    "pre_read": {
+      "body_sha256": "f628f79cf7c8fbdcbd7b5d443f3bc91c360c7eb4e388b214a9ab068769d9a854",
+      "labels": [
+        "devflow:risk/high"
+      ],
+      "state": "open",
+      "status": "Backlog",
+      "type": "Bug",
+      "updated_at": "2026-12-13T14:46:50Z"
+    },
+    "steps": {
+      "attempted": [
+        "blocked_by+:1"
+      ],
+      "stopped_at": null,
+      "total": 1
+    }
+  },
+  "failed": [],
+  "not_attempted": [],
+  "ok": true,
+  "operation": "issue.update",
+  "outcome": "confirmed_success",
+  "requested": {
+    "add_blocked_by": [
+      1
+    ],
+    "add_sub_issues": [],
+    "field_values": null,
+    "issue": 4,
+    "label_add": [],
+    "label_remove": [],
+    "patch": {},
+    "remove_blocked_by": [],
+    "remove_sub_issues": []
+  },
+  "target": {
+    "database_id": 1495130201,
+    "default_branch": null,
+    "full_name": "ioldyao/devflow-d10-20261213t143804z",
+    "has_issues": true,
+    "id": "R_kgDOWR3gWQ",
+    "node_id": "R_kgDOWR3gWQ",
+    "permissions": null,
+    "visibility": "PRIVATE"
+  },
+  "unverified": [],
+  "verified": [
+    "blocked_by+:1"
+  ],
+  "warnings": [
+    "same-number relationships from another repository were observed and are not treated as local relationships"
+  ]
+}

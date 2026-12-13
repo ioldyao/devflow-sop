@@ -1,0 +1,65 @@
+{
+  "aggregate": {
+    "confirmed_failure": 3,
+    "confirmed_success": 1,
+    "partial_success": 1,
+    "unknown": 2
+  },
+  "blocking": true,
+  "operations": [
+    {
+      "action": "query_remote_before_retry",
+      "id": "op1",
+      "kind": "create_issue",
+      "outcome": "unknown",
+      "retry": false
+    },
+    {
+      "action": "none",
+      "id": "op2",
+      "kind": "set_status",
+      "outcome": "confirmed_success",
+      "retry": false
+    },
+    {
+      "action": "none",
+      "id": "op3",
+      "kind": "add_label",
+      "outcome": "confirmed_failure",
+      "retry": false
+    },
+    {
+      "action": "request_authorization",
+      "id": "op4",
+      "kind": "update_body",
+      "outcome": "confirmed_failure",
+      "retry": false
+    },
+    {
+      "action": "query_remote_before_retry",
+      "id": "op5",
+      "kind": "set_field",
+      "outcome": "unknown",
+      "retry": false
+    },
+    {
+      "action": "none",
+      "id": "op6",
+      "kind": "add_dependency",
+      "outcome": "confirmed_failure",
+      "retry": false
+    },
+    {
+      "action": "inspect_partial_write",
+      "id": "op7",
+      "kind": "multi_write",
+      "outcome": "partial_success",
+      "retry": false
+    }
+  ],
+  "warnings": [
+    "op1 create result unknown; do not retry blindly",
+    "op5 result unknown; query remote and permission evidence before retry",
+    "op7 partial success; inspect actual state before continuing"
+  ]
+}

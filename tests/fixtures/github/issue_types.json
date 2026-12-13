@@ -1,0 +1,5 @@
+[
+  {"id": 1, "name": "Task", "is_enabled": true},
+  {"id": 2, "name": "Bug", "is_enabled": true},
+  {"id": 3, "name": "Feature", "is_enabled": true}
+]

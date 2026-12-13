@@ -1,0 +1,96 @@
+{
+  "evidence": {
+    "authorization": {
+      "actor": "ioldyao",
+      "credential_method": "oauth",
+      "credential_scope_state": "scopes_present",
+      "credential_scopes": [
+        "admin:public_key",
+        "gist",
+        "read:org",
+        "repo"
+      ],
+      "policy_match": true,
+      "policy_mode": "configured",
+      "repository_permissions": {
+        "admin": true,
+        "maintain": true,
+        "pull": true,
+        "push": true,
+        "triage": true
+      },
+      "required_permission": "issue_write",
+      "target_permission_source": "repository.permissions push-or-higher",
+      "target_permission_state": "allowed",
+      "user_authorized": true,
+      "warnings": []
+    },
+    "created_issue_number": 7,
+    "duplicate_candidates": {
+      "error": null,
+      "incomplete_results": false,
+      "items": [
+        {
+          "number": 4,
+          "state": "open",
+          "title": "[D10 20261213T143804Z] Blocker",
+          "url": "https://github.com/ioldyao/devflow-d10-20261213t143804z/issues/4"
+        }
+      ],
+      "query": "repo:ioldyao/devflow-d10-20261213t143804z is:issue Blocker",
+      "query_source": "skill_terms",
+      "state": "known"
+    },
+    "issue": {
+      "html_url": "https://github.com/ioldyao/devflow-d10-20261213t143804z/issues/7",
+      "number": 7,
+      "state": "open",
+      "updated_at": "2026-12-13T14:48:21Z"
+    },
+    "owner_contract": {
+      "authenticated_actor": "ioldyao",
+      "execution_owner_state": "new",
+      "requested_owner": null
+    },
+    "payload": {
+      "body": {
+        "length": 31,
+        "sha256": "f628f79cf7c8fbdcbd7b5d443f3bc91c360c7eb4e388b214a9ab068769d9a854"
+      },
+      "title": "[D10 20261213T143804Z] Blocker candidate"
+    }
+  },
+  "failed": [],
+  "not_attempted": [],
+  "ok": true,
+  "operation": "issue.create",
+  "outcome": "confirmed_success",
+  "requested": {
+    "labels": [],
+    "owner": null,
+    "parent": null,
+    "risk": null,
+    "status": null,
+    "title": "[D10 20261213T143804Z] Blocker candidate",
+    "type": null
+  },
+  "target": {
+    "database_id": 1495130201,
+    "default_branch": null,
+    "full_name": "ioldyao/devflow-d10-20261213t143804z",
+    "has_issues": true,
+    "id": "R_kgDOWR3gWQ",
+    "node_id": "R_kgDOWR3gWQ",
+    "permissions": null,
+    "visibility": "PRIVATE"
+  },
+  "unverified": [],
+  "verified": [
+    "title",
+    "body"
+  ],
+  "warnings": [
+    "no execution owner was assigned; the authenticated actor is not treated as an execution owner",
+    "duplicate candidate state is known; semantic uniqueness remains a Skill judgment"
+  ]
+}

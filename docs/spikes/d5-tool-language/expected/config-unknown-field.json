@@ -1,0 +1,26 @@
+{
+  "errors": [],
+  "normalized": {
+    "board": {
+      "tier": "native"
+    },
+    "classification": {
+      "mode": "labels"
+    },
+    "lifecycle_authority": "native_status",
+    "providers": {
+      "design": "native",
+      "implement": "native"
+    },
+    "repository": {
+      "full_name": "ioldyao/devflow-sop",
+      "id": "R_kgDOExample",
+      "integration_branch": "main"
+    },
+    "schema": "devflow.project/v1"
+  },
+  "valid": true,
+  "warnings": [
+    "unknown field: experimental"
+  ]
+}

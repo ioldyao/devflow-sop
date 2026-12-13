@@ -1,6 +1,6 @@
 # Architecture — v0.2 approved
 
-Status: APPROVED v0.2 design contract (2026-12-13). Approved at review HEAD `716da60ce198e6ba8b5ccbeed086064638528ea7`. This approves the architecture principles and boundaries; it does not approve implementation, installation, release, or host compatibility claims. A01–A28 remain unexecuted. The v0.1 record is preserved at [../history/v0.1/overview.md](../history/v0.1/overview.md).
+Status: APPROVED v0.2 design contract (2026-12-13). Approved at review HEAD `716da60ce198e6ba8b5ccbeed086064638528ea7`. This approves the architecture principles and boundaries; it does not approve installation, release, or host compatibility claims. Issue #2 Slice A/B implementation and representative D10 main-path evidence exist, but A01–A28 are not fully accepted. The v0.1 record is preserved at [../history/v0.1/overview.md](../history/v0.1/overview.md).
 
 ## Goals
 
@@ -425,7 +425,7 @@ Accepted directions: D2, D3, D5, D6, D7, D8, D9, D12, D13. D4 accepts project-le
 Remaining before implementation:
 
 - The bounded language spike for deterministic tools (D5). It does not block architecture approval.
-- Separate authorization for a test repository and remote write tests (D10).
+- D10 real-platform writes were executed on 2026-12-13 in disposable private repositories; see [`docs/evidence/d10-20261213t143804z/matrix.md`](../evidence/d10-20261213t143804z/matrix.md). This evidence does not change the architecture approval or authorize installation/release.
 - The module-level Task Manifest schema/fields/path detailed design in Issue #4.
 - The module-level Installation Manifest schema/ownership/file-handling detailed design in Issue #5.
 - The exact active-board setup and observation check.

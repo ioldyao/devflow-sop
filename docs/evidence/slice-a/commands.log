@@ -1,0 +1,27 @@
+# Slice A real GitHub read-only verification (J2-J4 supplement)
+date_utc: 2026-12-13T12:00:35Z
+revision: d6b8b3ff39d45d0369faf12736761054df4d9cf5
+python: Python 3.13.5
+gh: gh version 2.46.0 (2025-01-13 Debian 2.46.0-3)
+host: Linux 6.6.87.2-microsoft-standard-WSL2 x86_64 GNU/Linux
+
+$ python3 -m devflow config validate --config examples/devflow-sop/config.json --json
+exit_code: 0
+
+$ python3 -m devflow identity --config examples/devflow-sop/config.json --json
+exit_code: 0
+
+$ python3 -m devflow capabilities --config examples/devflow-sop/config.json --sample-issue 2 --json
+exit_code: 0
+
+$ python3 -m devflow status --config examples/devflow-sop/config.json --json
+exit_code: 0
+
+$ python3 -m devflow status --config examples/devflow-sop/config.json --issue 2 --json
+exit_code: 0
+
+$ python3 -m devflow status --config examples/devflow-sop/config.json --issue 2 --no-policy --json
+exit_code: 0
+
+$ python3 -m devflow audit --config examples/devflow-sop/config.json --issue 2 --search-term 生命周期 --search-term 状态 --json
+exit_code: 0

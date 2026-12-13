@@ -2,7 +2,7 @@
 
 An independent, GitHub-first software engineering workflow kit for AI coding agents.
 
-**Status: v0.2 overall design approved (2026-12-13). Implementation, installation, and compatibility testing are not complete.**
+**Status: v0.2 overall design approved (2026-12-13). Issue #2 Slice A read-only and Slice B authorized lifecycle are implemented; D10 real-platform main paths were executed in disposable private repositories. Installation, full A01–A28 acceptance, host compatibility, checkpoints/manifests, and the remaining phases are not complete. Issue #2 integration is tracked in PR #8.**
 
 [简体中文](README.zh-CN.md) · [Product requirements](docs/specs/product-requirements.md) · [Architecture](docs/architecture/overview.md) · [Acceptance](docs/validation/acceptance.md) · [Roadmap](docs/roadmap.md) · [Decisions](docs/decisions/v0.2-decision-proposals.md) · [Research](docs/research/github-native-capabilities.md) · [Issues](https://github.com/ioldyao/devflow-sop/issues)
 
@@ -22,7 +22,23 @@ The core must operate without Superpowers, PRP, gstack, memory plugins, or a per
 
 ## Getting started
 
-Installation is not implemented yet. The v0.2 overall design is approved; implementation has not started, and there is no installable release or verified host compatibility. All acceptance scenarios A01–A28 remain unexecuted. D5 (deterministic-tool language spike), D10 (test-fixture authorization), and D14 module-level manifest details in Issues #4/#5 are follow-up gates and do not block the overall architecture approval. Do not run proposed commands as if they were released tooling. The v0.1 design record is preserved under [`docs/history/v0.1/`](docs/history/v0.1/).
+Installation is not implemented. The deterministic tools can be run from this repository with Python 3.10+ and authenticated `gh`; there is no installable release and no verified host compatibility.
+
+Issue #2 provides:
+
+- **Slice A:** read-only config/identity/capabilities/status/audit and the `devflow-status` / `devflow-task` audit Skills.
+- **Slice B:** explicitly authorized issue create/update, native and Compatible lifecycle, type, labels, risk, dependencies, sub-issues, snapshot maintenance, pre/post verification, conflict controls, and four write outcomes.
+- **D10:** real-platform validation of the main native-status, Compatible-label, type, label, dependency/sub-issue, snapshot, and refusal paths in two disposable private repositories. Results are in [`docs/evidence/d10-20261213t143804z/matrix.md`](docs/evidence/d10-20261213t143804z/matrix.md).
+
+Support levels:
+
+1. **Real-platform main path verified:** native status, Compatible labels, type, risk labels, labels, dependencies/sub-issues, parent/child, snapshot, label setup, Duplicate reference, and refusal/conflict paths.
+2. **Implemented and locally verified, live write unverified:** native Issue Fields/risk-field writes, multi-account owner/takeover, read-only/triage/App/Actions credentials, deliberate unknown-create/partial-failure/concurrency, Windows-native, and Python 3.10.
+3. **Not implemented or optional:** Projects/Status sync, installer, Task Manifest, checkpoints, full engineering workflow, and other hosts.
+
+For risk, the real-verified combination is `native_status` + risk labels. Native Fields remains implemented but its live write is unverified; it is not silently recommended or migrated. No account-level Issue Fields are created.
+
+A01–A28 have **not** been fully accepted. D10 covers representative main paths; blocked/unexecuted rows are recorded as limitations, not passes. Board enablement/observation and A09/A27 board acceptance remain Issue #6 end-to-end validation responsibilities. Do not treat `Done` or CI/merge facts as engineering acceptance. The v0.1 design record is preserved under [`docs/history/v0.1/`](docs/history/v0.1/).
 
 ## License
 

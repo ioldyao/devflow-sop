@@ -1,0 +1,18 @@
+[
+  {
+    "event": "cross-referenced",
+    "source": {
+      "type": "issue",
+      "issue": {
+        "number": 8,
+        "title": "Draft pull request",
+        "state": "open",
+        "html_url": "https://github.com/owner/repo/pull/8",
+        "pull_request": {
+          "url": "https://api.github.com/repos/owner/repo/pulls/8"
+        },
+        "repository_url": "https://api.github.com/repos/owner/repo"
+      }
+    }
+  }
+]

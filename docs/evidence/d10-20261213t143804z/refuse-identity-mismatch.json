@@ -1,0 +1,17 @@
+{
+  "error": {
+    "code": "IDENTITY_MISMATCH",
+    "detail": {
+      "actual_full_name": "ioldyao/devflow-sop",
+      "actual_ids": [
+        "1494288900",
+        "R_kgDOWREKBA"
+      ],
+      "code": "POLICY_REPOSITORY_MISMATCH",
+      "configured_full_name": "ioldyao/devflow-d10-20261213t143804z",
+      "configured_id": "R_kgDOWR3gWQ"
+    },
+    "message": "target repository does not match configured project policy"
+  },
+  "ok": false
+}

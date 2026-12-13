@@ -1,0 +1,259 @@
+{
+  "evidence": {
+    "accepted_definition_conflicts": [],
+    "after": {
+      "complete": true,
+      "labels": [
+        "accessibility",
+        "bug",
+        "devflow:risk/high",
+        "devflow:risk/lightweight",
+        "devflow:risk/standard",
+        "devflow:status/backlog",
+        "devflow:status/done",
+        "devflow:status/duplicate",
+        "devflow:status/in-progress",
+        "devflow:status/in-review",
+        "devflow:status/not-planned",
+        "devflow:status/todo",
+        "documentation",
+        "duplicate",
+        "enhancement",
+        "good first issue",
+        "help wanted",
+        "invalid",
+        "question",
+        "wontfix"
+      ],
+      "stopped_at": null
+    },
+    "authorization": {
+      "actor": "ioldyao",
+      "credential_method": "oauth",
+      "credential_scope_state": "scopes_present",
+      "credential_scopes": [
+        "admin:public_key",
+        "gist",
+        "read:org",
+        "repo"
+      ],
+      "policy_match": true,
+      "policy_mode": "configured",
+      "repository_permissions": {
+        "admin": true,
+        "maintain": true,
+        "pull": true,
+        "push": true,
+        "triage": true
+      },
+      "required_permission": "labels",
+      "target_permission_source": "repository.permissions push-or-higher",
+      "target_permission_state": "allowed",
+      "user_authorized": true,
+      "warnings": []
+    },
+    "preview": {
+      "applicable": true,
+      "complete": true,
+      "conflicts": [],
+      "items": [
+        {
+          "action": "preserve",
+          "canonical": "Backlog",
+          "color": "6e7781",
+          "conflict_type": "none",
+          "description": "Captured but not ready",
+          "existing": {
+            "color": "6e7781",
+            "description": "Captured but not ready",
+            "name": "devflow:status/backlog"
+          },
+          "kind": "lifecycle",
+          "name": "devflow:status/backlog",
+          "state": "exists"
+        },
+        {
+          "action": "preserve",
+          "canonical": "Todo",
+          "color": "0969da",
+          "conflict_type": "none",
+          "description": "Ready or planned",
+          "existing": {
+            "color": "0969da",
+            "description": "Ready or planned",
+            "name": "devflow:status/todo"
+          },
+          "kind": "lifecycle",
+          "name": "devflow:status/todo",
+          "state": "exists"
+        },
+        {
+          "action": "preserve",
+          "canonical": "In progress",
+          "color": "bf8700",
+          "conflict_type": "none",
+          "description": "Design, planning, or implementation",
+          "existing": {
+            "color": "bf8700",
+            "description": "Design, planning, or implementation",
+            "name": "devflow:status/in-progress"
+          },
+          "kind": "lifecycle",
+          "name": "devflow:status/in-progress",
+          "state": "exists"
+        },
+        {
+          "action": "preserve",
+          "canonical": "In review",
+          "color": "8250df",
+          "conflict_type": "none",
+          "description": "Review or validation",
+          "existing": {
+            "color": "8250df",
+            "description": "Review or validation",
+            "name": "devflow:status/in-review"
+          },
+          "kind": "lifecycle",
+          "name": "devflow:status/in-review",
+          "state": "exists"
+        },
+        {
+          "action": "preserve",
+          "canonical": "Done",
+          "color": "1a7f37",
+          "conflict_type": "none",
+          "description": "Integrated and closed as completed",
+          "existing": {
+            "color": "1a7f37",
+            "description": "Integrated and closed as completed",
+            "name": "devflow:status/done"
+          },
+          "kind": "lifecycle",
+          "name": "devflow:status/done",
+          "state": "exists"
+        },
+        {
+          "action": "preserve",
+          "canonical": "Not planned",
+          "color": "cf222e",
+          "conflict_type": "none",
+          "description": "Rejected or obsolete; closed as not planned",
+          "existing": {
+            "color": "cf222e",
+            "description": "Rejected or obsolete; closed as not planned",
+            "name": "devflow:status/not-planned"
+          },
+          "kind": "lifecycle",
+          "name": "devflow:status/not-planned",
+          "state": "exists"
+        },
+        {
+          "action": "preserve",
+          "canonical": "Duplicate",
+          "color": "6e7781",
+          "conflict_type": "none",
+          "description": "Duplicate; closed with a duplicate reference",
+          "existing": {
+            "color": "6e7781",
+            "description": "Duplicate; closed with a duplicate reference",
+            "name": "devflow:status/duplicate"
+          },
+          "kind": "lifecycle",
+          "name": "devflow:status/duplicate",
+          "state": "exists"
+        },
+        {
+          "action": "preserve",
+          "canonical": "Lightweight",
+          "color": "2da44e",
+          "conflict_type": "none",
+          "description": "Lightweight risk",
+          "existing": {
+            "color": "2da44e",
+            "description": "Lightweight risk",
+            "name": "devflow:risk/lightweight"
+          },
+          "kind": "risk",
+          "name": "devflow:risk/lightweight",
+          "state": "exists"
+        },
+        {
+          "action": "preserve",
+          "canonical": "Standard",
+          "color": "bf8700",
+          "conflict_type": "none",
+          "description": "Standard risk",
+          "existing": {
+            "color": "bf8700",
+            "description": "Standard risk",
+            "name": "devflow:risk/standard"
+          },
+          "kind": "risk",
+          "name": "devflow:risk/standard",
+          "state": "exists"
+        },
+        {
+          "action": "preserve",
+          "canonical": "High-risk",
+          "color": "cf222e",
+          "conflict_type": "none",
+          "description": "High-risk change",
+          "existing": {
+            "color": "cf222e",
+            "description": "High-risk change",
+            "name": "devflow:risk/high"
+          },
+          "kind": "risk",
+          "name": "devflow:risk/high",
+          "state": "exists"
+        }
+      ],
+      "missing": [],
+      "ok": true,
+      "operation": "labels.preview",
+      "repository": {
+        "database_id": 1495130201,
+        "default_branch": null,
+        "full_name": "ioldyao/devflow-d10-20261213t143804z",
+        "has_issues": true,
+        "id": "R_kgDOWR3gWQ",
+        "node_id": "R_kgDOWR3gWQ",
+        "permissions": null,
+        "visibility": "PRIVATE"
+      },
+      "warnings": []
+    }
+  },
+  "failed": [],
+  "not_attempted": [],
+  "ok": true,
+  "operation": "labels.ensure",
+  "outcome": "confirmed_success",
+  "requested": {
+    "create": []
+  },
+  "target": {
+    "database_id": 1495130201,
+    "default_branch": null,
+    "full_name": "ioldyao/devflow-d10-20261213t143804z",
+    "has_issues": true,
+    "id": "R_kgDOWR3gWQ",
+    "node_id": "R_kgDOWR3gWQ",
+    "permissions": null,
+    "visibility": "PRIVATE"
+  },
+  "unverified": [],
+  "verified": [
+    "preserved:devflow:status/backlog",
+    "preserved:devflow:status/todo",
+    "preserved:devflow:status/in-progress",
+    "preserved:devflow:status/in-review",
+    "preserved:devflow:status/done",
+    "preserved:devflow:status/not-planned",
+    "preserved:devflow:status/duplicate",
+    "preserved:devflow:risk/lightweight",
+    "preserved:devflow:risk/standard",
+    "preserved:devflow:risk/high"
+  ],
+  "warnings": []
+}

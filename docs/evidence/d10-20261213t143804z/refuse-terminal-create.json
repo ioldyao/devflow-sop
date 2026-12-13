@@ -1,0 +1,16 @@
+{
+  "error": {
+    "code": "POLICY_REFUSED",
+    "detail": {
+      "allowed": [
+        "Backlog",
+        "In progress",
+        "In review",
+        "Todo"
+      ],
+      "status": "Done"
+    },
+    "message": "a new issue can start only in an open lifecycle state"
+  },
+  "ok": false
+}

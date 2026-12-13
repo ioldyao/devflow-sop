@@ -1,0 +1,108 @@
+# Slice B evidence commands
+
+Capture time: 2026-12-13T14:55:47Z
+Python: 3.13.5
+Implementation revision: 3db54360d081ce21d55b60160c61151ac530ffe8
+D10 execution revision: a71bd05db419d25dd6443f75b2776be2dcc91009
+Branch: design/issue-2-task-lifecycle
+
+No real devflow lifecycle write (issue create/update, label setup, field values,
+dependencies, sub-issues, or Projects) was performed. No test repository was
+created. D10 was not executed. The unit tests use the in-memory stateful fake
+and no network. The read-only checks below run against `ioldyao/devflow-sop` and
+did not mutate issues, labels, fields, dependencies, sub-issues, Projects, or
+repository settings. Separately authorized Issue #2 and PR #8 body/comment
+maintenance was performed after the checks.
+
+## B1-B10 regression reproduction
+
+The review findings were first written as failing regression tests, then fixed.
+
+```bash
+python3 -m unittest tests.test_write_safety_regressions -v
+# before B1-B10 fixes: 28 failures/errors -> b-regressions-before.log
+# before B2/B5/B10 supplements: 5 failures/errors -> b-supplements-before.log
+# after all fixes: 41 tests passed -> b-regressions-after.log
+```
+
+## Local checks
+
+```bash
+python3 -m compileall -q devflow tests
+# exit 0; see compileall.log
+
+python3 -m unittest discover -s tests -v
+# 252 tests passed, OK, exit 0; see tests.log
+```
+
+- 47 original Slice B tests plus 41 B1-B10 regression tests and two D10 API-shape regression tests plus one K1 already-satisfied
+  regression test.
+- 208 tests before the B1-B10 round; 252 at the K1-K4 gate.
+- D10 real-platform evidence: `docs/evidence/d10-20261213t143804z/`.
+
+## Authorized real read-only regression
+
+All seven commands exited 0 at the reviewed implementation revision. Outputs are
+in `read-only/`.
+
+```bash
+python3 -m devflow config validate --config examples/devflow-sop/config.json --json
+# exit 0 -> read-only/config-validate.json
+
+python3 -m devflow identity --config examples/devflow-sop/config.json --json
+# exit 0 -> read-only/identity.json
+
+python3 -m devflow capabilities --config examples/devflow-sop/config.json --sample-issue 2 --json
+# exit 0 -> read-only/capabilities.json
+
+python3 -m devflow status --config examples/devflow-sop/config.json --json
+# exit 0 -> read-only/status-project.json
+
+python3 -m devflow status --config examples/devflow-sop/config.json --issue 2 --json
+# exit 0 -> read-only/status-issue-2.json
+
+python3 -m devflow status --config examples/devflow-sop/config.json --issue 2 --no-policy --json
+# exit 0 -> read-only/status-no-policy.json
+
+python3 -m devflow audit --config examples/devflow-sop/config.json --issue 2 \
+  --search-term 生命周期 --search-term 状态 --json
+# exit 0 -> read-only/audit.json
+```
+
+Observed read-only facts at capture:
+
+- target `ioldyao/devflow-sop`, repository ID `R_kgDOWREKBA`, policy match true;
+- capabilities: 7 native statuses, 3 issue types, 10 labels, 0 issue fields;
+  Projects unauthorized; board not verified;
+- project overview: 5 open issues, all Backlog; type/risk unknown; blockers
+  complete/0 blocked; 1 open draft PR #8; pagination complete;
+- Issue #2: Backlog, type/risk unknown, dependencies/sub-issues known empty,
+  PR #8 cross-reference not confirmed delivery;
+- `status --issue 2` includes `body_sha256` without embedding the body;
+- raw mode: lifecycle authority none; native Backlog shown as a raw fact;
+- audit: duplicate candidates `no_candidates`; semantic verdict not evaluated.
+
+## D10 execution
+
+D10 was authorized and executed against two disposable private repositories.
+See `docs/evidence/d10-20261213t143804z/` for identities, matrix, commands,
+real read-backs, API differences, and cleanup. Both repositories remain private
+because the existing token lacks `delete_repo`; test issues were closed and the
+10 `devflow:*` labels created by the run were deleted.
+
+## Not executed
+
+- Projects writes, account-level Issue Fields/Types, or global settings.
+- Permission-denial/triage-only/App/Actions credential rows (no such credential;
+  permissions were not expanded).
+- Deliberate network-loss unknown-create tests and controlled concurrent writes
+  (local fault injection only).
+- Merge, installation, checkpoints, or Task Manifest work.
+
+## Platform details reserved for D10
+
+The local suite cannot prove the live behavior of POST issue-field-values on
+an existing single-select value, relationship identity response fields, the
+exact permission requirement per endpoint, search total_count/incomplete/indexing,
+or silent-drop behavior. See `docs/plans/d10-remote-write-test-plan.md` sections
+5.6-5.7.
