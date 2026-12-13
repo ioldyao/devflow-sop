@@ -26,6 +26,10 @@ Implement one native stage Skill and the minimal deterministic tools needed to:
 
 ## 2. Architecture of the slice
 
+Semantic implementation risk: **High-risk** (persisted recovery, Git refs,
+concurrency/ownership, evidence durability, sensitive content). The native
+risk field is not changed by this design round.
+
 ```text
 devflow-status (read-only facts)
         │

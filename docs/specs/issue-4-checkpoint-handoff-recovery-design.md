@@ -62,6 +62,15 @@ Uncommitted and unpushed work is outside the remote recovery guarantee.
   supporting scenarios) are informed here; Issue #6 owns full E2E acceptance.
 - Recovery of never-committed or never-pushed local work.
 
+### Risk classification
+
+The semantic implementation risk is **High-risk**: the module touches persisted
+recovery metadata, Git history/refs, ownership/concurrency declarations,
+evidence durability, sensitive-content handling, and potential data-loss paths.
+This design round changes no production code. The native type/risk fields remain
+unchanged because setting them is a separate tracker write; the risk record here
+is the design's semantic classification, not a native fact.
+
 ## 3. Principles
 
 1. **GitHub native facts remain live authority.** The manifest never duplicates
