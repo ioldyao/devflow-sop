@@ -8,6 +8,7 @@ prevention of concurrent writes.
 
 from __future__ import annotations
 
+import copy
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -144,21 +145,148 @@ def _read_labels(transport: Transport, full_name: str, number: int) -> tuple[lis
 
 
 def _read_field_values(transport: Transport, full_name: str, number: int) -> tuple[list[dict[str, Any]], bool]:
-    data = transport.rest_get("%s/issue-field-values" % _issue_path(full_name, number))
-    if not isinstance(data, list):
-        raise DevflowError(CAPABILITY_MISSING, "issue field values response is malformed", {})
-    return [item for item in data if isinstance(item, dict)], True
-
-
-def _relationship_numbers(
-    transport: Transport, full_name: str, number: int, relation: str
-) -> tuple[list[int], bool]:
-    paginated = transport.rest_list("%s/%s" % (_issue_path(full_name, number), relation))
-    numbers = []
+    paginated = transport.rest_list(
+        "%s/issue-field-values" % _issue_path(full_name, number),
+        max_pages=10,
+    )
+    if not paginated.complete:
+        raise DevflowError(
+            CAPABILITY_MISSING,
+            "issue field value list is incomplete; refusing to modify fields",
+            {"pages": paginated.pages, "truncated": paginated.truncated},
+        )
+    values: list[dict[str, Any]] = []
+    seen_ids: set[int] = set()
     for item in paginated.items:
-        if isinstance(item, dict) and isinstance(item.get("number"), int):
-            numbers.append(item["number"])
-    return numbers, paginated.complete
+        if not isinstance(item, dict):
+            raise DevflowError(CAPABILITY_MISSING, "issue field value is not an object", {})
+        field_id = item.get("issue_field_id")
+        if not isinstance(field_id, int) or isinstance(field_id, bool) or field_id < 1:
+            raise DevflowError(CAPABILITY_MISSING, "issue field value has no numeric field id", {})
+        if field_id in seen_ids:
+            raise DevflowError(CAPABILITY_MISSING, "duplicate issue field value id", {"field_id": field_id})
+        seen_ids.add(field_id)
+        data_type = item.get("data_type")
+        if data_type not in {"text", "single_select", "multi_select", "number", "date"}:
+            raise DevflowError(
+                CAPABILITY_MISSING,
+                "existing issue field type cannot be preserved safely",
+                {"field_id": field_id, "data_type": data_type},
+            )
+        value = _field_value(item)
+        if value is None:
+            raise DevflowError(
+                CAPABILITY_MISSING,
+                "existing issue field value cannot be read safely",
+                {"field_id": field_id},
+            )
+        if isinstance(value, dict):
+            raise DevflowError(
+                CAPABILITY_MISSING,
+                "existing issue field value has an unsupported shape",
+                {"field_id": field_id},
+            )
+        if isinstance(value, list) and (
+            not value or any(isinstance(entry, (dict, list)) or entry is None for entry in value)
+        ):
+            raise DevflowError(
+                CAPABILITY_MISSING,
+                "existing issue field list value has an unsupported shape",
+                {"field_id": field_id},
+            )
+        values.append(copy.deepcopy(item))
+    return values, True
+
+
+def _repository_from_relationship(item: dict[str, Any]) -> str | None:
+    repository = item.get("repository")
+    if isinstance(repository, dict) and isinstance(repository.get("full_name"), str):
+        return repository["full_name"]
+    for key in ("repository_url", "html_url"):
+        value = item.get(key)
+        if not isinstance(value, str):
+            continue
+        match = re.search(r"/repos/([^/]+)/([^/]+)$", value.rstrip("/"))
+        if match:
+            return "%s/%s" % (match.group(1), match.group(2))
+        match = re.search(r"github\.com/([^/]+)/([^/]+)/issues/\d+$", value.rstrip("/"))
+        if match:
+            return "%s/%s" % (match.group(1), match.group(2))
+    return None
+
+
+def _relationship_entries(
+    transport: Transport, full_name: str, number: int, relation: str
+) -> tuple[list[dict[str, Any]], bool]:
+    paginated = transport.rest_list("%s/%s" % (_issue_path(full_name, number), relation))
+    entries: list[dict[str, Any]] = []
+    for item in paginated.items:
+        if not isinstance(item, dict):
+            continue
+        issue_number = item.get("number")
+        issue_id = item.get("id")
+        entries.append(
+            {
+                "number": issue_number if isinstance(issue_number, int) else None,
+                "id": issue_id if isinstance(issue_id, int) and not isinstance(issue_id, bool) else None,
+                "repository": _repository_from_relationship(item),
+            }
+        )
+    return entries, paginated.complete
+
+
+def _relationship_match(
+    entry: dict[str, Any],
+    target_full_name: str,
+    target_number: int,
+    target_id: int,
+) -> str:
+    """Classify one relationship entry: match/foreign/unknown/other."""
+    identical_number = entry.get("number") == target_number
+    same_repository = (
+        isinstance(entry.get("repository"), str)
+        and entry["repository"].casefold() == target_full_name.casefold()
+    )
+    if isinstance(entry.get("id"), int) and entry["id"] == target_id:
+        return "match"
+    if identical_number and same_repository:
+        if isinstance(entry.get("id"), int):
+            return "conflict"
+        return "match"
+    if identical_number:
+        if isinstance(entry.get("repository"), str):
+            return "foreign"
+        return "unknown"
+    return "other"
+
+
+def _relationship_state(
+    entries: list[dict[str, Any]],
+    target_full_name: str,
+    target_number: int,
+    target_id: int,
+) -> str:
+    states = [_relationship_match(entry, target_full_name, target_number, target_id) for entry in entries]
+    if "match" in states:
+        return "match"
+    if "conflict" in states or "unknown" in states:
+        return "unknown"
+    if "foreign" in states:
+        return "foreign"
+    return "absent"
+
+
+def _foreign_relationships(
+    entries: list[dict[str, Any]],
+    target_full_name: str,
+    target_number: int,
+    target_id: int,
+) -> list[dict[str, Any]]:
+    return [
+        entry
+        for entry in entries
+        if _relationship_match(entry, target_full_name, target_number, target_id) == "foreign"
+    ]
 
 
 def _resolve_issue_id(transport: Transport, full_name: str, number: int) -> int:
@@ -305,30 +433,22 @@ def _require_risk_supported(
     )
 
 
-def _merge_field_values(
+def _field_write_plan(
     current: list[dict[str, Any]], field_id: int, value: str
 ) -> tuple[list[dict[str, Any]], list[int]]:
+    """Plan a non-destructive field update and list untouched field ids."""
     preserved: list[int] = []
-    merged: list[dict[str, Any]] = []
-    replaced = False
     for item in current:
-        current_id = item.get("issue_field_id", item.get("field_id"))
-        if current_id == field_id:
-            merged.append({"field_id": field_id, "value": value})
-            replaced = True
-        else:
-            raw_value = _field_value(item)
-            if not isinstance(current_id, int) or isinstance(current_id, bool) or raw_value is None:
-                raise DevflowError(
-                    CAPABILITY_MISSING,
-                    "existing issue field value cannot be preserved safely",
-                    {"field": item.get("issue_field_name"), "field_id": current_id},
-                )
-            merged.append({"field_id": current_id, "value": raw_value})
+        current_id = item.get("issue_field_id")
+        if not isinstance(current_id, int) or isinstance(current_id, bool):
+            raise DevflowError(
+                CAPABILITY_MISSING,
+                "existing issue field value cannot be preserved safely",
+                {"field": item.get("issue_field_name")},
+            )
+        if current_id != field_id:
             preserved.append(current_id)
-    if not replaced:
-        merged.append({"field_id": field_id, "value": value})
-    return merged, preserved
+    return [{"field_id": field_id, "value": value}], preserved
 
 
 def _duplicate_check(
@@ -456,6 +576,15 @@ def _build_create_payload(
     return payload, {"labels": deduped_labels, "status": status}
 
 
+def _parse_timestamp(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
 def _reconcile_create(
     transport: Transport,
     identity: IdentityResult,
@@ -478,26 +607,134 @@ def _reconcile_create(
     try:
         data = transport.rest_get(
             "/search/issues",
-            {"q": query, "sort": "created", "order": "desc", "per_page": 10},
+            {"q": query, "sort": "created", "order": "desc", "per_page": 30},
         )
     except DevflowError as exc:
         return {"state": "unavailable", "query": query, "error": exc.to_dict()}
     if not isinstance(data, dict) or not isinstance(data.get("items"), list):
         return {"state": "unavailable", "query": query, "error": {"code": "PARSE_ERROR"}}
-    matches = [
-        item
-        for item in data["items"]
-        if isinstance(item, dict) and item.get("title") == request.title and isinstance(item.get("number"), int)
-    ]
-    if len(matches) == 1:
-        return {"state": "matched", "query": query, "issue_number": matches[0]["number"]}
-    if len(matches) > 1:
+    if not actor:
+        return {
+            "state": "unverified",
+            "query": query,
+            "reason": "authenticated actor is unavailable",
+        }
+    incomplete = data.get("incomplete_results")
+    if incomplete is True:
+        return {
+            "state": "incomplete",
+            "query": query,
+            "reason": "search reported incomplete_results=true",
+        }
+    total_count = data.get("total_count")
+    items = data["items"]
+    if not isinstance(total_count, int) or total_count < 0:
+        return {
+            "state": "unverified",
+            "query": query,
+            "reason": "search total_count is unavailable",
+        }
+    if total_count > len(items):
+        return {
+            "state": "truncated",
+            "query": query,
+            "total_count": total_count,
+            "returned": len(items),
+            "reason": "search result set is larger than the bounded page",
+        }
+    if total_count < len(items):
+        return {
+            "state": "unverified",
+            "query": query,
+            "reason": "search total_count is inconsistent with the returned items",
+        }
+    started = _parse_timestamp(started_at)
+    if started is None:
+        return {"state": "unverified", "query": query, "reason": "create start time is unreadable"}
+    candidates: list[dict[str, Any]] = []
+    uncertain: list[dict[str, Any]] = []
+    for item in items:
+        if not isinstance(item, dict) or item.get("title") != request.title:
+            continue
+        number = item.get("number")
+        if not isinstance(number, int):
+            uncertain.append({"reason": "candidate number is missing"})
+            continue
+        candidate_repository = _repository_from_relationship(item)
+        if candidate_repository is None:
+            uncertain.append({"number": number, "reason": "candidate repository identity is missing"})
+            continue
+        if candidate_repository.casefold() != full_name.casefold():
+            continue
+        user = item.get("user")
+        login = user.get("login") if isinstance(user, dict) else None
+        if not isinstance(login, str):
+            uncertain.append({"number": number, "reason": "candidate author is missing"})
+            continue
+        if login.casefold() != actor.casefold():
+            continue
+        created = _parse_timestamp(item.get("created_at"))
+        if created is None:
+            uncertain.append({"number": number, "reason": "candidate creation time is missing"})
+            continue
+        if created < started:
+            continue
+        if request.body is not None:
+            candidate_body = item.get("body")
+            if not isinstance(candidate_body, str):
+                uncertain.append({"number": number, "reason": "candidate body is missing"})
+                continue
+            if candidate_body != request.body:
+                continue
+        candidates.append(
+            {
+                "number": number,
+                "repository": candidate_repository,
+                "author": login,
+                "created_at": item.get("created_at"),
+            }
+        )
+    if uncertain:
+        return {
+            "state": "unverified",
+            "query": query,
+            "reasons": uncertain,
+            "reason": "candidate attribution cannot be confirmed",
+        }
+    if len(candidates) == 1:
+        return {
+            "state": "matched",
+            "query": query,
+            "issue_number": candidates[0]["number"],
+            "candidate": candidates[0],
+        }
+    if len(candidates) > 1:
         return {
             "state": "ambiguous",
             "query": query,
-            "candidates": [item.get("number") for item in matches],
+            "candidates": [item["number"] for item in candidates],
         }
-    return {"state": "not_found", "query": query}
+    return {"state": "not_found", "query": query, "total_count": total_count}
+
+
+def _create_item_names(
+    request: CreateRequest, status: str | None, planned: dict[str, Any]
+) -> list[str]:
+    items = ["title"]
+    if request.body is not None:
+        items.append("body")
+    if status is not None:
+        items.append("status")
+    if request.issue_type:
+        items.append("type")
+    if request.risk:
+        items.append("risk")
+    if request.owner:
+        items.append("owner")
+    if request.parent is not None:
+        items.append("parent")
+    items.extend("label:%s" % label for label in planned.get("labels", []))
+    return items
 
 
 def _verify_create(
@@ -516,10 +753,8 @@ def _verify_create(
         issue = read_issue(transport, full_name, number)
     except DevflowError as exc:
         report.warnings.append("post-write issue read failed: %s" % exc.code)
-        for item in ["title", "body", "status", "type", "risk", "owner", "parent"]:
+        for item in _create_item_names(request, status, {"labels": expected_labels}):
             report.mark_unverified(item)
-        for label in expected_labels:
-            report.mark_unverified("label:%s" % label)
         return
     report.evidence["issue"] = {
         "number": issue.get("number"),
@@ -599,13 +834,15 @@ def _verify_create(
             report.mark_failed("owner")
     if request.parent is not None:
         try:
-            children, complete = _relationship_numbers(transport, full_name, request.parent, "sub_issues")
+            children, complete = _relationship_entries(transport, full_name, request.parent, "sub_issues")
         except DevflowError:
             report.mark_unverified("parent")
         else:
-            if complete and number in children:
+            target_id = issue.get("id") if isinstance(issue.get("id"), int) else -1
+            state = _relationship_state(children, full_name, number, target_id)
+            if complete and state == "match":
                 report.mark_verified("parent")
-            elif complete:
+            elif complete and state in {"absent", "foreign", "conflict"}:
                 report.mark_failed("parent")
             else:
                 report.mark_unverified("parent")
@@ -668,11 +905,20 @@ def create_issue(
         },
         evidence={
             "authorization": authorization.to_dict(),
+            "owner_contract": {
+                "authenticated_actor": authorization.actor,
+                "requested_owner": request.owner,
+                "execution_owner_state": "new",
+            },
             "duplicate_candidates": duplicates,
             "payload": _safe_payload(payload),
         },
         warnings=[],
     )
+    if not request.owner:
+        report.warnings.append(
+            "no execution owner was assigned; the authenticated actor is not treated as an execution owner"
+        )
     if duplicates.get("state") not in {"no_candidates"}:
         report.warnings.append(
             "duplicate candidate state is %s; semantic uniqueness remains a Skill judgment"
@@ -694,10 +940,11 @@ def create_issue(
         if reconciliation.get("state") == "matched":
             number = reconciliation["issue_number"]
         else:
-            for item in ["title", "body", "status", "type", "risk", "owner", "parent"]:
+            report.warnings.append(
+                "create reconciliation is %s; no issue was confirmed" % reconciliation.get("state")
+            )
+            for item in _create_item_names(request, status, planned):
                 report.mark_unverified(item)
-            for label in planned["labels"]:
-                report.mark_unverified("label:%s" % label)
             return report.to_dict()
     else:
         if isinstance(response, dict) and isinstance(response.get("number"), int):
@@ -711,13 +958,14 @@ def create_issue(
             if reconciliation.get("state") == "matched":
                 number = reconciliation["issue_number"]
             else:
-                for item in ["title", "body", "status", "type", "risk", "owner", "parent"]:
+                report.warnings.append(
+                    "create reconciliation is %s; no issue was confirmed" % reconciliation.get("state")
+                )
+                for item in _create_item_names(request, status, planned):
                     report.mark_unverified(item)
-                for label in planned["labels"]:
-                    report.mark_unverified("label:%s" % label)
                 return report.to_dict()
     if number is None:
-        for item in ["title", "body", "status", "type", "risk", "owner", "parent"]:
+        for item in _create_item_names(request, status, planned):
             report.mark_unverified(item)
         return report.to_dict()
     report.evidence["created_issue_number"] = number
@@ -738,7 +986,8 @@ def create_issue(
 def _preflight_update_conflicts(
     issue: dict[str, Any],
     request: UpdateRequest,
-) -> None:
+    authenticated_actor: str | None,
+) -> dict[str, Any]:
     if request.expect_updated_at and issue.get("updated_at") != request.expect_updated_at:
         raise DevflowError(
             CONFLICT,
@@ -756,14 +1005,55 @@ def _preflight_update_conflicts(
                 "issue body changed after the pre-read; re-read before writing",
                 {"expected_sha256": request.expect_body_sha256, "actual_sha256": actual},
             )
-    if request.owner:
-        existing = _assignees(issue)
-        if existing and request.owner not in existing and not request.take_ownership:
+    assignees = _assignees(issue)
+    if len(assignees) > 1:
+        if not request.take_ownership:
             raise DevflowError(
                 CONFLICT,
-                "issue already has a different execution owner; pass explicit ownership takeover to change it",
-                {"existing_assignees": existing, "requested_owner": request.owner},
+                "issue has multiple assignees; explicit ownership takeover is required",
+                {"existing_assignees": assignees, "requested_owner": request.owner},
             )
+        if not request.owner:
+            raise DevflowError(
+                POLICY_REFUSED,
+                "ownership takeover of multiple assignees requires an explicit --owner",
+                {"existing_assignees": assignees},
+            )
+        state = "takeover"
+    elif len(assignees) == 1:
+        existing = assignees[0]
+        if request.owner:
+            if existing.casefold() != request.owner.casefold() and not request.take_ownership:
+                raise DevflowError(
+                    CONFLICT,
+                    "issue already has a different execution owner; pass explicit ownership takeover to change it",
+                    {"existing_assignees": assignees, "requested_owner": request.owner},
+                )
+            state = "self" if existing.casefold() == request.owner.casefold() else "takeover"
+        elif authenticated_actor is None:
+            raise DevflowError(
+                CONFLICT,
+                "issue has an execution owner but the authenticated actor is unknown",
+                {"existing_assignees": assignees},
+            )
+        elif existing.casefold() != authenticated_actor.casefold():
+            raise DevflowError(
+                CONFLICT,
+                "issue is owned by another execution owner; explicit takeover or an explicit --owner is required",
+                {"existing_assignees": assignees, "authenticated_actor": authenticated_actor},
+            )
+        else:
+            state = "self"
+    else:
+        state = "none"
+    return {
+        "authenticated_actor": authenticated_actor,
+        "assignees": assignees,
+        "assignee": assignees[0] if len(assignees) == 1 else None,
+        "requested_owner": request.owner,
+        "take_ownership": request.take_ownership,
+        "execution_owner_state": state,
+    }
 
 
 def _build_update_plan(
@@ -873,7 +1163,7 @@ def _build_update_plan(
             option = classification["risk_options"][
                 {"Lightweight": "lightweight", "Standard": "standard", "High-risk": "high"}[request.risk]
             ]
-            field_values, preserved_fields = _merge_field_values(
+            field_values, preserved_fields = _field_write_plan(
                 current_field_values, risk_field["id"], option
             )
         else:
@@ -889,20 +1179,66 @@ def _build_update_plan(
 
     dependency_add_ids = []
     dependency_remove_ids = []
+    foreign_relationships: list[dict[str, Any]] = []
+    no_op_items: list[str] = []
     for number in request.add_blocked_by:
-        if number not in current_blocked_by:
-            dependency_add_ids.append((number, _resolve_issue_id(transport, full_name, number)))
+        issue_id = _resolve_issue_id(transport, full_name, number)
+        state = _relationship_state(current_blocked_by, full_name, number, issue_id)
+        if state in {"unknown", "conflict"}:
+            raise DevflowError(
+                CAPABILITY_MISSING,
+                "existing dependency identity is ambiguous; refusing to add a relationship",
+                {"issue": number, "relation": "blocked_by"},
+            )
+        foreign_relationships.extend(_foreign_relationships(current_blocked_by, full_name, number, issue_id))
+        if state == "match":
+            no_op_items.append("blocked_by+:%d" % number)
+        else:
+            dependency_add_ids.append((number, issue_id))
     for number in request.remove_blocked_by:
-        if number in current_blocked_by:
-            dependency_remove_ids.append((number, _resolve_issue_id(transport, full_name, number)))
+        issue_id = _resolve_issue_id(transport, full_name, number)
+        state = _relationship_state(current_blocked_by, full_name, number, issue_id)
+        if state in {"unknown", "conflict"}:
+            raise DevflowError(
+                CAPABILITY_MISSING,
+                "existing dependency identity is ambiguous; refusing to remove a relationship",
+                {"issue": number, "relation": "blocked_by"},
+            )
+        foreign_relationships.extend(_foreign_relationships(current_blocked_by, full_name, number, issue_id))
+        if state == "match":
+            dependency_remove_ids.append((number, issue_id))
+        else:
+            no_op_items.append("blocked_by-:%d" % number)
     sub_add_ids = []
     sub_remove_ids = []
     for number in request.add_sub_issues:
-        if number not in current_sub_issues:
-            sub_add_ids.append((number, _resolve_issue_id(transport, full_name, number)))
+        issue_id = _resolve_issue_id(transport, full_name, number)
+        state = _relationship_state(current_sub_issues, full_name, number, issue_id)
+        if state in {"unknown", "conflict"}:
+            raise DevflowError(
+                CAPABILITY_MISSING,
+                "existing sub-issue identity is ambiguous; refusing to add a relationship",
+                {"issue": number, "relation": "sub_issues"},
+            )
+        foreign_relationships.extend(_foreign_relationships(current_sub_issues, full_name, number, issue_id))
+        if state == "match":
+            no_op_items.append("sub_issue+:%d" % number)
+        else:
+            sub_add_ids.append((number, issue_id))
     for number in request.remove_sub_issues:
-        if number in current_sub_issues:
-            sub_remove_ids.append((number, _resolve_issue_id(transport, full_name, number)))
+        issue_id = _resolve_issue_id(transport, full_name, number)
+        state = _relationship_state(current_sub_issues, full_name, number, issue_id)
+        if state in {"unknown", "conflict"}:
+            raise DevflowError(
+                CAPABILITY_MISSING,
+                "existing sub-issue identity is ambiguous; refusing to remove a relationship",
+                {"issue": number, "relation": "sub_issues"},
+            )
+        foreign_relationships.extend(_foreign_relationships(current_sub_issues, full_name, number, issue_id))
+        if state == "match":
+            sub_remove_ids.append((number, issue_id))
+        else:
+            no_op_items.append("sub_issue-:%d" % number)
 
     current_label_set = _casefold_set(current_labels)
     label_add = sorted(
@@ -930,6 +1266,8 @@ def _build_update_plan(
         "dependency_remove_ids": dependency_remove_ids,
         "sub_add_ids": sub_add_ids,
         "sub_remove_ids": sub_remove_ids,
+        "foreign_relationships": foreign_relationships,
+        "no_op_items": no_op_items,
         "items": items,
     }
 
@@ -938,8 +1276,110 @@ def _record_operation_error(report: WriteReport, item: str, exc: DevflowError) -
     report.evidence.setdefault("errors", []).append({"item": item, "error": exc.to_dict()})
     if exc.code == RESULT_UNKNOWN:
         report.evidence.setdefault("unknown_operations", []).append(item)
-        return
-    report.mark_failed(item)
+    else:
+        report.evidence.setdefault("failed_operations", []).append(item)
+
+
+def _patch_items(plan: dict[str, Any], request: UpdateRequest) -> list[str]:
+    items: list[str] = []
+    if request.title is not None:
+        items.append("title")
+    if plan.get("final_body") is not None:
+        items.append("body")
+    if plan.get("status") is not None:
+        items.extend(["status", "state"])
+    if request.issue_type:
+        items.append("type")
+    if request.owner:
+        items.append("owner")
+    return items
+
+
+def _build_write_steps(
+    transport: Transport,
+    identity: IdentityResult,
+    request: UpdateRequest,
+    plan: dict[str, Any],
+) -> list[dict[str, Any]]:
+    owner, name = _split(identity.repository["full_name"])
+    number = request.issue_number
+    steps: list[dict[str, Any]] = []
+    if plan["patch"]:
+        steps.append(
+            {
+                "name": "patch",
+                "items": _patch_items(plan, request),
+                "run": lambda: transport.update_issue(owner, name, number, plan["patch"]),
+            }
+        )
+    if plan["field_values"] is not None:
+        steps.append(
+            {
+                "name": "fields",
+                "items": ["risk"]
+                + ["fields_preserved:%d" % item for item in plan["preserved_fields"]],
+                "run": lambda: transport.set_issue_field_values(
+                    owner, name, number, plan["field_values"]
+                ),
+            }
+        )
+    if plan["label_add"]:
+        steps.append(
+            {
+                "name": "labels_add",
+                "items": ["label+:%s" % label for label in plan["label_add"]],
+                "run": lambda: transport.add_labels(owner, name, number, plan["label_add"]),
+            }
+        )
+    for label in plan["label_remove"]:
+        steps.append(
+            {
+                "name": "label_remove:%s" % label,
+                "items": ["label-:%s" % label],
+                "run": lambda label=label: transport.remove_label(owner, name, number, label),
+            }
+        )
+    for number_value, issue_id in plan["dependency_add_ids"]:
+        steps.append(
+            {
+                "name": "blocked_by+:%d" % number_value,
+                "items": ["blocked_by+:%d" % number_value],
+                "run": lambda issue_id=issue_id: transport.add_blocked_by(
+                    owner, name, number, issue_id
+                ),
+            }
+        )
+    for number_value, issue_id in plan["dependency_remove_ids"]:
+        steps.append(
+            {
+                "name": "blocked_by-:%d" % number_value,
+                "items": ["blocked_by-:%d" % number_value],
+                "run": lambda issue_id=issue_id: transport.remove_blocked_by(
+                    owner, name, number, issue_id
+                ),
+            }
+        )
+    for number_value, issue_id in plan["sub_add_ids"]:
+        steps.append(
+            {
+                "name": "sub_issue+:%d" % number_value,
+                "items": ["sub_issue+:%d" % number_value],
+                "run": lambda issue_id=issue_id: transport.add_sub_issue(
+                    owner, name, number, issue_id
+                ),
+            }
+        )
+    for number_value, issue_id in plan["sub_remove_ids"]:
+        steps.append(
+            {
+                "name": "sub_issue-:%d" % number_value,
+                "items": ["sub_issue-:%d" % number_value],
+                "run": lambda issue_id=issue_id: transport.remove_sub_issue(
+                    owner, name, number, issue_id
+                ),
+            }
+        )
+    return steps
 
 
 def _verify_update(
@@ -950,6 +1390,7 @@ def _verify_update(
     issue: dict[str, Any],
     report: WriteReport,
     plan: dict[str, Any],
+    attempted: set[str],
 ) -> None:
     full_name = identity.repository["full_name"]
     number = request.issue_number
@@ -1007,6 +1448,8 @@ def _verify_update(
             post is not None and post.get("state") == expected_state,
             post is not None,
         )
+        if authority == "native_status" and "status" not in report.verified:
+            report.mark_failed("state")
     if request.issue_type:
         verify_bool("type", post is not None and _type_name(post) == request.issue_type, post is not None)
     if request.owner:
@@ -1031,11 +1474,19 @@ def _verify_update(
                 ]
                 field_id = plan["risk_field"]["id"]
                 verify_bool("risk", actual_values.get(field_id) == option, complete)
+                preservation: dict[str, Any] = {}
                 for preserved_id in plan["preserved_fields"]:
-                    verify_bool(
-                        "fields_preserved:%d" % preserved_id,
-                        actual_values.get(preserved_id) == pre_values.get(preserved_id),
-                        complete,
+                    present = preserved_id in actual_values
+                    unchanged = present and actual_values.get(preserved_id) == pre_values.get(preserved_id)
+                    verify_bool("fields_preserved:%d" % preserved_id, unchanged, complete)
+                    preservation[str(preserved_id)] = {
+                        "present": present,
+                        "unchanged": unchanged,
+                    }
+                report.evidence["field_preservation"] = preservation
+                if any(not item["unchanged"] for item in preservation.values()):
+                    report.warnings.append(
+                        "an unrelated issue field was lost or changed concurrently; the durable boundary is reported, not repaired"
                     )
             except DevflowError:
                 report.mark_unverified("risk")
@@ -1044,55 +1495,86 @@ def _verify_update(
             risk_labels = [label for label in labels if label in RISK_LABELS]
             verify_bool("risk", labels_complete and risk_labels == [target], labels_complete)
     try:
-        blocked_by, dependencies_complete = _relationship_numbers(
+        blocked_by, dependencies_complete = _relationship_entries(
             transport, full_name, number, "dependencies/blocked_by"
         )
     except DevflowError:
         blocked_by, dependencies_complete = [], False
-    for number_value, _issue_id in plan["dependency_add_ids"]:
-        verify_bool(
-            "blocked_by+:%d" % number_value,
-            number_value in blocked_by,
-            dependencies_complete,
-        )
-    for number_value, _issue_id in plan["dependency_remove_ids"]:
-        verify_bool(
-            "blocked_by-:%d" % number_value,
-            number_value not in blocked_by,
-            dependencies_complete,
-        )
+    for number_value, issue_id in plan["dependency_add_ids"]:
+        state = _relationship_state(blocked_by, full_name, number_value, issue_id)
+        if state == "match":
+            verify_bool("blocked_by+:%d" % number_value, True, dependencies_complete)
+        elif state in {"unknown", "conflict"}:
+            report.mark_unverified("blocked_by+:%d" % number_value)
+        else:
+            verify_bool("blocked_by+:%d" % number_value, False, dependencies_complete)
+    for number_value, issue_id in plan["dependency_remove_ids"]:
+        state = _relationship_state(blocked_by, full_name, number_value, issue_id)
+        if state == "match":
+            verify_bool("blocked_by-:%d" % number_value, False, dependencies_complete)
+        elif state in {"absorbed", "absent", "foreign"}:
+            verify_bool("blocked_by-:%d" % number_value, True, dependencies_complete)
+        else:
+            report.mark_unverified("blocked_by-:%d" % number_value)
     try:
-        children, sub_complete = _relationship_numbers(transport, full_name, number, "sub_issues")
+        children, sub_complete = _relationship_entries(transport, full_name, number, "sub_issues")
     except DevflowError:
         children, sub_complete = [], False
-    for number_value, _issue_id in plan["sub_add_ids"]:
-        verify_bool("sub_issue+:%d" % number_value, number_value in children, sub_complete)
-    for number_value, _issue_id in plan["sub_remove_ids"]:
-        verify_bool("sub_issue-:%d" % number_value, number_value not in children, sub_complete)
+    for number_value, issue_id in plan["sub_add_ids"]:
+        state = _relationship_state(children, full_name, number_value, issue_id)
+        if state == "match":
+            verify_bool("sub_issue+:%d" % number_value, True, sub_complete)
+        elif state in {"unknown", "conflict"}:
+            report.mark_unverified("sub_issue+:%d" % number_value)
+        else:
+            verify_bool("sub_issue+:%d" % number_value, False, sub_complete)
+    for number_value, issue_id in plan["sub_remove_ids"]:
+        state = _relationship_state(children, full_name, number_value, issue_id)
+        if state == "match":
+            verify_bool("sub_issue-:%d" % number_value, False, sub_complete)
+        elif state in {"absent", "foreign"}:
+            verify_bool("sub_issue-:%d" % number_value, True, sub_complete)
+        else:
+            report.mark_unverified("sub_issue-:%d" % number_value)
+    if plan.get("foreign_relationships"):
+        report.evidence["foreign_relationships"] = plan["foreign_relationships"]
+        report.warnings.append(
+            "same-number relationships from another repository were observed and are not treated as local relationships"
+        )
 
 
-def _required_update_permission(request: UpdateRequest) -> str:
-    has_non_status = any(
+def _required_update_permission(request: UpdateRequest, config: ConfigResult) -> str:
+    categories: list[str] = []
+    if any(
         [
             request.title is not None,
             request.body is not None,
             request.snapshot is not None,
-            request.issue_type is not None,
-            request.risk is not None,
-            request.add_labels,
-            request.remove_labels,
             request.owner is not None,
             request.duplicate_of is not None,
-            request.add_blocked_by,
-            request.remove_blocked_by,
-            request.add_sub_issues,
-            request.remove_sub_issues,
         ]
-    )
-    if request.status is not None and not has_non_status:
-        return "status"
-    return "issue_write"
-
+    ):
+        categories.append("issue_write")
+    if request.issue_type is not None:
+        categories.append("type")
+    if request.risk is not None:
+        mode = (config.effective or {}).get("classification", {}).get("mode")
+        categories.append("fields" if mode == "native_fields" else "labels")
+    if request.add_labels or request.remove_labels:
+        categories.append("labels")
+    if (
+        request.add_blocked_by
+        or request.remove_blocked_by
+        or request.add_sub_issues
+        or request.remove_sub_issues
+    ):
+        categories.append("relationship")
+    if categories:
+        for candidate in ("issue_write", "relationship", "labels", "fields", "type"):
+            if candidate in categories:
+                return candidate
+        return "issue_write"
+    return "status"
 
 def update_issue(
     transport: Transport,
@@ -1105,11 +1587,11 @@ def update_issue(
         identity,
         config,
         request.authorized,
-        _required_update_permission(request),
+        _required_update_permission(request, config),
     )
     full_name = identity.repository["full_name"]
     issue = read_issue(transport, full_name, request.issue_number)
-    _preflight_update_conflicts(issue, request)
+    owner_contract = _preflight_update_conflicts(issue, request, authorization.actor)
     try:
         current_labels, labels_complete = _read_labels(transport, full_name, request.issue_number)
     except DevflowError as exc:
@@ -1136,7 +1618,7 @@ def update_issue(
         current_field_values = []
     if request.add_blocked_by or request.remove_blocked_by:
         try:
-            current_blocked_by, complete = _relationship_numbers(
+            current_blocked_by, complete = _relationship_entries(
                 transport, full_name, request.issue_number, "dependencies/blocked_by"
             )
         except DevflowError as exc:
@@ -1155,7 +1637,7 @@ def update_issue(
         current_blocked_by = []
     if request.add_sub_issues or request.remove_sub_issues:
         try:
-            current_sub_issues, complete = _relationship_numbers(
+            current_sub_issues, complete = _relationship_entries(
                 transport, full_name, request.issue_number, "sub_issues"
             )
         except DevflowError as exc:
@@ -1193,6 +1675,7 @@ def update_issue(
             plan["dependency_remove_ids"],
             plan["sub_add_ids"],
             plan["sub_remove_ids"],
+            plan["no_op_items"],
         ]
     ):
         raise DevflowError(POLICY_REFUSED, "no update was requested", {})
@@ -1212,6 +1695,7 @@ def update_issue(
         },
         evidence={
             "authorization": authorization.to_dict(),
+            "owner_contract": owner_contract,
             "pre_read": {
                 "updated_at": issue.get("updated_at"),
                 "body_sha256": body_sha256(str(issue.get("body") or "")),
@@ -1222,6 +1706,10 @@ def update_issue(
             },
         },
     )
+    if plan["status"] == "Done":
+        report.warnings.append(
+            "Done is a tracker lifecycle state, not engineering review, validation, integration, or release acceptance"
+        )
     if request.expect_updated_at:
         report.evidence["conflict_control"] = {
             "expect_updated_at": request.expect_updated_at,
@@ -1233,48 +1721,43 @@ def update_issue(
             "expect_body_sha256": request.expect_body_sha256,
             "body_matched": True,
         }
-    owner, name = _split(full_name)
-    if plan["patch"]:
+    steps = _build_write_steps(transport, identity, request, plan)
+    attempted: set[str] = set()
+    definite_failed_steps: list[dict[str, Any]] = []
+    stopped_at: str | None = None
+    for step in steps:
+        attempted.add(step["name"])
         try:
-            transport.update_issue(owner, name, request.issue_number, plan["patch"])
+            step["run"]()
         except DevflowError as exc:
-            _record_operation_error(report, "patch", exc)
-    if plan["field_values"] is not None:
-        try:
-            transport.set_issue_field_values(
-                owner, name, request.issue_number, plan["field_values"], replace=True
-            )
-        except DevflowError as exc:
-            _record_operation_error(report, "field_values", exc)
-    if plan["label_add"]:
-        try:
-            transport.add_labels(owner, name, request.issue_number, plan["label_add"])
-        except DevflowError as exc:
-            _record_operation_error(report, "labels_add", exc)
-    for label in plan["label_remove"]:
-        try:
-            transport.remove_label(owner, name, request.issue_number, label)
-        except DevflowError as exc:
-            _record_operation_error(report, "label_remove:%s" % label, exc)
-    for number_value, issue_id in plan["dependency_add_ids"]:
-        try:
-            transport.add_blocked_by(owner, name, request.issue_number, issue_id)
-        except DevflowError as exc:
-            _record_operation_error(report, "blocked_by+:%d" % number_value, exc)
-    for number_value, issue_id in plan["dependency_remove_ids"]:
-        try:
-            transport.remove_blocked_by(owner, name, request.issue_number, issue_id)
-        except DevflowError as exc:
-            _record_operation_error(report, "blocked_by-:%d" % number_value, exc)
-    for number_value, issue_id in plan["sub_add_ids"]:
-        try:
-            transport.add_sub_issue(owner, name, request.issue_number, issue_id)
-        except DevflowError as exc:
-            _record_operation_error(report, "sub_issue+:%d" % number_value, exc)
-    for number_value, issue_id in plan["sub_remove_ids"]:
-        try:
-            transport.remove_sub_issue(owner, name, request.issue_number, issue_id)
-        except DevflowError as exc:
-            _record_operation_error(report, "sub_issue-:%d" % number_value, exc)
-    _verify_update(transport, identity, config, request, issue, report, plan)
+            _record_operation_error(report, step["name"], exc)
+            stopped_at = step["name"]
+            if exc.code != RESULT_UNKNOWN:
+                definite_failed_steps.append(step)
+            break
+    _verify_update(transport, identity, config, request, issue, report, plan, attempted)
+    for item in plan["no_op_items"]:
+        report.mark_verified(item)
+    for step in definite_failed_steps:
+        for item in step["items"]:
+            if item not in report.verified:
+                report.mark_failed(item)
+    for step in steps:
+        if step["name"] not in attempted:
+            for item in step["items"]:
+                report.mark_not_attempted(item)
+    if plan["status"] is not None and (config.effective or {}).get("lifecycle_authority") == "labels":
+        labels_attempted = (
+            (not plan["label_add"] or "labels_add" in attempted)
+            and all("label_remove:%s" % label in attempted for label in plan["label_remove"])
+        )
+        if not labels_attempted:
+            report.mark_not_attempted("status")
+            if "patch" not in attempted:
+                report.mark_not_attempted("state")
+    report.evidence["steps"] = {
+        "attempted": sorted(attempted),
+        "stopped_at": stopped_at,
+        "total": len(steps),
+    }
     return report.to_dict()

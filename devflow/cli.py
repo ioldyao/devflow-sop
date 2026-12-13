@@ -72,6 +72,11 @@ def _parser() -> argparse.ArgumentParser:
     _add_common(labels_parser)
     labels_parser.add_argument("action", nargs="?", default="preview", choices=["preview", "ensure"])
     labels_parser.add_argument("--authorize", action="store_true", help="explicitly authorize missing-label creation")
+    labels_parser.add_argument(
+        "--accept-existing-definitions",
+        action="store_true",
+        help="preserve existing semantically different label definitions after explicit review",
+    )
 
     issue_parser = sub.add_parser("issue", help="explicitly create or update one issue")
     _add_common(issue_parser)
@@ -258,6 +263,7 @@ def _human_write(report: dict[str, Any]) -> str:
         "verified: %s" % (", ".join(report["verified"]) or "none"),
         "unverified: %s" % (", ".join(report["unverified"]) or "none"),
         "failed: %s" % (", ".join(report["failed"]) or "none"),
+        "not attempted: %s" % (", ".join(report.get("not_attempted", [])) or "none"),
     ]
     if report.get("reconciliation"):
         reconciliation = report["reconciliation"]
@@ -426,7 +432,13 @@ def main(argv: list[str] | None = None) -> int:
                     result = preview_labels(transport, identity, config)
                     _emit(result, args.json, _human_label_preview(result))
                     return 0
-                result = ensure_labels(transport, identity, config, args.authorize)
+                result = ensure_labels(
+                    transport,
+                    identity,
+                    config,
+                    args.authorize,
+                    accept_existing_definitions=args.accept_existing_definitions,
+                )
                 _emit(result, args.json, _human_write(result))
                 return _write_exit_code(result)
             action, request = _issue_request(args)

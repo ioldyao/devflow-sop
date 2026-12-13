@@ -196,7 +196,7 @@
           "evidence": "no check runs",
           "observed": 0,
           "pages": 1,
-          "sha": "c0321cc0f0d9a810a1d1a542fde0f232b5aff1b5",
+          "sha": "df61324f7bc0101fe23940a7d9a546bcd3ad17dd",
           "state": "none",
           "total_count": 0,
           "truncated": false,
@@ -209,7 +209,7 @@
           "value": null
         },
         "draft": true,
-        "head_sha": "c0321cc0f0d9a810a1d1a542fde0f232b5aff1b5",
+        "head_sha": "df61324f7bc0101fe23940a7d9a546bcd3ad17dd",
         "merged_at": null,
         "number": 8,
         "repository": "ioldyao/devflow-sop",
@@ -219,7 +219,7 @@
           "changes_requested": false,
           "changes_requested_by": [],
           "complete": true,
-          "current_head": "c0321cc0f0d9a810a1d1a542fde0f232b5aff1b5",
+          "current_head": "df61324f7bc0101fe23940a7d9a546bcd3ad17dd",
           "dismissed": false,
           "dismissed_by": [],
           "exact_head_approvals_by": [],
@@ -241,7 +241,7 @@
         "same_repository": true,
         "state": "open",
         "supported": true,
-        "title": "Issue #2: Slice A read-only implementation with J1-J6 fixes",
+        "title": "Issue #2: Slice A read-only + Slice B authorized lifecycle",
         "url": "https://github.com/ioldyao/devflow-sop/pull/8"
       }
     ],
@@ -265,7 +265,7 @@
           "evidence": "no check runs",
           "observed": 0,
           "pages": 1,
-          "sha": "c0321cc0f0d9a810a1d1a542fde0f232b5aff1b5",
+          "sha": "df61324f7bc0101fe23940a7d9a546bcd3ad17dd",
           "state": "none",
           "total_count": 0,
           "truncated": false,
@@ -278,7 +278,7 @@
           "value": null
         },
         "draft": true,
-        "head_sha": "c0321cc0f0d9a810a1d1a542fde0f232b5aff1b5",
+        "head_sha": "df61324f7bc0101fe23940a7d9a546bcd3ad17dd",
         "merged_at": null,
         "number": 8,
         "repository": "ioldyao/devflow-sop",
@@ -288,7 +288,7 @@
           "changes_requested": false,
           "changes_requested_by": [],
           "complete": true,
-          "current_head": "c0321cc0f0d9a810a1d1a542fde0f232b5aff1b5",
+          "current_head": "df61324f7bc0101fe23940a7d9a546bcd3ad17dd",
           "dismissed": false,
           "dismissed_by": [],
           "exact_head_approvals_by": [],
@@ -310,7 +310,7 @@
         "same_repository": true,
         "state": "open",
         "supported": true,
-        "title": "Issue #2: Slice A read-only implementation with J1-J6 fixes",
+        "title": "Issue #2: Slice A read-only + Slice B authorized lifecycle",
         "url": "https://github.com/ioldyao/devflow-sop/pull/8"
       }
     ],
@@ -335,7 +335,7 @@
     }
   },
   "issue": {
-    "body_sha256": "28218ed8eaceb9126d807cb92281a9207b551b51275759edec36d87b4fbfec1c",
+    "body_sha256": "c54f35cc506c18e2a70d5cc5201310222ec7e59bbde350219fd30cf9fc0250cc",
     "dependencies": {
       "blocked_by": [],
       "blocking": [],
@@ -388,7 +388,7 @@
       "type",
       "risk"
     ],
-    "updated_at": "2026-12-13T11:53:59Z",
+    "updated_at": "2026-12-13T12:29:41Z",
     "url": "https://github.com/ioldyao/devflow-sop/issues/2",
     "warnings": [
       "issue type unknown; do not infer it from labels",

@@ -60,14 +60,14 @@ High cohesion and dependency direction:
 | Native status | `--status` | `Backlog`, `Todo`, `In progress`, `In review`, `Done`, `Not planned`, `Duplicate` |
 | Compatible lifecycle | `--status` | Exactly one canonical label; open/closed and state reason kept consistent |
 | Type | `--type` | Only an enabled native type; otherwise stop |
-| Native risk field | `--risk` | Merged into existing field values; unrelated fields preserved |
+| Native risk field | `--risk` | Non-destructive POST of only the target field; all pages read; unrelated fields verified and preserved |
 | Risk label | `--risk` | Exactly one canonical risk label in labels mode |
 | Issue labels | `--label`, `--add-label`, `--remove-label` | Existing labels only; lifecycle/risk labels edited only through status/risk |
 | Single owner | `--owner` | One assignee; changing another owner requires `--take-ownership` |
 | Dependencies | `--add-blocked-by`, `--remove-blocked-by` | Native blocked-by; same-repository issue numbers |
 | Sub-issues | `--add-sub-issue`, `--remove-sub-issue`, `--parent` | Native parent/child; one parent |
 | Duplicate | `--status Duplicate --duplicate-of N` | Reference required; self-reference rejected |
-| Label setup | `labels preview`, `labels ensure` | Creates missing labels only; preserves existing definitions |
+| Label setup | `labels preview`, `labels ensure` | Creates missing lifecycle/risk labels only; preserves existing definitions; semantic conflicts require explicit acceptance |
 
 Not implemented in Slice B:
 
@@ -86,10 +86,10 @@ A write proceeds only when all gates pass:
 2. **Policy binding** — a valid configured policy is required. `--no-policy`/raw-facts mode is refused.
 3. **Repository identity** — the resolved repository ID must match the configured policy. Writes never target `origin` by inference.
 4. **Platform permission evidence**:
-   - repository `permissions.push`/`maintain`/`admin` allows issue metadata, labels, fields, and type writes;
-   - `permissions.triage` allows a status-only update;
-   - classic PAT/OAuth `repo` (or `public_repo` on a public repository) is coarse fallback evidence;
-   - fine-grained PAT, GitHub App, Actions token, or an unknown method without repository permissions is `PERMISSION_UNKNOWN` and stops before mutation.
+   - target-resource evidence is `repository.permissions`: `push`/`maintain`/`admin` allows issue metadata, labels, fields, type, and relationship writes; `triage` allows only a status-only update;
+   - a classic PAT/OAuth `repo` or `public_repo` scope is **not** proof of target write access; without `repository.permissions` it is `PERMISSION_UNKNOWN`;
+   - fine-grained PAT, GitHub App, Actions token, or an unknown method without repository permissions is also `PERMISSION_UNKNOWN` and stops before mutation;
+   - user authorization, credential scope, target permission, and the post-write platform result are reported as separate layers.
 5. **Authority availability** — native status catalog, lifecycle labels, native risk field/options, or issue types must be readable. A gap returns `AUTHORITY_UNAVAILABLE`/`CAPABILITY_MISSING`; authority is never switched automatically.
 
 `--authorize` and GitHub permission are independent. Neither implies the other.
@@ -100,16 +100,16 @@ A write proceeds only when all gates pass:
 - `--expect-updated-at` mismatch returns `CONFLICT`; `--expect-body-sha256` mismatch returns `STALE_SNAPSHOT`. No write occurs.
 - A different existing owner returns `CONFLICT` unless `--take-ownership` is explicit.
 - A 2xx response is not confirmation. Every requested item is verified against a post-write read of the same repository, issue, field, and expected value.
+- Update steps run in order. On the first definite failure or unresolved unknown, later steps are not attempted and are reported as `not_attempted`. Safety, permission, and identity failures stop immediately. The tool may read the post-state to classify the attempted step.
 - Outcomes:
   - `confirmed_success`: every requested item verified;
-  - `confirmed_failure`: a complete post-read proves no durable change;
-  - `partial_success`: some items verified, some failed or unverified;
-  - `unknown`: timeout, lost response, 5xx, or unreadable post-state.
+  - `confirmed_failure`: no requested item is durable and no item remains unverified;
+  - `partial_success`: some items verified, some failed, unverified, or not attempted;
+  - `unknown`: no item verified and at least one is unresolved.
 - A multi-call update reports the actual durable boundary; it is not described as a transaction.
-- Unknown create is never retried. The tool performs a bounded search by author/title/creation time:
-  - one exact match -> reconcile fields and report the actual outcome;
-  - no match -> unresolved, stop for human confirmation;
-  - multiple matches or an unavailable search -> unresolved, stop.
+- Unknown create is never retried. The tool performs a bounded search and checks repository identity, exact title, exact body, author, creation time, `total_count`, and `incomplete_results`:
+  - one attributed candidate -> reconcile requested fields and report the actual outcome;
+  - no match, multiple matches, truncated/incomplete results, unknown author/repository/time/body, or an unavailable search -> unresolved, stop for human confirmation.
 - Unknown update is re-read before any retry: present -> success; absent -> failure; unreadable -> stop.
 - No local write queue, resident service, or idempotency framework is introduced.
 
@@ -118,8 +118,14 @@ A write proceeds only when all gates pass:
 - Native status acceptances: GitHub updates open/closed and state reason; `Duplicate` requires a duplicate reference.
 - Compatible mode keeps exactly one canonical lifecycle label and the matching open/closed state. It removes other lifecycle labels only as part of an explicit status write.
 - A terminal label with an open issue, or a non-terminal label with a closed issue, is reported as drift. Normal status writes resolve it; unrelated writes do not silently fix it.
-- Risk is written in exactly one configured mode. Native field writes merge with existing values; labels mode uses canonical risk labels.
+- Risk is written in exactly one configured mode. Native field writes are non-destructive: all field-value pages are read, only the target field is sent with `POST`, unsupported/incomplete shapes are refused, and every unrelated field is checked after the write. The replace-all `PUT` path is not exposed.
 - Direct edits to lifecycle/risk labels through `--add-label`/`--remove-label` are refused.
+- Dependencies and sub-issues use repository identity, issue number, and stable issue ID. Same-number issues from another repository are reported as foreign and are never treated as local relations. Ambiguous identity stops the relationship write.
+- `--status Done` is a tracker mutation, not engineering review, validation, integration, release, or delivery acceptance. Delivery gates remain Issue #3.
+- Snapshot replacement accepts one `## Current snapshot` heading, optionally with a parenthetical date/qualifier, ignores fenced pseudo-headings, normalizes the heading, and refuses zero or multiple candidates.
+- Label setup is generated independently for lifecycle and risk authorities. Existing labels are preserved; `color_only` differences are warnings, while `semantic`/`unknown` definition conflicts require `--accept-existing-definitions` or stop with `CONFLICT`.
+- The execution owner contract is checked on every update, including snapshot/lifecycle-only updates. Multiple assignees require explicit `--owner` plus `--take-ownership`; co-assignees are never removed silently.
+- The authenticated actor is credential identity, not an Agent session identity; an assignee is an execution-owner declaration, not session state.
 
 ## Safety boundaries
 
@@ -127,8 +133,8 @@ A write proceeds only when all gates pass:
 - Payload fields, owner/repository names, issue numbers, field IDs, and label names are validated before invoking `gh`.
 - Write paths are restricted to `/repos/...`.
 - HTTP 4xx responses are definite failures; timeouts, lost responses, 5xx, and unparseable 2xx responses are `RESULT_UNKNOWN`.
-- Existing labels are never overwritten; missing labels require explicit setup authorization.
-- Unrelated field values and body sections are preserved.
+- Existing labels are never overwritten; missing labels require explicit setup authorization. Semantic definition conflicts require explicit acceptance.
+- Unrelated field values are preserved by a POST-only field update and post-write comparison; the destructive PUT endpoint is not used. Unrelated body sections are preserved.
 - Reports include body hashes, not full issue bodies; credentials are redacted by the existing error path.
 
 ## Verification
@@ -140,8 +146,11 @@ python3 -m compileall -q devflow tests
 python3 -m unittest discover -s tests -v
 ```
 
-Actual result on 2026-12-13: **208 tests passed** on Python 3.13.5, including
-47 new Slice B tests. The new tests cover:
+Actual result on 2026-12-13: **243 tests passed** on Python 3.13.5, including
+47 original Slice B tests plus 35 B1–B10 regression tests. Before the fixes,
+the new regression file reproduced 28 failures/errors; after the fixes it
+passes. The evidence retains both logs (`b-regressions-before.log`,
+`b-regressions-after.log`). The tests cover:
 
 - missing/raw/mismatched/insufficient/unknown authorization and permission;
 - native and Compatible create/update;
@@ -156,7 +165,16 @@ Actual result on 2026-12-13: **208 tests passed** on Python 3.13.5, including
 - arbitrary write-path/payload rejection;
 - HTTP 422 definite failure vs 5xx unknown;
 - snapshot-only editing;
-- body-content non-echo.
+- body-content non-echo;
+- B1 classic scope alone does not authorize a write;
+- B2 owner conflict on lifecycle/snapshot updates and multi-assignee takeover;
+- B3 paginated field reads, non-destructive POST, unsafe-shape refusal, unrelated-field preservation;
+- B4 foreign same-number relations and missing relationship identity;
+- B5 incomplete/truncated/foreign/author/time/body create reconciliation;
+- B6 stop-on-first-error and `not_attempted`;
+- B8 independent lifecycle/risk label catalogs;
+- B9 color-only vs semantic/unknown label conflicts;
+- B10 dated, multiple, fenced, and missing snapshot headings.
 
 Evidence: [`docs/evidence/slice-b/`](../evidence/slice-b/).
 

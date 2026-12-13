@@ -178,9 +178,17 @@ class CreateTests(unittest.TestCase):
         transport.fail_writes[("POST", "/repos/owner/repo/issues")] = DevflowError(
             RESULT_UNKNOWN, "timeout", {}
         )
+        candidate = {
+            "title": "Implement native status query",
+            "body": base_create().body,
+            "state": "open",
+            "repository_url": "https://api.github.com/repos/owner/repo",
+            "created_at": "2099-01-01T00:00:00Z",
+            "user": {"login": "octocat"},
+        }
         transport.search_items = [
-            {"number": 80, "title": "Implement native status query", "state": "open", "html_url": "u1"},
-            {"number": 81, "title": "Implement native status query", "state": "open", "html_url": "u2"},
+            {"number": 80, "html_url": "u1", **candidate},
+            {"number": 81, "html_url": "u2", **candidate},
         ]
         result = create_issue(
             transport,
@@ -460,9 +468,9 @@ class UpdateTests(unittest.TestCase):
         result = create_issue(transport, identity, make_config(), base_create())
         self.assertEqual(result["outcome"], "confirmed_success")
         self.assertEqual(
-            result["evidence"]["authorization"]["permission_state"], "allowed"
+            result["evidence"]["authorization"]["target_permission_state"], "allowed"
         )
-        self.assertIn("repository.permissions", result["evidence"]["authorization"]["permission_source"])
+        self.assertIn("repository.permissions", result["evidence"]["authorization"]["target_permission_source"])
 
     def test_incomplete_label_read_stops_update(self):
         transport = StatefulTransport()
@@ -512,7 +520,13 @@ class LabelSetupTests(unittest.TestCase):
             {"name": "devflow:status/backlog", "color": "000000", "description": "custom"}
         ]
         config = make_config(lifecycle="labels", mode="labels")
-        result = ensure_labels(transport, transport.identity(), config, authorized=True)
+        result = ensure_labels(
+            transport,
+            transport.identity(),
+            config,
+            authorized=True,
+            accept_existing_definitions=True,
+        )
         self.assertEqual(result["outcome"], "confirmed_success")
         self.assertIn("preserved:devflow:status/backlog", result["verified"])
         self.assertNotIn(

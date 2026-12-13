@@ -25,20 +25,25 @@ class WriteReport:
     verified: list[str] = field(default_factory=list)
     unverified: list[str] = field(default_factory=list)
     failed: list[str] = field(default_factory=list)
+    not_attempted: list[str] = field(default_factory=list)
     evidence: dict[str, Any] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
     reconciliation: dict[str, Any] | None = None
 
     @property
     def outcome(self) -> str:
-        if self.verified and not self.unverified and not self.failed:
+        if self.verified and not self.unverified and not self.failed and not self.not_attempted:
             return CONFIRMED_SUCCESS
-        if self.verified and (self.unverified or self.failed):
+        if self.verified and (self.unverified or self.failed or self.not_attempted):
             return PARTIAL_SUCCESS
         if not self.verified and self.unverified:
             return UNKNOWN
-        if not self.verified and self.failed:
+        if not self.verified and self.failed and not self.not_attempted:
             return CONFIRMED_FAILURE
+        if not self.verified and self.failed and self.not_attempted:
+            return CONFIRMED_FAILURE
+        if not self.verified and self.not_attempted:
+            return UNKNOWN
         return UNKNOWN
 
     def to_dict(self) -> dict[str, Any]:
@@ -51,6 +56,7 @@ class WriteReport:
             "verified": self.verified,
             "unverified": self.unverified,
             "failed": self.failed,
+            "not_attempted": self.not_attempted,
             "evidence": self.evidence,
             "warnings": self.warnings,
         }
@@ -58,14 +64,21 @@ class WriteReport:
             result["reconciliation"] = self.reconciliation
         return result
 
+    def _exclusive(self, item: str, target: list[str]) -> None:
+        for collection in (self.verified, self.unverified, self.failed, self.not_attempted):
+            if collection is not target and item in collection:
+                collection.remove(item)
+        if item not in target:
+            target.append(item)
+
     def mark_verified(self, item: str) -> None:
-        if item not in self.verified:
-            self.verified.append(item)
+        self._exclusive(item, self.verified)
 
     def mark_unverified(self, item: str) -> None:
-        if item not in self.unverified:
-            self.unverified.append(item)
+        self._exclusive(item, self.unverified)
 
     def mark_failed(self, item: str) -> None:
-        if item not in self.failed:
-            self.failed.append(item)
+        self._exclusive(item, self.failed)
+
+    def mark_not_attempted(self, item: str) -> None:
+        self._exclusive(item, self.not_attempted)

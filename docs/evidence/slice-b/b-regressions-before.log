@@ -1,0 +1,370 @@
+test_authorization_evidence_separates_credential_and_target_permission (tests.test_write_safety_regressions.ClassicScopePermissionTests.test_authorization_evidence_separates_credential_and_target_permission) ... FAIL
+test_classic_repo_scope_alone_is_not_target_permission (tests.test_write_safety_regressions.ClassicScopePermissionTests.test_classic_repo_scope_alone_is_not_target_permission) ... FAIL
+test_lifecycle_update_checks_existing_owner (tests.test_write_safety_regressions.ExecutionOwnerTests.test_lifecycle_update_checks_existing_owner) ... FAIL
+test_multiple_assignees_require_explicit_takeover (tests.test_write_safety_regressions.ExecutionOwnerTests.test_multiple_assignees_require_explicit_takeover) ... FAIL
+test_owner_contract_is_reported_separately_from_actor (tests.test_write_safety_regressions.ExecutionOwnerTests.test_owner_contract_is_reported_separately_from_actor) ... ERROR
+test_snapshot_update_checks_existing_owner (tests.test_write_safety_regressions.ExecutionOwnerTests.test_snapshot_update_checks_existing_owner) ... FAIL
+test_field_values_are_read_with_pagination (tests.test_write_safety_regressions.FieldProtectionTests.test_field_values_are_read_with_pagination) ... FAIL
+test_unreadable_existing_field_shape_refuses_write (tests.test_write_safety_regressions.FieldProtectionTests.test_unreadable_existing_field_shape_refuses_write) ... FAIL
+test_both_label_authorities_produce_ten_labels (tests.test_write_safety_regressions.LabelCatalogTests.test_both_label_authorities_produce_ten_labels) ... ok
+test_ensure_risk_labels_with_native_lifecycle (tests.test_write_safety_regressions.LabelCatalogTests.test_ensure_risk_labels_with_native_lifecycle) ... ERROR
+test_labels_lifecycle_with_native_fields_is_applicable (tests.test_write_safety_regressions.LabelCatalogTests.test_labels_lifecycle_with_native_fields_is_applicable) ... ok
+test_native_lifecycle_with_risk_labels_is_applicable (tests.test_write_safety_regressions.LabelCatalogTests.test_native_lifecycle_with_risk_labels_is_applicable) ... FAIL
+test_no_label_authority_produces_empty_catalog (tests.test_write_safety_regressions.LabelCatalogTests.test_no_label_authority_produces_empty_catalog) ... ok
+test_color_only_difference_is_not_semantic_conflict (tests.test_write_safety_regressions.LabelDefinitionConflictTests.test_color_only_difference_is_not_semantic_conflict) ... ERROR
+test_semantic_description_conflict_requires_explicit_acceptance (tests.test_write_safety_regressions.LabelDefinitionConflictTests.test_semantic_description_conflict_requires_explicit_acceptance) ... FAIL
+test_unknown_definition_shape_requires_explicit_acceptance (tests.test_write_safety_regressions.LabelDefinitionConflictTests.test_unknown_definition_shape_requires_explicit_acceptance) ... FAIL
+test_label_setup_stops_after_first_failed_create (tests.test_write_safety_regressions.MultiStepStopTests.test_label_setup_stops_after_first_failed_create) ... FAIL
+test_patch_failure_stops_later_field_write (tests.test_write_safety_regressions.MultiStepStopTests.test_patch_failure_stops_later_field_write) ... FAIL
+test_unknown_patch_not_applied_stops_later_write (tests.test_write_safety_regressions.MultiStepStopTests.test_unknown_patch_not_applied_stops_later_write) ... FAIL
+test_foreign_same_number_relation_is_not_treated_as_existing (tests.test_write_safety_regressions.RelationshipIdentityTests.test_foreign_same_number_relation_is_not_treated_as_existing) ... ERROR
+test_relation_without_identity_is_unverified (tests.test_write_safety_regressions.RelationshipIdentityTests.test_relation_without_identity_is_unverified) ... FAIL
+test_remove_does_not_delete_foreign_same_number_relation (tests.test_write_safety_regressions.RelationshipIdentityTests.test_remove_does_not_delete_foreign_same_number_relation) ... FAIL
+test_dated_snapshot_heading_is_replaced (tests.test_write_safety_regressions.SnapshotContractTests.test_dated_snapshot_heading_is_replaced) ... FAIL
+test_fenced_pseudo_heading_is_ignored (tests.test_write_safety_regressions.SnapshotContractTests.test_fenced_pseudo_heading_is_ignored) ... FAIL
+test_missing_snapshot_heading_is_refused (tests.test_write_safety_regressions.SnapshotContractTests.test_missing_snapshot_heading_is_refused) ... FAIL
+test_multiple_snapshot_candidates_are_refused (tests.test_write_safety_regressions.SnapshotContractTests.test_multiple_snapshot_candidates_are_refused) ... FAIL
+test_author_mismatch_candidate_is_not_attributed (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_author_mismatch_candidate_is_not_attributed) ... ERROR
+test_body_mismatch_candidate_is_not_attributed (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_body_mismatch_candidate_is_not_attributed) ... ERROR
+test_creation_time_before_start_is_not_attributed (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_creation_time_before_start_is_not_attributed) ... ERROR
+test_foreign_repository_candidate_is_not_attributed (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_foreign_repository_candidate_is_not_attributed) ... ERROR
+test_incomplete_results_stays_unknown (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_incomplete_results_stays_unknown) ... ok
+test_truncated_result_set_stays_unknown (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_truncated_result_set_stays_unknown) ... ERROR
+
+======================================================================
+ERROR: test_owner_contract_is_reported_separately_from_actor (tests.test_write_safety_regressions.ExecutionOwnerTests.test_owner_contract_is_reported_separately_from_actor)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 133, in test_owner_contract_is_reported_separately_from_actor
+    owner = result["evidence"]["owner_contract"]
+            ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+KeyError: 'owner_contract'
+
+======================================================================
+ERROR: test_ensure_risk_labels_with_native_lifecycle (tests.test_write_safety_regressions.LabelCatalogTests.test_ensure_risk_labels_with_native_lifecycle)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 375, in test_ensure_risk_labels_with_native_lifecycle
+    result = ensure_labels(transport, transport.identity(), cfg, authorized=True)
+  File "/root/c1/devflow-sop/devflow/labels.py", line 88, in ensure_labels
+    raise DevflowError(
+    ...<3 lines>...
+    )
+devflow.errors.DevflowError: Compatible label setup requires lifecycle_authority labels
+
+======================================================================
+ERROR: test_color_only_difference_is_not_semantic_conflict (tests.test_write_safety_regressions.LabelDefinitionConflictTests.test_color_only_difference_is_not_semantic_conflict)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 391, in test_color_only_difference_is_not_semantic_conflict
+    self.assertEqual(item["conflict_type"], "color_only")
+                     ~~~~^^^^^^^^^^^^^^^^^
+KeyError: 'conflict_type'
+
+======================================================================
+ERROR: test_foreign_same_number_relation_is_not_treated_as_existing (tests.test_write_safety_regressions.RelationshipIdentityTests.test_foreign_same_number_relation_is_not_treated_as_existing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 179, in test_foreign_same_number_relation_is_not_treated_as_existing
+    result = update(transport, add_blocked_by=[30])
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 56, in update
+    return update_issue(transport, transport.identity(), cfg or config(), UpdateRequest(**values))
+  File "/root/c1/devflow-sop/devflow/issues.py", line 1198, in update_issue
+    raise DevflowError(POLICY_REFUSED, "no update was requested", {})
+devflow.errors.DevflowError: no update was requested
+
+======================================================================
+ERROR: test_author_mismatch_candidate_is_not_attributed (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_author_mismatch_candidate_is_not_attributed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 283, in test_author_mismatch_candidate_is_not_attributed
+    result = create_issue(transport, transport.identity(), config(), self._request())
+  File "/root/c1/devflow-sop/devflow/issues.py", line 647, in create_issue
+    duplicates = _duplicate_check(
+        transport,
+    ...<3 lines>...
+        request.allow_duplicate_candidates,
+    )
+  File "/root/c1/devflow-sop/devflow/issues.py", line 354, in _duplicate_check
+    raise DevflowError(
+    ...<3 lines>...
+    )
+devflow.errors.DevflowError: duplicate candidates exist; review them and pass explicit acknowledgement to create
+
+======================================================================
+ERROR: test_body_mismatch_candidate_is_not_attributed (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_body_mismatch_candidate_is_not_attributed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 305, in test_body_mismatch_candidate_is_not_attributed
+    result = create_issue(transport, transport.identity(), config(), self._request())
+  File "/root/c1/devflow-sop/devflow/issues.py", line 647, in create_issue
+    duplicates = _duplicate_check(
+        transport,
+    ...<3 lines>...
+        request.allow_duplicate_candidates,
+    )
+  File "/root/c1/devflow-sop/devflow/issues.py", line 354, in _duplicate_check
+    raise DevflowError(
+    ...<3 lines>...
+    )
+devflow.errors.DevflowError: duplicate candidates exist; review them and pass explicit acknowledgement to create
+
+======================================================================
+ERROR: test_creation_time_before_start_is_not_attributed (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_creation_time_before_start_is_not_attributed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 294, in test_creation_time_before_start_is_not_attributed
+    result = create_issue(transport, transport.identity(), config(), self._request())
+  File "/root/c1/devflow-sop/devflow/issues.py", line 647, in create_issue
+    duplicates = _duplicate_check(
+        transport,
+    ...<3 lines>...
+        request.allow_duplicate_candidates,
+    )
+  File "/root/c1/devflow-sop/devflow/issues.py", line 354, in _duplicate_check
+    raise DevflowError(
+    ...<3 lines>...
+    )
+devflow.errors.DevflowError: duplicate candidates exist; review them and pass explicit acknowledgement to create
+
+======================================================================
+ERROR: test_foreign_repository_candidate_is_not_attributed (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_foreign_repository_candidate_is_not_attributed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 272, in test_foreign_repository_candidate_is_not_attributed
+    result = create_issue(transport, transport.identity(), config(), self._request())
+  File "/root/c1/devflow-sop/devflow/issues.py", line 647, in create_issue
+    duplicates = _duplicate_check(
+        transport,
+    ...<3 lines>...
+        request.allow_duplicate_candidates,
+    )
+  File "/root/c1/devflow-sop/devflow/issues.py", line 354, in _duplicate_check
+    raise DevflowError(
+    ...<3 lines>...
+    )
+devflow.errors.DevflowError: duplicate candidates exist; review them and pass explicit acknowledgement to create
+
+======================================================================
+ERROR: test_truncated_result_set_stays_unknown (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_truncated_result_set_stays_unknown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 261, in test_truncated_result_set_stays_unknown
+    result = create_issue(transport, transport.identity(), config(), self._request())
+  File "/root/c1/devflow-sop/devflow/issues.py", line 647, in create_issue
+    duplicates = _duplicate_check(
+        transport,
+    ...<3 lines>...
+        request.allow_duplicate_candidates,
+    )
+  File "/root/c1/devflow-sop/devflow/issues.py", line 354, in _duplicate_check
+    raise DevflowError(
+    ...<3 lines>...
+    )
+devflow.errors.DevflowError: duplicate candidates exist; review them and pass explicit acknowledgement to create
+
+======================================================================
+FAIL: test_authorization_evidence_separates_credential_and_target_permission (tests.test_write_safety_regressions.ClassicScopePermissionTests.test_authorization_evidence_separates_credential_and_target_permission)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 95, in test_authorization_evidence_separates_credential_and_target_permission
+    self.assertIn("credential_method", evidence)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'credential_method' not found in {'user_authorized': True, 'policy_mode': 'configured', 'policy_match': True, 'auth_method': 'oauth', 'actor': 'octocat', 'auth_scopes': ['repo'], 'repository_permissions': {'push': True, 'triage': True}, 'required_permission': 'issue_write', 'permission_state': 'allowed', 'permission_source': 'repository.permissions push-or-higher', 'warnings': []}
+
+======================================================================
+FAIL: test_classic_repo_scope_alone_is_not_target_permission (tests.test_write_safety_regressions.ClassicScopePermissionTests.test_classic_repo_scope_alone_is_not_target_permission)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 66, in test_classic_repo_scope_alone_is_not_target_permission
+    with self.assertRaises(DevflowError) as raised:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: DevflowError not raised
+
+======================================================================
+FAIL: test_lifecycle_update_checks_existing_owner (tests.test_write_safety_regressions.ExecutionOwnerTests.test_lifecycle_update_checks_existing_owner)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 105, in test_lifecycle_update_checks_existing_owner
+    with self.assertRaises(DevflowError) as raised:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: DevflowError not raised
+
+======================================================================
+FAIL: test_multiple_assignees_require_explicit_takeover (tests.test_write_safety_regressions.ExecutionOwnerTests.test_multiple_assignees_require_explicit_takeover)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 121, in test_multiple_assignees_require_explicit_takeover
+    with self.assertRaises(DevflowError) as raised:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: DevflowError not raised
+
+======================================================================
+FAIL: test_snapshot_update_checks_existing_owner (tests.test_write_safety_regressions.ExecutionOwnerTests.test_snapshot_update_checks_existing_owner)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 113, in test_snapshot_update_checks_existing_owner
+    with self.assertRaises(DevflowError) as raised:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: DevflowError not raised
+
+======================================================================
+FAIL: test_field_values_are_read_with_pagination (tests.test_write_safety_regressions.FieldProtectionTests.test_field_values_are_read_with_pagination)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 150, in test_field_values_are_read_with_pagination
+    self.assertEqual(result["outcome"], "confirmed_success")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'partial_success' != 'confirmed_success'
+- partial_success
++ confirmed_success
+
+
+======================================================================
+FAIL: test_unreadable_existing_field_shape_refuses_write (tests.test_write_safety_regressions.FieldProtectionTests.test_unreadable_existing_field_shape_refuses_write)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 163, in test_unreadable_existing_field_shape_refuses_write
+    with self.assertRaises(DevflowError) as raised:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: DevflowError not raised
+
+======================================================================
+FAIL: test_native_lifecycle_with_risk_labels_is_applicable (tests.test_write_safety_regressions.LabelCatalogTests.test_native_lifecycle_with_risk_labels_is_applicable)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 354, in test_native_lifecycle_with_risk_labels_is_applicable
+    self.assertEqual(len(catalog), 3)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 3
+
+======================================================================
+FAIL: test_semantic_description_conflict_requires_explicit_acceptance (tests.test_write_safety_regressions.LabelDefinitionConflictTests.test_semantic_description_conflict_requires_explicit_acceptance)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 396, in test_semantic_description_conflict_requires_explicit_acceptance
+    with self.assertRaises(DevflowError) as raised:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: DevflowError not raised
+
+======================================================================
+FAIL: test_unknown_definition_shape_requires_explicit_acceptance (tests.test_write_safety_regressions.LabelDefinitionConflictTests.test_unknown_definition_shape_requires_explicit_acceptance)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 412, in test_unknown_definition_shape_requires_explicit_acceptance
+    with self.assertRaises(DevflowError) as raised:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: DevflowError not raised
+
+======================================================================
+FAIL: test_label_setup_stops_after_first_failed_create (tests.test_write_safety_regressions.MultiStepStopTests.test_label_setup_stops_after_first_failed_create)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 344, in test_label_setup_stops_after_first_failed_create
+    self.assertEqual(len(transport.write_calls), 1)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 10 != 1
+
+======================================================================
+FAIL: test_patch_failure_stops_later_field_write (tests.test_write_safety_regressions.MultiStepStopTests.test_patch_failure_stops_later_field_write)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 317, in test_patch_failure_stops_later_field_write
+    self.assertEqual(methods, [("PATCH", "/repos/owner/repo/issues/42")])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [('PA[31 chars]/42'), ('PUT', '/repos/owner/repo/issues/42/is[14 chars]es')] != [('PA[31 chars]/42')]
+
+First list contains 1 additional elements.
+First extra element 1:
+('PUT', '/repos/owner/repo/issues/42/issue-field-values')
+
+- [('PATCH', '/repos/owner/repo/issues/42'),
+?                                          ^
+
++ [('PATCH', '/repos/owner/repo/issues/42')]
+?                                          ^
+
+-  ('PUT', '/repos/owner/repo/issues/42/issue-field-values')]
+
+======================================================================
+FAIL: test_unknown_patch_not_applied_stops_later_write (tests.test_write_safety_regressions.MultiStepStopTests.test_unknown_patch_not_applied_stops_later_write)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 331, in test_unknown_patch_not_applied_stops_later_write
+    self.assertEqual(methods, [("PATCH", "/repos/owner/repo/issues/42")])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [('PUT', '/repos/owner/repo/issues/42/issue-field-values')] != [('PATCH', '/repos/owner/repo/issues/42')]
+
+First differing element 0:
+('PUT', '/repos/owner/repo/issues/42/issue-field-values')
+('PATCH', '/repos/owner/repo/issues/42')
+
+- [('PUT', '/repos/owner/repo/issues/42/issue-field-values')]
+?     ^                                -------------------
+
++ [('PATCH', '/repos/owner/repo/issues/42')]
+?     ^ ++
+
+
+======================================================================
+FAIL: test_relation_without_identity_is_unverified (tests.test_write_safety_regressions.RelationshipIdentityTests.test_relation_without_identity_is_unverified)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 196, in test_relation_without_identity_is_unverified
+    self.assertIn("blocked_by+:30", result["unverified"])
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'blocked_by+:30' not found in []
+
+======================================================================
+FAIL: test_remove_does_not_delete_foreign_same_number_relation (tests.test_write_safety_regressions.RelationshipIdentityTests.test_remove_does_not_delete_foreign_same_number_relation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 208, in test_remove_does_not_delete_foreign_same_number_relation
+    self.assertFalse(
+    ~~~~~~~~~~~~~~~~^
+        any(method == "DELETE" and "dependencies/blocked_by" in path for method, path, _ in transport.write_calls)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_dated_snapshot_heading_is_replaced (tests.test_write_safety_regressions.SnapshotContractTests.test_dated_snapshot_heading_is_replaced)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 423, in test_dated_snapshot_heading_is_replaced
+    self.assertNotIn("## Current snapshot (2026-12-13)", updated)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '## Current snapshot (2026-12-13)' unexpectedly found in '## Problem\nA problem.\n\n## Current snapshot (2026-12-13)\n- old\n\n## Decision log\n- history\n\n## Current snapshot\n\n- new\n'
+
+======================================================================
+FAIL: test_fenced_pseudo_heading_is_ignored (tests.test_write_safety_regressions.SnapshotContractTests.test_fenced_pseudo_heading_is_ignored)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 435, in test_fenced_pseudo_heading_is_ignored
+    self.assertIn("```markdown\n## Current snapshot\n```", updated)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '```markdown\n## Current snapshot\n```' not found in '```markdown\n\n## Current snapshot\n\n- new\n## Current snapshot (2026-12-13)\n- old\n'
+
+======================================================================
+FAIL: test_missing_snapshot_heading_is_refused (tests.test_write_safety_regressions.SnapshotContractTests.test_missing_snapshot_heading_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 440, in test_missing_snapshot_heading_is_refused
+    with self.assertRaises(DevflowError) as raised:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: DevflowError not raised
+
+======================================================================
+FAIL: test_multiple_snapshot_candidates_are_refused (tests.test_write_safety_regressions.SnapshotContractTests.test_multiple_snapshot_candidates_are_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/c1/devflow-sop/tests/test_write_safety_regressions.py", line 428, in test_multiple_snapshot_candidates_are_refused
+    with self.assertRaises(DevflowError) as raised:
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: DevflowError not raised
+
+----------------------------------------------------------------------
+Ran 32 tests in 0.012s
+
+FAILED (failures=19, errors=9)

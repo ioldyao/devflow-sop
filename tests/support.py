@@ -215,7 +215,7 @@ class MockTransport:
         )
 
     def set_issue_field_values(
-        self, owner: str, name: str, number: int, values: list[dict[str, Any]], replace: bool = True
+        self, owner: str, name: str, number: int, values: list[dict[str, Any]], replace: bool = False
     ) -> Any:
         method = "PUT" if replace else "POST"
         return self._write(

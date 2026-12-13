@@ -34,6 +34,7 @@ or user-level issue fields/types.
 | Item | Requirement |
 |---|---|
 | Repository | New private repository, unique name `devflow-d10-<UTC timestamp>-<random>` |
+| Foreign-identity repository | Optional second private repository, only with separate authorization; used for D10-B4a |
 | Owner | Test account or organization where the executor has admin |
 | Pre-check | `gh repo view <owner>/<name>` must return 404 before creation |
 | Credential | Dedicated fine-grained PAT or `gh` login with Issues write, Metadata read, Contents read; no Projects scope needed |
@@ -127,6 +128,69 @@ unknown naturally, the tool must reconcile and must not retry the create.
 | D10-S3 | Repository identity after redirect/rename, if reproducible | ID mismatch reported; no write to the wrong target |
 | D10-S4 | All calls | Only `/repos/<test repo>/...` write paths; no arbitrary GraphQL mutation |
 
+
+## 5.6 B1–B10 contract verification additions
+
+These rows verify the platform behavior that the local regression suite cannot
+prove. They are required in addition to the earlier matrix.
+
+| ID | Scenario | Expected |
+|---|---|---|
+| D10-B1a | Classic PAT/OAuth `repo` scope with no readable `repository.permissions` | `PERMISSION_UNKNOWN`; no write |
+| D10-B1b | Target `repository.permissions.push=true` | Evidence shows push; operation may proceed |
+| D10-B1c | Status-only update with triage but no push | Status may proceed; non-status operations are denied |
+| D10-B2a | Update owned by another actor without `--owner`/takeover | `CONFLICT`; no write |
+| D10-B2b | Multi-assignee issue with `--owner N --take-ownership` | Single owner applied; other assignees removed only under explicit takeover |
+| D10-B2c | Snapshot-only update on another owner's issue | `CONFLICT`; no write |
+| D10-B3a | Issue with multiple field-value pages (or at least two unrelated field values) | All pages read; only target field POSTed; unrelated values unchanged |
+| D10-B3b | Existing field with an unsupported shape or incomplete page | `CAPABILITY_MISSING`; no write |
+| D10-B3c | POST field-value update on an existing single-select value | Platform behavior recorded; target value and unrelated values verified. If GitHub does not update the existing value via POST, record the failure and do not fall back to destructive PUT |
+| D10-B4a | Same-number issue in a second disposable repository, if authorized | Reported as foreign; not treated as a local dependency/sub-issue |
+| D10-B4b | Relationship response missing repository identity and stable ID | Reported unverified; no incorrect success |
+| D10-B4c | Cross-repository dependency/sub-issue attempt | Refused or rejected; local relationships unchanged |
+| D10-B5a | Unknown create reconciliation with a real search result | Repository, title, body, author, creation time, total_count, and incomplete_results checked |
+| D10-B5b | Search result truncated or incomplete | `unknown`; no second create |
+| D10-B6a | Definite failure in an early step | Later steps not attempted; `not_attempted` reported |
+| D10-B6b | Unknown early step, post-read unresolved | Later steps not attempted; `unknown` |
+| D10-B6c | Unknown early step, post-read confirms applied | Durable step verified; later steps not attempted; `partial_success` |
+| D10-B7 | `--status Done` followed by review/validation facts | Tracker state changed; no engineering-acceptance claim |
+| D10-B8a | Native lifecycle + risk labels mode | Preview/ensure creates only risk labels |
+| D10-B8b | Labels lifecycle + native fields mode | Preview/ensure creates only lifecycle labels |
+| D10-B9a | Existing label same name, color-only difference | Preserved; warning; setup may continue |
+| D10-B9b | Existing label semantic description conflict | `CONFLICT` without acceptance; no writes |
+| D10-B9c | Semantic conflict plus `--accept-existing-definitions` | Existing definition preserved; explicit acceptance recorded |
+| D10-B10a | Existing body with `## Current snapshot (date)` | Dated section replaced and normalized; unrelated sections preserved |
+| D10-B10b | Two snapshot candidates or a fenced pseudo-heading | Multiple refused; fenced heading ignored; no silent guess |
+| D10-B10c | No snapshot heading | `POLICY_REFUSED`; no automatic append |
+
+D10-B4a requires a second disposable private repository. It runs only if the
+human authorizes that second repository; otherwise the row is recorded as
+unexecuted and the foreign-identity behavior remains covered by local fixtures.
+
+
+## 5.7 API details intentionally left to D10
+
+The local implementation follows the official REST documentation but does not
+prove live endpoint behavior. D10 must record the actual result for:
+
+- `POST /issues/{n}/issue-field-values` when the target single-select field
+  already has a value: update, reject, or duplicate behavior. The tool does not
+  fall back to destructive `PUT`.
+- The exact response fields for dependencies and sub-issues: issue `id`,
+  `repository_url`/`repository`, and pagination completeness.
+- Whether `repository.permissions` is present for each credential type and
+  target (classic PAT, fine-grained PAT, App user token, Actions token).
+- The permission requirement for sub-issue/dependency writes versus status,
+  type, labels, and field writes.
+- Search `total_count`, `incomplete_results`, and indexing delay for a
+  just-created issue.
+- Native status `Duplicate` and `Not planned` close/reopen behavior with the
+  reference field.
+- Whether create/update silently drops type, labels, assignees, status, or
+  fields under a lower-permission credential.
+
+A local mock result is not evidence for any of these points.
+
 ## 6. Evidence capture
 
 For every matrix row, capture:
@@ -146,11 +210,12 @@ logs, or personal environment paths.
 
 ## 7. Cleanup
 
-Preferred cleanup deletes the disposable repository created for this run:
+Preferred cleanup deletes the disposable repository (and the optional
+foreign-identity repository) created for this run:
 
 1. Capture and sanitize evidence.
 2. Confirm the repository full name and ID match the D10 run record.
-3. Delete only that repository, with explicit cleanup authorization.
+3. Delete only the D10 repositories, with explicit cleanup authorization.
 4. Verify the repository is no longer accessible/listed.
 5. Record the deletion result.
 

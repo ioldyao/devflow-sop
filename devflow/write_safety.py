@@ -28,7 +28,7 @@ from .errors import (
 from .identity import IdentityResult
 from .transport import Paginated, Transport
 
-WRITE_PERMISSIONS = {"issue_write", "labels", "fields", "type", "status"}
+WRITE_PERMISSIONS = {"issue_write", "labels", "fields", "type", "status", "relationship"}
 
 
 @dataclass
@@ -36,13 +36,14 @@ class AuthorizationEvidence:
     user_authorized: bool
     policy_mode: str
     policy_match: bool
-    auth_method: str
+    credential_method: str
     actor: str | None
-    auth_scopes: list[str]
+    credential_scopes: list[str]
+    credential_scope_state: str
     repository_permissions: dict[str, Any] | None
     required_permission: str
-    permission_state: str
-    permission_source: str
+    target_permission_state: str
+    target_permission_source: str
     warnings: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -50,15 +51,26 @@ class AuthorizationEvidence:
             "user_authorized": self.user_authorized,
             "policy_mode": self.policy_mode,
             "policy_match": self.policy_match,
-            "auth_method": self.auth_method,
+            "credential_method": self.credential_method,
             "actor": self.actor,
-            "auth_scopes": self.auth_scopes,
+            "credential_scopes": self.credential_scopes,
+            "credential_scope_state": self.credential_scope_state,
             "repository_permissions": self.repository_permissions,
             "required_permission": self.required_permission,
-            "permission_state": self.permission_state,
-            "permission_source": self.permission_source,
+            "target_permission_state": self.target_permission_state,
+            "target_permission_source": self.target_permission_source,
             "warnings": self.warnings,
         }
+
+
+def _credential_scope_state(method: str, scopes: list[str]) -> str:
+    if method in {"classic_pat", "oauth"}:
+        return "scopes_present" if scopes else "scopes_absent"
+    if method == "fine_grained_pat":
+        return "fine_grained_not_exposed"
+    if method in {"github_app", "user_to_server", "actions_token"}:
+        return "method_grants_not_exposed"
+    return "unknown_method"
 
 
 def _permission_state(
@@ -66,7 +78,6 @@ def _permission_state(
     scopes: list[str],
     permissions: Any,
     required: str,
-    visibility: Any,
 ) -> tuple[str, str]:
     if required not in WRITE_PERMISSIONS:
         raise ValueError("unknown write permission: %s" % required)
@@ -78,14 +89,12 @@ def _permission_state(
         if any(key in permissions for key in ("pull", "triage", "push", "maintain", "admin")):
             return "denied", "repository.permissions insufficient"
         return "unknown", "repository.permissions has an unrecognized shape"
+    # Credential scopes are not resource-scoped proof of write access. Classic
+    # repo/public_repo and token grant strings cannot confirm the target.
     if method in {"classic_pat", "oauth"}:
-        if "repo" in scopes:
-            return "allowed", "classic scope repo (coarse evidence)"
-        if "public_repo" in scopes and visibility == "public":
-            return "allowed", "classic scope public_repo on a public repository"
         if scopes:
-            return "denied", "classic scopes do not include repo/public_repo"
-        return "unknown", "classic credentials expose no scopes"
+            return "unknown", "classic scopes do not prove target write permission"
+        return "unknown", "classic credential exposes no scopes"
     if method == "fine_grained_pat":
         return "unknown", "fine-grained token grants are not exposed by gh auth status"
     if method in {"github_app", "user_to_server", "actions_token"}:
@@ -140,19 +149,19 @@ def preflight_write(
         list(auth.scopes),
         permissions,
         required_permission,
-        identity.repository.get("visibility"),
     )
     evidence = AuthorizationEvidence(
         user_authorized=True,
         policy_mode=config.policy_mode,
         policy_match=identity.policy_match,
-        auth_method=auth.method,
+        credential_method=auth.method,
         actor=auth.actor,
-        auth_scopes=list(auth.scopes),
+        credential_scopes=list(auth.scopes),
+        credential_scope_state=_credential_scope_state(auth.method, list(auth.scopes)),
         repository_permissions=permissions if isinstance(permissions, dict) else None,
         required_permission=required_permission,
-        permission_state=state,
-        permission_source=source,
+        target_permission_state=state,
+        target_permission_source=source,
     )
     if state == "denied":
         raise DevflowError(

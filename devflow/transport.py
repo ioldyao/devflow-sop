@@ -210,7 +210,7 @@ class Transport(Protocol):
         ...
 
     def set_issue_field_values(
-        self, owner: str, name: str, number: int, values: list[dict[str, Any]], replace: bool = True
+        self, owner: str, name: str, number: int, values: list[dict[str, Any]]
     ) -> Any:
         ...
 
@@ -670,17 +670,21 @@ class GhTransport:
         )
 
     def set_issue_field_values(
-        self, owner: str, name: str, number: int, values: list[dict[str, Any]], replace: bool = True
+        self, owner: str, name: str, number: int, values: list[dict[str, Any]]
     ) -> Any:
+        """Add or update only the supplied field values.
+
+        The replace-all PUT variant is deliberately not exposed: it can erase
+        unrelated field values if a pre-read is incomplete or stale.
+        """
         _validate_owner_repo(owner, name)
         _validate_number(number)
         if not isinstance(values, list) or not values:
             raise DevflowError(READ_ONLY_VIOLATION, "issue_field_values must be a non-empty list", {})
         for item in values:
             _validate_field_value(item)
-        method = "PUT" if replace else "POST"
         return self._rest_write(
-            method,
+            "POST",
             "/repos/%s/%s/issues/%d/issue-field-values" % (owner, name, number),
             {"issue_field_values": values},
         )

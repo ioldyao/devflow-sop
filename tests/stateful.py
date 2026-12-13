@@ -102,13 +102,18 @@ class StatefulTransport:
             {
                 "issue_field_id": 12,
                 "issue_field_name": "Note",
+                "data_type": "text",
                 "value": "keep me",
             }
         ]
+        self.field_values_get = None
+        self.field_values_list = None
+        self.field_values_complete = True
         self.blocked_by: list[dict[str, Any]] = []
         self.sub_issues: list[dict[str, Any]] = []
         self.repo_labels = [{"name": "devflow:kind/feature", "color": "ededed", "description": None}]
         self.search_items: list[dict[str, Any]] = []
+        self.search_response: dict[str, Any] | None = None
         self.calls: list[tuple[Any, ...]] = []
         self.write_calls: list[tuple[str, str, Any]] = []
         self.fail_writes: dict[tuple[str, str], DevflowError] = {}
@@ -151,8 +156,12 @@ class StatefulTransport:
         if path == "/repos/owner/repo/issue-types":
             return self.types
         if path == "/search/issues":
-            return {"items": self.search_items, "incomplete_results": False}
+            if self.search_response is not None:
+                return self.search_response
+            return {"items": self.search_items, "total_count": len(self.search_items), "incomplete_results": False}
         if path.endswith("/issue-field-values"):
+            if self.field_values_get is not None:
+                return list(self.field_values_get)
             return list(self.field_values)
         if path.startswith("/repos/owner/repo/issues/"):
             number = int(path.rsplit("/", 1)[-1])
@@ -170,6 +179,9 @@ class StatefulTransport:
         self.calls.append(("rest_list", path, params))
         if path == "/repos/owner/repo/labels":
             return Paginated(list(self.repo_labels), 1, True, False)
+        if path.endswith("/issue-field-values"):
+            values = self.field_values_list if self.field_values_list is not None else self.field_values
+            return Paginated(list(values), 1, self.field_values_complete, not self.field_values_complete)
         if path == "/repos/owner/repo/issues/42/labels":
             return Paginated([{"name": name} for name in self.labels], 1, True, False)
         if path.startswith("/repos/owner/repo/issues/") and path.endswith("/labels"):
@@ -278,17 +290,38 @@ class StatefulTransport:
             issue["assignees"] = [{"login": login} for login in payload["assignees"]]
         if "issue_field_values" in payload:
             self.field_values = [
-                {"issue_field_id": item["field_id"], "value": item["value"]}
+                {
+                    "issue_field_id": item["field_id"],
+                    "issue_field_name": "Risk" if item["field_id"] == 11 else "Field",
+                    "data_type": "single_select" if item["field_id"] == 11 else "text",
+                    "value": item["value"],
+                }
                 for item in payload["issue_field_values"]
             ]
         if "parent_issue_id" in payload:
             parent = next((num for num, identifier in self.issue_ids.items() if identifier == payload["parent_issue_id"]), None)
             if parent:
                 self.issues[parent]["parent_number"] = parent
-                self.sub_issues.append({"number": number, "id": issue["id"], "state": "open"})
+                self.sub_issues.append(
+                {
+                    "number": number,
+                    "id": issue["id"],
+                    "state": "open",
+                    "repository_url": "https://api.github.com/repos/owner/repo",
+                }
+            )
         self.issues[number] = issue
         self.search_items = [
-            {"number": number, "title": issue["title"], "state": "open", "html_url": issue["html_url"]}
+            {
+                "number": number,
+                "title": issue["title"],
+                "body": issue.get("body", ""),
+                "state": "open",
+                "html_url": issue["html_url"],
+                "repository_url": "https://api.github.com/repos/owner/repo",
+                "created_at": "2099-01-01T00:00:00Z",
+                "user": {"login": self.actor},
+            }
         ]
         self._after_write(lose)
         return dict(issue)
@@ -325,14 +358,27 @@ class StatefulTransport:
         return [{"name": value} for value in self.labels]
 
     def set_issue_field_values(
-        self, owner: str, name: str, number: int, values: list[dict[str, Any]], replace: bool = True
+        self, owner: str, name: str, number: int, values: list[dict[str, Any]], replace: bool = False
     ) -> Any:
         method = "PUT" if replace else "POST"
         path = "/repos/%s/%s/issues/%d/issue-field-values" % (owner, name, number)
         lose = self._before_write(method, path)
-        self.field_values = [
-            {"issue_field_id": item["field_id"], "value": item["value"]} for item in values
-        ]
+        if replace:
+            self.field_values = [
+                {"issue_field_id": item["field_id"], "value": item["value"]} for item in values
+            ]
+        else:
+            by_id = {item["issue_field_id"]: item for item in self.field_values}
+            for item in values:
+                by_id[item["field_id"]] = {
+                    "issue_field_id": item["field_id"],
+                    "issue_field_name": by_id.get(item["field_id"], {}).get("issue_field_name"),
+                    "data_type": by_id.get(item["field_id"], {}).get("data_type", "single_select"),
+                    "value": item["value"],
+                }
+            self.field_values = list(by_id.values())
+        self.field_values_list = None
+        self.field_values_get = None
         self._after_write(lose)
         return list(self.field_values)
 
@@ -340,8 +386,15 @@ class StatefulTransport:
         path = "/repos/%s/%s/issues/%d/sub_issues" % (owner, name, number)
         lose = self._before_write("POST", path)
         child = next((num for num, identifier in self.issue_ids.items() if identifier == sub_issue_id), None)
-        if child and all(item["number"] != child for item in self.sub_issues):
-            self.sub_issues.append({"number": child, "id": sub_issue_id, "state": "open"})
+        if child and all(item["id"] != sub_issue_id for item in self.sub_issues):
+            self.sub_issues.append(
+                {
+                    "number": child,
+                    "id": sub_issue_id,
+                    "state": "open",
+                    "repository_url": "https://api.github.com/repos/owner/repo",
+                }
+            )
         self._after_write(lose)
         return {"sub_issues": list(self.sub_issues)}
 
@@ -356,8 +409,15 @@ class StatefulTransport:
         path = "/repos/%s/%s/issues/%d/dependencies/blocked_by" % (owner, name, number)
         lose = self._before_write("POST", path)
         blocker = next((num for num, identifier in self.issue_ids.items() if identifier == issue_id), None)
-        if blocker and all(item["number"] != blocker for item in self.blocked_by):
-            self.blocked_by.append({"number": blocker, "id": issue_id, "state": "open"})
+        if blocker and all(item["id"] != issue_id for item in self.blocked_by):
+            self.blocked_by.append(
+                {
+                    "number": blocker,
+                    "id": issue_id,
+                    "state": "open",
+                    "repository_url": "https://api.github.com/repos/owner/repo",
+                }
+            )
         self._after_write(lose)
         return {"blocked_by": list(self.blocked_by)}
 

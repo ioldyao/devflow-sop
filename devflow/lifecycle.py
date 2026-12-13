@@ -47,7 +47,12 @@ RISK_LABEL_DEFINITIONS = {
 }
 
 SNAPSHOT_HEADING = "## Current snapshot"
-HEADING_RE = re.compile(r"^##\s+", re.MULTILINE)
+SNAPSHOT_HEADING_RE = re.compile(
+    r"^##[ \t]+Current snapshot(?:[ \t]*\([^)\n]*\))?[ \t]*$",
+    re.IGNORECASE,
+)
+H2_HEADING_RE = re.compile(r"^##[ \t]+")
+FENCE_RE = re.compile(r"^[ \t]*(```+|~~~+)")
 
 
 def validate_status(value: str) -> str:
@@ -82,28 +87,29 @@ def status_state(status: str) -> tuple[str, str | None]:
 
 
 def label_catalog(config: ConfigResult) -> list[dict[str, Any]]:
-    """Return the labels the configured Compatible tier needs.
+    """Return the labels the configured authorities need.
 
-    Only the selected classification mode contributes risk labels. Installed
-    labels are never overwritten; the caller checks and preserves them.
+    Lifecycle labels are required only when lifecycle authority is ``labels``.
+    Risk labels are required only when classification mode is ``labels``. The
+    two decisions are independent, so native lifecycle + risk labels and
+    label lifecycle + native fields are both valid.
     """
     if not config.valid or not config.effective:
         raise DevflowError(POLICY_REFUSED, "configuration is required to preview labels", {"path": config.path})
     effective = config.effective
-    if effective["lifecycle_authority"] != "labels":
-        return []
     catalog: list[dict[str, Any]] = []
-    for name, (state, _category) in LIFECYCLE_LABELS.items():
-        color, description = LIFECYCLE_LABEL_DEFINITIONS[name]
-        catalog.append(
-            {
-                "name": name,
-                "color": color,
-                "description": description,
-                "kind": "lifecycle",
-                "canonical": state,
-            }
-        )
+    if effective["lifecycle_authority"] == "labels":
+        for name, (state, _category) in LIFECYCLE_LABELS.items():
+            color, description = LIFECYCLE_LABEL_DEFINITIONS[name]
+            catalog.append(
+                {
+                    "name": name,
+                    "color": color,
+                    "description": description,
+                    "kind": "lifecycle",
+                    "canonical": state,
+                }
+            )
     if effective["classification"]["mode"] == "labels":
         risk_names = {
             option: label for label, option in RISK_LABELS.items()
@@ -161,30 +167,59 @@ def body_sha256(body: str) -> str:
     return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
-def replace_snapshot(body: str, snapshot: str) -> str:
-    """Replace only the ``## Current snapshot`` section.
+def _scan_heading_offsets(body: str, heading_re: re.Pattern[str]) -> list[tuple[int, int]]:
+    """Find heading lines outside fenced code blocks."""
+    offsets: list[tuple[int, int]] = []
+    fence: str | None = None
+    position = 0
+    for line in body.splitlines(keepends=True):
+        stripped = line.strip()
+        if fence is None:
+            fence_match = FENCE_RE.match(line)
+            if fence_match:
+                fence = fence_match.group(1)[:3]
+            elif heading_re.match(line.rstrip("\r\n")):
+                offsets.append((position, position + len(line)))
+        elif stripped.startswith(fence):
+            fence = None
+        position += len(line)
+    return offsets
 
-    Everything before and after the section is preserved. If the heading does
-    not exist, the section is appended. The snapshot text is treated as opaque
-    human-readable markdown.
+
+def replace_snapshot(body: str, snapshot: str) -> str:
+    """Replace the single supported ``## Current snapshot`` section.
+
+    The heading may carry a parenthetical date or qualifier. Headings inside
+    fenced code blocks are ignored. Zero or multiple candidates are refused;
+    the function never guesses which section to replace. Unrelated sections
+    are preserved byte-for-byte outside the replaced section.
     """
     if not isinstance(snapshot, str):
         raise DevflowError(POLICY_REFUSED, "snapshot must be text", {})
-    text = snapshot.strip()
-    section = SNAPSHOT_HEADING + "\n\n" + text + "\n"
-    match = re.search(r"(?m)^##\s+Current snapshot\s*$", body)
-    if not match:
-        prefix = body.rstrip()
-        if prefix:
-            return prefix + "\n\n" + section
-        return section
-    start = match.start()
-    rest = body[match.end():]
-    next_match = HEADING_RE.search(rest)
-    if next_match:
-        end = match.end() + next_match.start()
-        suffix = body[end:]
-        if not suffix.startswith("\n"):
-            suffix = "\n" + suffix
-        return body[:start].rstrip() + ("\n\n" if body[:start].strip() else "") + section + suffix.lstrip("\n")
-    return body[:start].rstrip() + ("\n\n" if body[:start].strip() else "") + section
+    candidates = _scan_heading_offsets(body, SNAPSHOT_HEADING_RE)
+    if not candidates:
+        raise DevflowError(
+            POLICY_REFUSED,
+            "no unique Current snapshot section was found; use --body for an explicit full-body update",
+            {"reason": "snapshot_section_missing"},
+        )
+    if len(candidates) > 1:
+        raise DevflowError(
+            POLICY_REFUSED,
+            "multiple Current snapshot sections were found; refusing automatic replacement",
+            {"reason": "snapshot_section_ambiguous", "count": len(candidates)},
+        )
+    start, heading_end = candidates[0]
+    next_headings = [
+        offset
+        for offset in _scan_heading_offsets(body, H2_HEADING_RE)
+        if offset[0] >= heading_end
+    ]
+    end = next_headings[0][0] if next_headings else len(body)
+    section = SNAPSHOT_HEADING + "\n\n" + snapshot.strip() + "\n"
+    prefix = body[:start].rstrip()
+    suffix = body[end:].lstrip("\r\n")
+    result = (prefix + "\n\n" if prefix else "") + section
+    if suffix:
+        result += "\n" + suffix
+    return result
