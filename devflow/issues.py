@@ -1327,6 +1327,8 @@ def _patch_items(plan: dict[str, Any], request: UpdateRequest) -> list[str]:
         items.append("body")
     if plan.get("status") is not None:
         items.extend(["status", "state"])
+        if plan["status"] == "Duplicate":
+            items.append("duplicate_reference")
     if request.issue_type:
         items.append("type")
     if request.owner:
@@ -1470,6 +1472,7 @@ def _verify_update(
         )
     status = plan["status"]
     authority = (config.effective or {}).get("lifecycle_authority")
+    owner, name = _split(full_name)
     if status is not None:
         if authority == "native_status":
             verify_bool("status", post is not None and _status_name(post) == status, post is not None)
@@ -1489,6 +1492,21 @@ def _verify_update(
         )
         if authority == "native_status" and "status" not in report.verified:
             report.mark_failed("state")
+        if status == "Duplicate" and request.duplicate_of is not None:
+            try:
+                duplicate = transport.issue_duplicate_of(owner, name, number)
+            except DevflowError:
+                report.mark_unverified("duplicate_reference")
+            else:
+                if duplicate is None:
+                    report.mark_unverified("duplicate_reference")
+                else:
+                    verify_bool(
+                        "duplicate_reference",
+                        isinstance(duplicate, dict)
+                        and duplicate.get("number") == request.duplicate_of,
+                        True,
+                    )
     if request.issue_type:
         verify_bool("type", post is not None and _type_name(post) == request.issue_type, post is not None)
     if request.owner:

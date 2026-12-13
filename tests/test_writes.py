@@ -380,8 +380,16 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(transport.write_calls, [])
         result = self._update(transport, make_config(), status="Duplicate", duplicate_of=57)
         self.assertEqual(result["outcome"], "confirmed_success")
+        self.assertIn("duplicate_reference", result["verified"])
         self.assertEqual(transport.issue["state"], "closed")
         self.assertEqual(transport.issue["state_reason"], "duplicate")
+
+    def test_duplicate_reference_unreadable_is_not_confirmed(self):
+        transport = StatefulTransport()
+        transport.issue_duplicate_of = lambda owner, name, number: None
+        result = self._update(transport, make_config(), status="Duplicate", duplicate_of=57)
+        self.assertEqual(result["outcome"], "partial_success")
+        self.assertIn("duplicate_reference", result["unverified"])
 
     def test_partial_status_success_then_label_failure(self):
         transport = StatefulTransport()

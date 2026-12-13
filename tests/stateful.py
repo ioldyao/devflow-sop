@@ -233,6 +233,10 @@ class StatefulTransport:
     def pull_request_review_decision(self, owner: str, name: str, number: int) -> str | None:
         return None
 
+    def issue_duplicate_of(self, owner: str, name: str, number: int) -> dict[str, Any] | None:
+        issue = self.issues.get(number) or {}
+        return issue.get("duplicate_of")
+
     def auth_evidence(self) -> AuthEvidence:
         self.calls.append(("auth_evidence",))
         return self.auth
@@ -266,6 +270,16 @@ class StatefulTransport:
                 issue["state_reason"] = "not_planned"
             elif status == "Duplicate":
                 issue["state_reason"] = "duplicate"
+                duplicate_id = payload.get("duplicate_issue_id")
+                duplicate = next(
+                    (num for num, identifier in self.issue_ids.items() if identifier == duplicate_id),
+                    None,
+                )
+                if duplicate is not None:
+                    issue["duplicate_of"] = {
+                        "number": duplicate,
+                        "url": "https://github.com/owner/repo/issues/%d" % duplicate,
+                    }
         if "type" in payload and "type" not in self.silent_drop:
             issue["issue_type"] = {"name": payload["type"]}
         if "assignees" in payload and "assignees" not in self.silent_drop:

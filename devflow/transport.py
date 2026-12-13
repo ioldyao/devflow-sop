@@ -104,6 +104,16 @@ query($owner: String!, $name: String!, $number: Int!) {
   }
 }
 """.strip(),
+    "issue_duplicate_of": """
+query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) {
+      number
+      duplicateOf { number url }
+    }
+  }
+}
+""".strip(),
 }
 
 
@@ -125,6 +135,10 @@ GRAPHQL_OPERATIONS = {
         "required": {"owner", "name", "number"},
     },
     "pull_request_review_decision": {
+        "variables": {"owner": str, "name": str, "number": int},
+        "required": {"owner", "name", "number"},
+    },
+    "issue_duplicate_of": {
         "variables": {"owner": str, "name": str, "number": int},
         "required": {"owner", "name", "number"},
     },
@@ -192,6 +206,9 @@ class Transport(Protocol):
         ...
 
     def pull_request_review_decision(self, owner: str, name: str, number: int) -> str | None:
+        ...
+
+    def issue_duplicate_of(self, owner: str, name: str, number: int) -> dict[str, Any] | None:
         ...
 
     def create_issue(self, owner: str, name: str, payload: dict[str, Any]) -> Any:
@@ -791,6 +808,18 @@ class GhTransport:
         pull = (data.get("repository") or {}).get("pullRequest") or {}
         decision = pull.get("reviewDecision")
         return decision if isinstance(decision, str) else None
+
+    def issue_duplicate_of(self, owner: str, name: str, number: int) -> dict[str, Any] | None:
+        data = self._graphql_operation(
+            "issue_duplicate_of", {"owner": owner, "name": name, "number": number}
+        )
+        issue = (data.get("repository") or {}).get("issue") or {}
+        duplicate = issue.get("duplicateOf")
+        if duplicate is None:
+            return None
+        if not isinstance(duplicate, dict):
+            raise DevflowError(PARSE_ERROR, "duplicateOf payload is malformed", {})
+        return duplicate
 
     def auth_evidence(self) -> AuthEvidence:
         proc = self._run([self.binary, "auth", "status"])

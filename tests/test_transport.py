@@ -96,7 +96,7 @@ class ReadOnlyGuardTests(unittest.TestCase):
 
         self.assertEqual(
             set(GRAPHQL_QUERIES),
-            {"issue_fields", "projects", "repository_node", "issue_closing_prs", "pull_request_review_decision"},
+            {"issue_fields", "projects", "repository_node", "issue_closing_prs", "pull_request_review_decision", "issue_duplicate_of"},
         )
 
     def test_public_arbitrary_graphql_entry_is_removed(self):

@@ -255,6 +255,16 @@ class MockTransport:
             None,
         )
 
+    def issue_duplicate_of(self, owner: str, name: str, number: int) -> dict[str, Any] | None:
+        self.calls.append(("issue_duplicate_of", owner, name, number))
+        value = self._graphql_value(
+            ("issue_duplicate_of", "duplicateOf"),
+            {"owner": owner, "name": name, "number": number},
+        )
+        if value is None or isinstance(value, dict):
+            return value
+        raise DevflowError(NOT_FOUND, "duplicateOf fixture shape invalid", {})
+
     def auth_evidence(self) -> AuthEvidence:
         self.calls.append(("auth_evidence",))
         return self.auth
