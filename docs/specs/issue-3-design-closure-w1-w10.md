@@ -109,3 +109,7 @@ architecture. This closure records no such change.
 
 The design-closure commit and its scope are recorded in the Issue #3 snapshot.
 Formal implementation starts only after that separate commit.
+
+The later L1–L6 integration revision is recorded separately in
+[`issue-3-l1-l6-closure.md`](issue-3-l1-l6-closure.md). It does not change this
+closure's architecture or authorization model.

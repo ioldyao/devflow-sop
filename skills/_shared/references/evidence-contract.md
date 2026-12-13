@@ -3,7 +3,7 @@
 Canonical shared reference for design, review, validation, and delivery
 evidence. Do not copy it into a Skill.
 
-## Revision binding
+## Revision binding and unchanged-diff policy
 
 Every claim records the exact revision it applies to:
 
@@ -13,9 +13,31 @@ Every claim records the exact revision it applies to:
 - review SHA;
 - merge commit, when applicable.
 
-A new commit invalidates review/validation bound to an older SHA unless an
-explicit unchanged-diff policy applies. Do not create a manifest-only commit
-just to record a HEAD's own validation.
+A new commit invalidates review/validation bound to an older SHA unless the
+limited unchanged-diff policy below applies.
+
+**Substantive changes.** A change to code, specs/plans, permissions,
+acceptance criteria, or any other material behavior requires re-review and
+re-validation of the affected scope. The earlier review remains historical
+evidence, not approval for the new revision.
+
+**Evidence-only commits.** A commit that only records already-completed review,
+validation, approval, or progress evidence may use a limited final-diff
+verification when all of these hold:
+
+- the original review/validation binding SHA is recorded and its substantive
+  content is unchanged;
+- the final diff independently confirms only evidence/documentation records
+  changed, with no code/spec/plan/permission/acceptance change;
+- the final PR HEAD is recorded separately;
+- no SHA self-reference cycle is created;
+- tests executed on the earlier revision are not claimed as executed on the
+  final evidence-only HEAD.
+
+A documentation-only or evidence-only label does not bypass substantive review.
+If the diff contains a substantive change, stop and re-review the affected
+scope. Do not create a manifest-only commit just to record a HEAD's own
+validation.
 
 ## Validation evidence
 

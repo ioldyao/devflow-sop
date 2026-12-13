@@ -1,15 +1,15 @@
 # Issue #3 — native Skill contracts
 
-Status: **W1–W10 design closure applied; formal Skill implementation
-authorized by the closure record.** These contracts remain design-level until
-the implementation lands.
+Status: **W1–W10 design closure applied; L1–L6 integration revision applied.**
+These contracts remain design-level until the implementation lands.
 
 This document defines the minimal native Skill set, its triggers, inputs,
 outputs, stop conditions, and handoffs. It follows the Agent Skills
 specification: portable frontmatter is limited to `name`, `description`,
 `license`, `compatibility`, `metadata`, and experimental `allowed-tools`.
-The closure record is
-[`issue-3-design-closure-w1-w10.md`](issue-3-design-closure-w1-w10.md).
+The closure records are
+[`issue-3-design-closure-w1-w10.md`](issue-3-design-closure-w1-w10.md) and
+[`issue-3-l1-l6-closure.md`](issue-3-l1-l6-closure.md).
 
 Canonical shared rules live in `skills/_shared/references/`. Skills link to
 those files; they do not maintain independent copies.
@@ -96,6 +96,10 @@ Each `SKILL.md` contains, in this order:
 - Never claim CI green when no CI exists.
 - Never claim independent review from an inline self-review.
 - Never claim merge/engineering acceptance from a tracker status.
+- A substantive code/spec/plan/permission/acceptance change requires re-review
+  of the affected scope. An evidence-only commit may use a limited final-diff
+  check; retain the original review SHA, record the final PR HEAD, avoid SHA
+  self-reference, and do not claim old-revision test execution on the new HEAD.
 
 ### 2.5 Authorization and safety
 
@@ -259,9 +263,12 @@ implementation.
    unknown, use Standard. If any High-risk trigger is present, use High-risk and
    escalate.
 3. **Decide the artifact.** Choose new spec, update existing spec, delta/change
-   note, or no new spec, using the decision table in the design. For a
-   Standard task inside an approved design, reuse the existing contract and
-   add a concise change note/plan; do not recreate a full spec.
+   note, or no new spec, using the decision table in the design. Lightweight
+   uses an explicit change note. Standard uses a risk-appropriate approved
+   change note, short plan, or spec-plan; do not require a full design or a
+   fixed document count. High-risk requires an approved design, necessary plan,
+   risks, and rollback. For an existing approved design, reuse the contract and
+   add the risk-appropriate change note/plan; do not recreate a full spec.
 4. **Inspect evidence.** Read relevant code, tests, and existing documents.
    Do not design from the issue text alone. For a bug, require the diagnosis
    evidence or route to `devflow-implement` investigation mode first.
@@ -345,8 +352,9 @@ Two explicit modes:
 - **Investigate/diagnose:** authorized read-only reproduction, logs, code
   inspection, isolated diagnostics, and root-cause evidence before a fix plan
   exists.
-- **Implement:** execute an approved plan/change note with TDD or
-  verification-first development, root-cause debugging, and evidence.
+- **Implement:** execute a risk-appropriate approved change note/short
+  plan/spec-plan (or design) with TDD or verification-first development,
+  root-cause debugging, and evidence.
 
 Investigation authorization is not fix authorization.
 
@@ -366,8 +374,9 @@ Investigation authorization is not fix authorization.
 - Design-only or planning-only requests.
 - Independent review/validation.
 - Merge/release/deploy.
-- A Standard/High-risk **implementation** with no approved design/plan/change
-  note. Investigation mode is allowed without a fix approval.
+- A Standard/High-risk **implementation** with no risk-appropriate approved
+  change note/short plan/spec-plan or design. Investigation mode is allowed
+  without a fix approval.
 
 ### 6.4 Preconditions
 
@@ -380,14 +389,17 @@ Investigation authorization is not fix authorization.
 
 **Implement mode:**
 
-- Approved design/plan for Standard/High-risk, or a clear Lightweight change
-  note. For a bug, the diagnosis/root-cause evidence and the approved fix
-  contract.
+- A risk-appropriate approved contract: Lightweight has an explicit change
+  note; Standard has an approved change note, short plan, or spec-plan as risk
+  requires; High-risk has an approved design plus the necessary plan,
+  risk/security notes, and rollback. For a bug, diagnosis/root-cause evidence
+  and the approved fix contract.
 - Exact issue/branch/base and execution owner.
 - Test/verification commands identified.
 - No unresolved design decision.
-- Authorization for code changes and local commits; push/PR/Draft PR only if
-  included.
+- Explicit code/test authorization. Commit and push are included only when the
+  authorization covers them; push/PR/Draft PR/Ready PR need their own
+  authorization. A single instruction may bundle several operations/stages.
 
 ### 6.5 Inputs
 
@@ -447,7 +459,8 @@ Investigation authorization is not fix authorization.
 ### 6.8 Stop conditions
 
 - Investigation would require a production-code change or sensitive action.
-- No approved design/plan/change note for Standard/High-risk implementation.
+- No risk-appropriate approved contract for Standard/High-risk implementation
+  (Lightweight needs an explicit change note).
 - Scope or risk escalation; suspected High-risk boundary.
 - Missing primitive that belongs in an earlier change.
 - Test failure caused by the environment rather than the change, when it
@@ -609,13 +622,15 @@ merge needs a separate authorization.
 
 ### 8.1 Purpose
 
-Prepare and verify delivery across explicit modes: Draft PR, PR-based,
-push-only, design-only, investigation-only, and `Not planned`/`Duplicate`
-termination. It never auto-merges.
+Prepare and verify delivery across explicit modes: Draft PR, Ready PR/review
+surface, merge readiness, actual merge, push-only, design-only,
+investigation-only, and `Not planned`/`Duplicate` termination. It never
+auto-merges.
 
 ### 8.2 Trigger examples
 
 - "Create/update a Draft PR."
+- "Mark the PR Ready for review."
 - "Create a PR."
 - "Ship this branch" (prepare PR; merge still separate).
 - "Deliver push-only."
@@ -635,14 +650,32 @@ termination. It never auto-merges.
 
 - Task-level authorization to create/update the Draft PR.
 - Repository/base/head identity verified.
-- No claim of review readiness or merge readiness.
+- No claim of Ready/review readiness or merge readiness.
 
-**Ready PR / merge mode:**
+**Ready PR / review surface:**
 
-- Approved review and validation at the exact HEAD.
-- Required checks known (or explicitly absent).
-- Task-level authorization for PR/push; separate merge authorization.
+- Explicit Ready-PR authorization (or PR authorization covering it).
+- Repository/base/head identity verified; current summary and known blocking
+  facts stated.
+- Review/validation and post-Ready CI may still be pending.
+- No merge authorization required; no review approval or merge readiness
+  implied.
+
+**Merge readiness:**
+
+- Approved review and validation at the exact HEAD (or the limited
+  evidence-only unchanged-diff policy).
+- Required checks passed or explicitly absent; required-check configuration
+  known.
+- Repository policy and risk approvals satisfied.
+- Separate merge authorization obtained.
+
+**Actual merge:**
+
+- Merge readiness plus explicit merge execution authorization.
+- Repository policy (including branch protection/merge queue) followed.
 - High-risk human approval where required.
+- Merge fact verified against the actual merge commit.
 
 **Push-only mode:**
 
@@ -675,24 +708,31 @@ termination. It never auto-merges.
 2. **Draft PR mode.** Create/update the Draft PR with problem, current
    evidence, and next stage. Do not require review/CI completion; do not call
    it Ready or merge-ready.
-3. **Ready/merge mode.** Verify exact-HEAD review/validation and checks; stale
-   evidence blocks. Include problem, fix, evidence, risk, review/validation
-   links, and test results.
-4. **Verify checks.** Report pass/fail/pending/absent. No CI is `absent`, not
+3. **Ready PR / review surface.** With Ready-PR authorization, mark the PR
+   Ready with problem, current evidence, risk, and next stage. Do not require
+   merge authorization or all post-Ready checks; do not call it review-approved
+   or merge-ready.
+4. **Merge readiness.** Separately verify exact-HEAD review/validation (or the
+   limited evidence-only policy), required checks pass/absent, repository
+   policy, risk approvals, and the separate merge authorization. Stale evidence
+   blocks.
+5. **Verify checks.** Report pass/fail/pending/absent. No CI is `absent`, not
    green.
-5. **Stop before merge.** State the required separate authorization. Do not
-   merge on a general "ship" request.
-6. **Merge only with explicit authorization.** Use the repository's policy; no
-   force-push; no branch deletion unless separately authorized.
-7. **Push-only mode.** Push only with explicit authorization; verify the actual
+6. **Stop before actual merge without explicit merge authorization.** State the
+   required separate authorization. Do not merge on a general "ship" or Ready
+   request.
+7. **Merge only with explicit merge authorization.** Use the repository's
+   policy; no force-push; no branch deletion unless separately authorized.
+8. **Push-only mode.** Push only with explicit authorization; verify the actual
    remote SHA; record the durable boundary; do not imply a PR/review/merge.
-8. **Design/investigation-only mode.** Record the artifact/evidence and close
-   or leave open by explicit decision; no code delivery.
-9. **Termination.** Apply `Not planned`/`Duplicate` only with authorization;
-   `Duplicate` requires the reference.
-10. **Verify the merge/close fact.** PR merged, merge commit SHA, target branch,
+9. **Design/investigation-only mode.** Record the artifact/evidence and close
+   or leave open by explicit decision through `devflow-task`; no code delivery.
+10. **Termination.** Request `Not planned`/`Duplicate` only with authorization,
+    through `devflow-task`; `Duplicate` requires the reference. Do not call
+    `gh issue edit`/`gh issue close` directly.
+11. **Verify the merge/close fact.** PR merged, merge commit SHA, target branch,
     required checks, issue state/status. A merge queue may change the commit.
-11. **Report the durable boundary.** Draft PR, Ready PR, push, merged, closed,
+12. **Report the durable boundary.** Draft PR, Ready PR, push, merged, closed,
     released, and deployed are distinct.
 
 ### 8.7 Outputs
@@ -706,14 +746,23 @@ termination. It never auto-merges.
 
 ### 8.8 Stop conditions
 
-- Review/validation stale or missing for Ready/merge.
-- Checks failed/pending or required-check configuration unknown.
+- Ready-PR authorization absent when asked to mark Ready.
+- Review/validation stale or missing for merge readiness.
+- Checks failed/pending for merge readiness; required-check configuration
+  unknown blocks merge readiness (absence is reported explicitly).
 - Merge authorization absent.
 - High-risk human approval absent.
 - Identity mismatch or base branch wrong.
 - Merge conflict or branch protection blocks.
 - Push-only/design-only/investigation-only lacks explicit authorization.
+- Tracker write lacks explicit authorization through `devflow-task`.
 - Release/deploy/destructive operation requested without separate authority.
+
+A bundled task authorization may cover issue maintenance, code/tests, staged
+commit/push, Draft PR, and Ready PR. It does not cover merge, release, deploy,
+or destructive environment operations. Code-change authorization alone does not
+imply commit, push, or PR authorization. Tracker snapshot/lifecycle/close writes
+route through `devflow-task`; do not use ad-hoc `gh issue edit`/`gh issue close`.
 
 ### 8.9 Failure and backtrack
 
@@ -728,12 +777,13 @@ termination. It never auto-merges.
 
 After a Draft/Ready PR, push-only delivery, merge, close, or termination,
 update the Issue snapshot (when authorized) with mode, PR/push/merge facts,
-review/validation status, remaining follow-ups, and next action.
+review/validation status, remaining follow-ups, and next action. Route the write
+through `devflow-task`; do not use an ad-hoc `gh issue edit`/`gh issue close`.
 
 ### 8.11 Handoff and continuation
 
 - Draft PR → return to design/implementation; no merge.
-- Ready PR → review/validation, then stop for separate merge authorization.
+- Ready PR → review/validation surface; merge remains separately authorized.
 - Merge/close → verify facts and stop; no release/deploy.
 - The same Agent may continue only within the current authorization.
 
@@ -804,6 +854,18 @@ stops with a shared-reference error.
 - Finite contract markers exist (`metadata.devflow_stage`,
   `metadata.devflow_contract`, required headings, "Stop conditions and
   authorization", "Progress update").
+- Ready PR/review surface, merge readiness, and actual merge are separate
+  sections; no combined Ready/merge mode.
+- Operation authorization lists code modification, test execution, commit,
+  push, Draft PR, Ready PR, and merge separately; code does not imply
+  commit/push/PR.
+- The Standard contract agrees across implement/risk/contracts: Lightweight
+  change note, Standard risk-appropriate change note/short plan/spec-plan,
+  High-risk design/plan/risks/rollback.
+- Stage Skills name `devflow-task` for tracker writes and prohibit ad-hoc
+  `gh issue edit`/`gh issue close`.
+- The evidence contract contains the substantive-change re-review rule and the
+  bounded evidence-only final-diff policy.
 
 Static checks do **not** prove natural-language trigger conflicts, implicit
 authorization, review independence, spec drift, or safe behavior. Do not scan

@@ -216,6 +216,78 @@ class SkillContractTests(unittest.TestCase):
         self.assertIn("linked Bug issue", text)
         self.assertIn("continue the original task", text.lower())
 
+    def test_ready_pr_is_separate_from_merge(self) -> None:
+        text = skill_text("devflow-deliver")
+        for marker in (
+            "**Ready PR / review surface:**",
+            "**Merge readiness:**",
+            "**Actual merge:**",
+            "Ready PR does not require merge authorization",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, text)
+        self.assertNotIn("**Ready PR / merge:**", text)
+
+    def test_operation_authorization_is_distinct(self) -> None:
+        text = (SHARED / "authorization-matrix.md").read_text(encoding="utf-8")
+        for marker in (
+            "| Code modification |",
+            "| Run targeted local tests/checks |",
+            "| Stage/commit selected paths |",
+            "| Push a branch |",
+            "| Mark a PR Ready",
+            "| Merge |",
+            "Code-change authorization alone does not imply commit, push, or PR",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, text)
+
+    def test_standard_contract_alignment(self) -> None:
+        implement = skill_text("devflow-implement")
+        risk = (SHARED / "risk-matrix.md").read_text(encoding="utf-8")
+        for marker in (
+            "Lightweight has an explicit change",
+            "Standard has an approved change note, short plan, or spec-plan",
+            "High-risk has an approved design",
+        ):
+            with self.subTest(skill_marker=marker):
+                self.assertIn(marker, implement)
+        self.assertIn(
+            "risk-appropriate approved change note, short plan, or spec-plan",
+            risk,
+        )
+
+    def test_tracker_writes_delegate_to_task(self) -> None:
+        for name in NEW_SKILLS:
+            text = skill_text(name)
+            with self.subTest(skill=name):
+                self.assertIn("devflow-task", text)
+                self.assertIn("gh issue edit", text)
+        task = skill_text("devflow-task")
+        self.assertIn("write contract for stage Skills", task)
+
+    def test_evidence_only_policy_is_bounded(self) -> None:
+        text = (SHARED / "evidence-contract.md").read_text(encoding="utf-8")
+        for marker in (
+            "Substantive changes",
+            "Evidence-only commits",
+            "original review/validation binding SHA",
+            "final PR HEAD is recorded separately",
+            "no SHA self-reference cycle is created",
+            "not claimed as executed on the",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, text)
+
+    def test_l1_l6_scenarios_exist(self) -> None:
+        for name in (
+            "ready-pr-without-merge.md",
+            "operation-authorization-tracker.md",
+            "standard-contract-evidence-only.md",
+        ):
+            with self.subTest(scenario=name):
+                self.assertTrue((ROOT / "tests" / "skill_scenarios" / name).is_file())
+
 
 ALL_SKILLS = list(NEW_SKILLS) + list(EXISTING_SKILLS)
 

@@ -13,13 +13,16 @@ metadata:
 
 ## Purpose
 
-Prepare and verify delivery across explicit modes. A Draft PR may exist early;
-merge is always separate. Never auto-merge, release, deploy, force-push, or
-delete recovery points.
+Prepare and verify delivery across explicit modes. Draft PR, Ready PR/review
+surface, merge readiness, and actual merge are distinct facts. A Draft PR may
+exist early; Ready PR does not require merge authorization; merge is always
+separate. Never auto-merge, release, deploy, force-push, or delete recovery
+points.
 
 ## When to use
 
 - "Create/update a Draft PR."
+- "Mark the PR Ready for review."
 - "Create a PR."
 - "Ship this branch" (prepare delivery; merge remains separate).
 - "Deliver push-only."
@@ -41,14 +44,34 @@ By mode:
 
 - task-level authorization to create/update the Draft PR;
 - repository/base/head identity verified;
-- no claim of review readiness or merge readiness.
+- no claim of Ready/review readiness or merge readiness.
 
-**Ready PR / merge:**
+**Ready PR / review surface:**
 
-- approved review and validation at the exact HEAD;
-- required checks known (or explicitly absent);
-- task-level authorization for PR/push; separate merge authorization;
-- High-risk human approval where required.
+- explicit authorization to mark the PR Ready (or PR authorization that covers
+  it);
+- repository/base/head identity verified; current summary and known blocking
+  facts stated;
+- review/validation may still be pending; checks that only start after Ready
+  may still be running;
+- no merge authorization is required, and no review approval or merge
+  readiness is implied.
+
+**Merge readiness:**
+
+- approved review and validation at the exact HEAD (or the limited
+  evidence-only unchanged-diff policy in the evidence contract);
+- required checks passed or explicitly absent; required-check configuration
+  known;
+- repository policy and risk approvals satisfied;
+- separate merge authorization obtained.
+
+**Actual merge:**
+
+- merge readiness plus explicit merge execution authorization;
+- repository policy (including branch protection or merge queue) followed;
+- High-risk human approval where required;
+- merge fact verified against the actual merge commit.
 
 **Push-only:**
 
@@ -89,24 +112,30 @@ Read:
 2. **Draft PR mode.** Create/update the Draft PR with problem, current evidence,
    and next stage. Do not require review/CI completion; do not call it Ready or
    merge-ready.
-3. **Ready/merge mode.** Verify exact-HEAD review/validation and checks; stale
-   evidence blocks. Include problem, fix, evidence, risk, review/validation
-   links, and test results.
-4. **Verify checks.** Report pass/fail/pending/absent. No CI is `absent`, not
+3. **Ready PR / review surface.** With Ready-PR authorization, mark the PR
+   Ready with problem, current evidence, risk, and next stage. Do not require
+   merge authorization or all post-Ready checks. Do not call it review-approved
+   or merge-ready.
+4. **Merge readiness.** Separately verify exact-HEAD review/validation (or the
+   limited evidence-only policy), required checks pass/absent, repository
+   policy, risk approvals, and the separate merge authorization. Stale evidence
+   blocks.
+5. **Verify checks.** Report pass/fail/pending/absent. No CI is `absent`, not
    green.
-5. **Stop before merge.** State the required separate authorization. Do not
-   merge on a general "ship" request.
-6. **Merge only with explicit authorization.** Use repository policy; no
+6. **Stop before actual merge without explicit merge authorization.** State the
+   missing authorization. Do not merge on a general "ship" or Ready request.
+7. **Merge only with explicit merge authorization.** Use repository policy; no
    force-push; no branch deletion unless separately authorized.
-7. **Push-only mode.** Push only with explicit authorization; verify the actual
+8. **Push-only mode.** Push only with explicit authorization; verify the actual
    remote SHA; record the durable boundary; do not imply a PR/review/merge.
-8. **Design/investigation-only mode.** Record the artifact/evidence and close or
-   leave open by explicit decision; no code delivery.
-9. **Termination.** Apply `Not planned`/`Duplicate` only with authorization;
-   `Duplicate` requires the reference.
-10. **Verify the merge/close fact.** PR merged, merge commit SHA, target branch,
+9. **Design/investigation-only mode.** Record the artifact/evidence and close or
+   leave open by explicit decision through `devflow-task`; no code delivery.
+10. **Termination.** Request `Not planned`/`Duplicate` only with authorization,
+    through `devflow-task`; `Duplicate` requires the reference. Do not call
+    `gh issue edit` or `gh issue close` directly.
+11. **Verify the merge/close fact.** PR merged, merge commit SHA, target branch,
     required checks, issue state/status. A merge queue may change the commit.
-11. **Report the durable boundary.** Draft PR, Ready PR, push, merged, closed,
+12. **Report the durable boundary.** Draft PR, Ready PR, push, merged, closed,
     released, and deployed are distinct.
 
 ## Outputs
@@ -120,24 +149,38 @@ Read:
 
 ## Stop conditions and authorization
 
-- Review/validation stale or missing for Ready/merge.
-- Checks failed/pending or required-check configuration unknown.
+- Ready-PR authorization absent when asked to mark the PR Ready.
+- Review/validation stale or missing for merge readiness.
+- Checks failed/pending for merge readiness; required-check configuration
+  unknown blocks merge readiness (absence is reported explicitly).
 - Merge authorization absent.
 - High-risk human approval absent.
 - Identity mismatch or base branch wrong.
 - Merge conflict or branch protection blocks.
 - Push-only/design-only/investigation-only lacks explicit authorization.
+- Tracker snapshot/lifecycle/close write lacks explicit authorization through
+  `devflow-task`.
 - Release/deploy/destructive operation requested without separate authority.
 
-Task-level authorization may cover issue maintenance, code/tests, staged
-commit/push, Draft PR/PR creation. It does not cover merge, release, deploy, or
-destructive environment operations.
+A bundled task authorization may cover issue maintenance, code/tests, staged
+commit/push, Draft PR creation, and Ready PR. It does not include merge,
+release, deploy, or destructive environment operations. Code-change
+authorization alone does not include commit, push, or PR.
+
+Tracker snapshot/lifecycle/close writes are not performed by this Skill with an
+ad-hoc `gh issue edit`/`gh issue close`. Route the proposed write through
+`devflow-task` and the Issue #2 deterministic write contract (identity,
+permission, execution-owner/conflict checks, post-read, and
+unknown/partial outcomes).
 
 ## Failure and backtrack
 
-- Checks fail → return to implement; new review required.
+- Checks fail → return to implement; new review required. Pending post-Ready
+  checks are not a Ready-PR failure; they block merge readiness only when
+  required.
 - Merge conflict → stop; do not force.
-- PR head changed → invalidate review/checks.
+- PR head changed → invalidate review/checks. An evidence-only commit may use
+  the limited final-diff policy; a substantive change requires re-review.
 - Issue close fails after merge → report Issue drift; the merge fact remains.
 - Merge queue commit differs → verify the actual merge commit.
 - Push-only push rejected → report conflict; do not force-push.
@@ -145,7 +188,7 @@ destructive environment operations.
 ## Handoff
 
 - Draft PR → return to design/implementation; no merge.
-- Ready PR → review/validation, then stop for separate merge authorization.
+- Ready PR → review/validation surface; merge remains separately authorized.
 - Merge/close → verify facts and stop; no release/deploy.
 - The same Agent may continue only within the current authorization.
 
@@ -153,7 +196,8 @@ destructive environment operations.
 
 After a Draft/Ready PR, push-only delivery, merge, close, or termination, update
 the Issue snapshot when authorized: mode, PR/push/merge facts, review/validation
-status, remaining follow-ups, next action.
+status, remaining follow-ups, next action. Route the write through
+`devflow-task`; do not use an ad-hoc `gh issue edit`/`gh issue close`.
 
 ## References
 

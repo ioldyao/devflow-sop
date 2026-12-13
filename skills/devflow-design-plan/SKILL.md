@@ -71,8 +71,11 @@ Read:
    authorize sensitive modifications.
 3. **Choose the artifact.** New spec, update existing spec, delta/change note,
    or no new spec. Reuse an existing approved design/spec for a fix; do not
-   recreate it. Lightweight uses a change note. Standard non-complex may use a
-   concise change note or short plan.
+   recreate it. Lightweight uses an explicit change note. Standard uses a
+   risk-appropriate approved change note, short plan, or spec-plan; obtain the
+   approval the contract/risk requires, not a fixed number of documents.
+   High-risk requires an approved design plus the necessary plan, risks, and
+   rollback. Do not substitute document count for the engineering contract.
 4. **Inspect evidence.** Read relevant code/tests/documents. Do not design from
    the issue text alone. For a bug with unknown root cause, route to
    `devflow-implement` investigate mode first.
@@ -81,8 +84,10 @@ Read:
    sub-issue/dependency suggestions, file-conflict/parallel-readiness notes, and
    execution order. This is planning evidence, not a second state store. Do not
    create `.claude/prds`/`.claude/epics` or local frontmatter authority.
-6. **Write the artifact.** Use the project's existing structure. Standard:
-   acceptance + validation. High-risk: rollback + security/threat notes.
+6. **Write the artifact.** Use the project's existing structure. Lightweight:
+   explicit change note. Standard: risk-appropriate change note/short
+   plan/spec-plan with acceptance and validation. High-risk: design with
+   acceptance, validation, risks/security, and rollback.
 7. **Check consistency.** Every acceptance criterion maps to verification; every
    task maps to a decision. Flag unresolved decisions and any native
    parent/sub-issue/dependency writes that need separate authorization.
@@ -117,9 +122,14 @@ Stop when:
 - the scope needs a new subsystem or cross-repository work not authorized;
 - a provider route is selected but unavailable.
 
-Design authorization is not implementation, merge, release, or tracker
-authorization. Native issue/sub-issue/dependency writes need explicit
-authorization through `devflow-task`.
+Design authorization is not implementation, commit/push, PR, merge, release, or
+tracker authorization. One instruction may explicitly authorize design plus
+later stages; otherwise stop and name the missing authorization. Code-change
+authorization alone does not imply commit, push, or PR.
+
+Tracker snapshot/lifecycle/close writes are not performed here. Route the
+proposed write through `devflow-task` and the Issue #2 deterministic write
+contract; do not use an arbitrary `gh issue edit`/`gh issue close`.
 
 ## Failure and backtrack
 
@@ -140,7 +150,9 @@ authorization covers it and no stop condition applies; otherwise stop.
 
 After design completion/approval, update the Issue snapshot when authorized:
 current stage, design/spec/plan path + SHA, approval state, completed/remaining/
-blockers/next, and missing authorizations. Do not write on every edit.
+blockers/next, and missing authorizations. Route the write through
+`devflow-task`; do not use an ad-hoc `gh issue edit`/`gh issue close`. Do not
+write on every edit.
 
 ## References
 

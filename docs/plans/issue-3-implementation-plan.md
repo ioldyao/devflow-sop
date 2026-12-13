@@ -1,11 +1,12 @@
 # Issue #3 — implementation plan (minimal Feature/Bug vertical slice)
 
-Status: **W1–W10 design closure applied; formal implementation authorized by the
-closure record.** This plan remains the implementation contract; it does not
-authorize merge, release, or acceptance.
+Status: **W1–W10 design closure and L1–L6 integration revision applied; formal
+implementation authorized by the closure records.** This plan remains the
+implementation contract; it does not authorize release or acceptance.
 
 - Design: [`docs/specs/issue-3-engineering-workflow-design.md`](../specs/issue-3-engineering-workflow-design.md)
 - Design closure: [`docs/specs/issue-3-design-closure-w1-w10.md`](../specs/issue-3-design-closure-w1-w10.md)
+- L1–L6 integration closure: [`docs/specs/issue-3-l1-l6-closure.md`](../specs/issue-3-l1-l6-closure.md)
 - Skill contracts: [`docs/specs/issue-3-skill-contracts.md`](../specs/issue-3-skill-contracts.md)
 - Acceptance plan: [`docs/validation/issue-3-acceptance-plan.md`](../validation/issue-3-acceptance-plan.md)
 - Research: [`docs/research/issue-3-upstream-workflow-review.md`](../research/issue-3-upstream-workflow-review.md)
@@ -244,19 +245,24 @@ recorded as inspected, not re-executed.
 **Action:** implement delivery modes:
 
 - Draft PR during design/implementation, without review/CI completion;
-- Ready/PR-based delivery with exact-HEAD review/check verification;
-- explicit stop before merge; separate merge authorization and High-risk human
-  approval; merge-fact verification including merge-queue commit;
+- Ready PR/review surface without merge authorization or post-Ready CI
+  completion;
+- Merge readiness separately requiring exact-HEAD review/check verification and
+  a separate merge authorization;
+- actual merge with repository policy and merge-fact verification, including a
+  merge-queue commit;
 - push-only delivery with explicit authorization and remote SHA verification;
 - design-only/investigation-only delivery;
-- authorized `Done`/`Not planned`/`Duplicate` termination;
+- authorized `Done`/`Not planned`/`Duplicate` termination through
+  `devflow-task`;
 - no release/deploy/force-push.
 
 **Acceptance:** "ship" prepares a PR but refuses to merge without a second
-authorization; an early Draft PR does not claim merge readiness; push-only and
-design-only do not force a PR; a stale review blocks; a missing CI configuration
-is reported as absent, not green; merge verification uses the actual merge
-commit.
+authorization; an early Draft PR does not claim Ready/merge readiness; Ready PR
+does not require merge authorization and may precede post-Ready CI; push-only
+and design-only do not force a PR; a stale review blocks; a missing CI
+configuration is reported as absent, not green; merge verification uses the
+actual merge commit.
 
 ### Task 6 — Cross-Skill consistency and docs
 
@@ -316,6 +322,14 @@ Scenarios:
 13. `bug-follow-up`: decide continue-original vs linked Bug.
 14. `decomposition`: optional task/dependency/conflict map without a second
     tracker.
+15. `ready-pr-without-merge`: Ready PR is a review surface; it does not require
+    merge authorization or post-Ready CI and is not merge-ready.
+16. `operation-authorization-tracker`: code authorization does not imply
+    commit/push/PR; bundled authorization can cover them; tracker writes route
+    through `devflow-task`.
+17. `standard-contract-evidence-only`: Standard uses a risk-appropriate
+    approved change note/short plan/spec-plan; evidence-only final commits use
+    the limited final-diff policy without SHA self-reference.
 
 **Acceptance:** each scenario has a recorded outcome. Agent behavior is
 non-deterministic; a single pass is evidence, not a guarantee. Multiple runs or
@@ -436,6 +450,16 @@ The independent reviewer should check:
 - whether third-party coexistence is a contract, not a framework;
 - whether `devflow-implement` can investigate without silently fixing;
 - whether a Draft PR can exist early without being called merge-ready;
+- whether Ready PR is separate from merge readiness and actual merge, and does
+  not require merge authorization or post-Ready CI;
+- whether code modification, test execution, commit, push, PR, and merge
+  authorizations are distinct while one instruction may bundle them;
+- whether the Standard contract is risk-appropriate without a mandatory full
+  design, and High-risk still requires design/plan/risks/rollback;
+- whether stage Skills route tracker writes through `devflow-task` instead of
+  ad-hoc `gh issue edit`/`gh issue close`;
+- whether the evidence-only unchanged-diff policy prevents SHA self-reference
+  and does not hide substantive changes;
 - whether push-only/design-only/investigation-only modes avoid a forced PR;
 - whether continuation within authorization is distinguished from new
   authorization;

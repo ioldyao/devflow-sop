@@ -64,7 +64,9 @@ Read:
 
 1. **Bind the revision.** Record issue, base, head, spec/design/plan SHA,
    GitHub actor, implementer/reviewer roles, and whether the reviewer context
-   is fresh.
+   is fresh. If the head contains an evidence-only commit after the reviewed
+   SHA, allow only the limited final-diff check from the evidence contract;
+   substantive changes require a new review.
 2. **Read the contract and diff.** Review changed behavior, not just style.
 3. **Check design consistency.** Does the implementation follow the approved
    design? Is any deviation recorded/approved?
@@ -92,6 +94,8 @@ Read:
 
 - Review report with review SHA, base SHA, plan/spec SHA, actor/roles,
   independence evidence, findings, dispositions, validation modes, and verdict.
+- When an evidence-only commit follows the reviewed SHA, the original review
+  binding and the final PR HEAD are recorded separately.
 - List of unverified/skipped checks.
 - `Next: devflow-implement` for fixes, or `Next: devflow-deliver` when ready
   and authorized.
@@ -104,14 +108,21 @@ Read:
 - A validation command is unavailable or fails in a way that cannot be
   interpreted.
 - The reviewer is asked to merge or approve without evidence.
+- An evidence-only commit contains a substantive code/spec/plan/permission/
+  acceptance change; stop and re-review the affected scope.
 - A finding requires a product/architecture decision.
 
 Review authorization does not include merge, release, deploy, or production
-code edits.
+code edits. Tracker snapshot/lifecycle/close writes are not performed here:
+route the proposed write through `devflow-task` and the Issue #2 deterministic
+write contract; do not use an arbitrary `gh issue edit`/`gh issue close`.
 
 ## Failure and backtrack
 
-- New commit → invalidate review; bind to new SHA.
+- New substantive commit → invalidate review; bind to new SHA.
+- Evidence-only commit → limited final-diff check; keep the original review
+  binding SHA, record the final PR HEAD, and do not claim old-revision test
+  execution on the new HEAD.
 - Stale evidence → `EVIDENCE_STALE`; require revalidation.
 - Design mismatch → return to design or require an approved amendment.
 - Missing checks → `not verified`, not pass.
@@ -127,8 +138,10 @@ merge needs a separate authorization.
 ## Progress update
 
 After review/validation, update the Issue snapshot when authorized: reviewed
-SHA, review report path/SHA, open findings, verdict, validation modes, and next
-action. Do not write on every review edit.
+SHA, review report path/SHA, open findings, verdict, validation modes, final PR
+HEAD when applicable, and next action. Route the write through `devflow-task`;
+do not use an ad-hoc `gh issue edit`/`gh issue close`. Do not write on every
+review edit.
 
 ## References
 

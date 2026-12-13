@@ -1,10 +1,11 @@
 # Issue #3 — native engineering workflow and Skill contracts
 
-Status: **W1–W10 design closure applied.** This is the detailed design
-revision. The closure record is
-[`issue-3-design-closure-w1-w10.md`](issue-3-design-closure-w1-w10.md); formal
-implementation is authorized by that review/closure record, not by this design
-document alone.
+Status: **W1–W10 design closure and L1–L6 integration revision applied.** This
+is the detailed design revision. The W1–W10 closure record is
+[`issue-3-design-closure-w1-w10.md`](issue-3-design-closure-w1-w10.md); the
+L1–L6 integration record is
+[`issue-3-l1-l6-closure.md`](issue-3-l1-l6-closure.md). Formal implementation is
+authorized by the review/closure records, not by this design document alone.
 
 - Repository: `ioldyao/devflow-sop`
 - Base: `main` at `f29adf55113c54af242261fe222c01242d03796b`
@@ -129,8 +130,11 @@ Rules:
   security-sensitive contract is not automatically Lightweight.
 - **Standard minimum contract:** even a non-complex Standard task must record
   problem, why, outcome, acceptance, verification, and independent-review
-  requirement. It may use a concise change note or a short plan instead of a
-  full design/spec.
+  requirement. It uses a risk-appropriate approved change note, short plan, or
+  spec-plan; it does not require a full design/spec when the risk/contract does
+  not need one.
+- **High-risk contract:** approved design, necessary plan and verification
+  strategy, risk/security notes, and rollback.
 - **High-risk uncertainty:** when a High-risk boundary is suspected but not
   confirmed, authorized read-only investigation may proceed; sensitive
   modifications do not proceed until the risk and approval are resolved.
@@ -146,7 +150,7 @@ Rules:
 |---|---|---|---|
 | Intake / readiness | Required | Required | Required |
 | Risk classification | Required | Required | Required |
-| Spec decision | Change note or none | Concise spec/plan when nontrivial; change note otherwise | Approved design + spec/contract; rollback plan; threat/security notes |
+| Spec decision | Change note or none | Risk-appropriate approved change note/short plan/spec-plan | Approved design + spec/contract + risks + rollback |
 | Plan | Inline checklist | Plan file with tasks, tests, and validation | Plan + verification strategy + rollback + independent review plan |
 | TDD / verification-first | Targeted check; test-first when behavior changes | Failing test/regression first; full affected suite | Reproduction + negative/security tests + rollback verification |
 | Implementation | Required | Required | Required |
@@ -191,7 +195,7 @@ changes.
 | Risk | Design approval | Independent review | Merge |
 |---|---|---|---|
 | Lightweight | Not required; change note is the contract | Self-review | Separate explicit authorization |
-| Standard | Plan/spec review before implementation when nontrivial | Required, exact HEAD | Separate explicit authorization |
+| Standard | Risk-appropriate approved change note/short plan/spec-plan | Required, exact HEAD | Separate explicit authorization |
 | High-risk | Required before implementation | Required; human/security review where applicable | Separate explicit human authorization; rollback verified |
 
 A design approval is not a merge approval. A plan approval is not a merge
@@ -213,7 +217,7 @@ snapshot carry the detail.
 | **Implement** | `In progress` | Approved plan/spec or change note, code, test commands | Code, tests, commits, implementation evidence, deviations | All plan tasks complete; RED/GREEN and affected checks pass | Plan/spec conflict, missing primitive, risk escalation, repeated failed fix; return to design | Code/tests/commit within task authorization; no merge/release |
 | **Review** | `In review` | Exact HEAD, spec/plan, diff, tests, issue contract | Review report, findings and terminal dispositions, verdict | Every finding has a disposition; review bound to exact HEAD | No independent context → pending review; new commit invalidates; return to implement | Review only; reviewer does not author the fix; no merge |
 | **Validate** | `In review` | Exact HEAD, acceptance criteria, commands, environment | Command/output/exit evidence; unexecuted/failed list | Applicable acceptance evidence exists and is bound to SHA | Missing capability or failed check → report; return to implement/design | Run only authorized, trusted commands; no false pass |
-| **Deliver** | `In review` → `Done`/termination | Approved review/validation, authorization, delivery mode | Draft/Ready PR, push-only record, design/investigation artifact, or termination; check/merge facts | The selected delivery mode is authorized and verified; issue state is correct | Checks/review stale, authorization missing, merge conflict; stop | Draft PR may precede review; Ready/merge requires exact-HEAD review/validation/checks; merge/release/deploy separate |
+| **Deliver** | `In review` → `Done`/termination | Approved review/validation, authorization, delivery mode | Draft/Ready PR, push-only record, design/investigation artifact, or termination; check/merge facts | The selected delivery mode is authorized and verified; issue state is correct | Checks/review stale, authorization missing, merge conflict; stop | Draft PR may precede review; Ready PR needs Ready authorization; merge readiness/actual merge require exact-HEAD review/validation/checks and separate merge authorization; release/deploy separate |
 | **Pause / handoff** | Current status unchanged | Issue snapshot, docs/SHAs, evidence, remaining work | Recoverable snapshot and next action; Task Manifest input for #4 | A fresh reader can reconstruct state | Missing recovery context → not a valid handoff | No write beyond authorized snapshot/checkpoint |
 
 ### 5.2 Feature development
@@ -315,20 +319,27 @@ Distinguish:
 
 | State | Meaning | Does not mean |
 |---|---|---|
-| Draft PR | Work-in-progress surface; may be created before review/CI | Ready for review, merge readiness |
-| Ready PR | Author requests review; checks may still be running | Review approval, merge readiness |
+| Draft PR | Work-in-progress surface; may be created before review/CI | Ready/review readiness, merge readiness |
+| Ready PR / review surface | Author requests review; review/validation and post-Ready CI may still be pending | Review approval, merge readiness, merge authorization |
 | Review readiness | Exact-HEAD review/validation evidence is complete | Merge authorization |
-| Merge readiness | Exact-HEAD review/validation/required checks pass, risk approvals present, and a separate merge authorization exists | Automatic merge, release, deployment |
+| Merge readiness | Exact-HEAD review/validation/required checks pass or are explicitly absent, risk approvals are present, repository policy is satisfied, and a separate merge authorization exists | Automatic merge, release, deployment |
+| Actual merge | The authorized integration operation and its verified merge commit | Release/deploy, engineering acceptance |
 
 Rules:
 
 - Draft PR creation/update may be authorized during design or implementation;
   it does not require CI or independent review to be complete first.
+- Marking a PR Ready requires Ready-PR authorization. It does **not** require
+  merge authorization, review approval, or completion of CI that only starts
+  after Ready.
+- Merge readiness and actual merge are separate from Ready PR. Actual merge
+  requires exact-HEAD review, validation, required checks, repository policy,
+  and separate merge authorization.
 - A PR may be used for later work, review, and evidence. Do not create a second
   parallel evidence surface solely because the PR existed early.
-- A new commit invalidates review/validation bound to an older HEAD.
-- Ready/merge claims require exact-HEAD review, validation, required checks,
-  and the authorization required by risk.
+- A new substantive commit invalidates review/validation bound to an older HEAD.
+  An evidence-only commit may use the limited final-diff policy in the evidence
+  contract.
 - Draft PRs do not weaken the final integration gate.
 
 ### 5.9 Delivery modes
@@ -346,12 +357,19 @@ evidence and closure path:
 
 Rules:
 
-- Task-level authorization may cover issue maintenance, code changes, targeted
-  tests, staged commit/push, Draft PR creation/update, and (when explicitly
-  included) push-only delivery.
+- Code modification, test execution, staging/commit, push, Draft PR, Ready PR,
+  merge, tracker writes, and release/deploy are distinct operations. One user
+  instruction may explicitly bundle several operations and stages; record the
+  bundle and do not re-confirm an already authorized checkpoint.
+- Code-change authorization alone does **not** imply commit, push, or PR
+  authorization.
+- Ready PR does not require merge authorization or post-Ready CI completion.
 - Merge always needs a separate, explicit authorization, at every risk level.
 - High-risk merges additionally require human approval.
 - Release, deploy, and destructive environment operations are separate again.
+- Tracker snapshot/lifecycle/close writes route through `devflow-task` and the
+  Issue #2 deterministic write contract; stage Skills do not use ad-hoc
+  `gh issue edit`/`gh issue close`.
 - Do not force a PR for a push-only, design-only, or investigation-only task.
 - Do not lower review, validation, risk, or authorization requirements because
   the delivery mode has no PR.
@@ -391,7 +409,7 @@ Create a new spec when at least one is true:
 | Existing spec covers the same capability and the behavior changes | Update the current spec (or write a delta if the project uses spec deltas). |
 | Existing spec covers the capability and behavior is unchanged | Reference it; add a change note for the implementation. |
 | New capability with a durable contract | Create a new spec at the project's chosen path. |
-| Standard but non-complex, with an existing approved spec/design | Reuse the existing contract; add a concise change note or short plan. Do not recreate a full spec. |
+| Standard but non-complex, with an existing approved spec/design | Reuse the existing contract; add a risk-appropriate approved change note, short plan, or spec-plan. Do not recreate a full spec. |
 | Small local fix, docs/test-only, no durable behavior change | Change note in the issue/PR; no new spec. |
 | Pure internal refactor with unchanged behavior | Change note; existing tests/spec remain the contract. |
 | Implementation reveals the spec is wrong | Stop; amend the spec/design with approval; re-review. Do not silently code around it. |
@@ -605,8 +623,9 @@ artifact. Use links and focused excerpts.
 A Skill stops and asks when:
 
 - the user's request exceeds the current stage or authorization;
-- the requested implementation lacks an approved design/plan; authorized
-  read-only investigation is still allowed;
+- the requested implementation lacks a risk-appropriate approved change
+  note/short plan/spec-plan (or design for High-risk); authorized read-only
+  investigation is still allowed;
 - a required input, artifact, or independent reviewer is missing;
 - the risk level increased or the scope changed;
 - a tracker write is needed without explicit authorization;
@@ -784,8 +803,17 @@ Test count is not a quality metric. Prefer:
 ### 9.5 Exact-HEAD and invalidation
 
 - Review and validation are bound to exact revisions.
-- A new commit invalidates them unless the diff is unchanged under an explicit
-  policy.
+- A new substantive commit (code, spec/plan, permission, acceptance criterion,
+  or other material change) invalidates the affected review/validation and
+  requires re-review of that scope.
+- A commit that only records already-completed review, validation, approval, or
+  progress evidence may use a limited final-diff verification. The original
+  review binding SHA is retained, the final PR HEAD is recorded separately, and
+  the diff must be confirmed evidence-only.
+- Documentation-only/evidence-only labels cannot bypass substantive review. No
+  SHA self-reference cycle is created.
+- Tests executed on an earlier revision are never claimed as executed on the
+  final evidence-only HEAD.
 - Do not create a manifest-only commit just to record a HEAD's own validation.
 - Final delivery review/validation covers the final PR HEAD, or the exact merge
   result per policy.
@@ -1002,6 +1030,23 @@ The following decisions are accepted; they are not open questions:
 7. Issue closure depends on the actual delivery mode and explicit
    authorization; there is no default automatic close.
 8. No Delivery Provider is added in this slice.
+
+The limited L1–L6 integration revision additionally fixes:
+
+1. Draft PR, Ready PR/review surface, merge readiness, and actual merge are
+   distinct; Ready PR does not require merge authorization or post-Ready CI.
+2. Code modification, test execution, commit, push, PR, Ready, merge, tracker
+   write, and release/deploy have separate authorization boundaries; one
+   instruction may bundle them.
+3. Standard uses a risk-appropriate approved change note/short plan/spec-plan,
+   not a mandatory full design; High-risk keeps design/plan/risks/rollback.
+4. Tracker writes route through `devflow-task` and Issue #2; no ad-hoc
+   `gh issue edit`/`gh issue close`.
+5. Substantive changes require re-review; only evidence-only commits may use
+   the limited final-diff policy with separate review-binding and final-HEAD
+   SHAs.
+6. L1–L5 behavior scenarios and their evidence are recorded without claiming
+   real-host/GitHub E2E.
 
 Remaining implementation choices are limited to file layout and test
 mechanics; they must not change state authority, authorization, risk levels, or

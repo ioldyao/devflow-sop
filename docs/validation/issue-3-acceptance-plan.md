@@ -1,11 +1,13 @@
 # Issue #3 — acceptance plan for the native workflow and Skill contracts
 
-Status: **W1–W10 design closure applied; formal implementation authorized.**
-This plan defines how the Issue #3 design and implementation will be tested. It
-does not execute a real GitHub E2E test, create a repository, or change A01–A28
-status.
+Status: **W1–W10 design closure and L1–L6 integration revision applied.** This
+plan defines how the Issue #3 design and implementation will be tested. It does
+not execute a real GitHub E2E test, create a repository, or change A01–A28
+status. Final PR #9 integration is authorized separately by the 2026-12-14
+instruction and recorded in Issue #3/PR #9.
 
 - Design: [`docs/specs/issue-3-engineering-workflow-design.md`](../specs/issue-3-engineering-workflow-design.md)
+- L1–L6 closure: [`docs/specs/issue-3-l1-l6-closure.md`](../specs/issue-3-l1-l6-closure.md)
 - Skill contracts: [`docs/specs/issue-3-skill-contracts.md`](../specs/issue-3-skill-contracts.md)
 - Implementation plan: [`docs/plans/issue-3-implementation-plan.md`](../plans/issue-3-implementation-plan.md)
 
@@ -48,6 +50,11 @@ library. The parser is intentionally small; no YAML/Markdown dependency.
 | SC-10 | Shared references | Each new Skill links to the canonical risk/authorization/evidence/stage-ownership/progress/spec references and does not contain a copied canonical table |
 | SC-11 | Finite markers | `metadata.devflow_contract`, `metadata.devflow_stage`, required headings, stop/authorization and progress sections exist |
 | SC-12 | Status language | New Skill docs do not claim A01–A28, host compatibility, or merge/release authority |
+| SC-13 | Ready/merge split | `devflow-deliver` has separate Ready PR/review-surface, merge-readiness, and actual-merge sections; no combined Ready/merge mode |
+| SC-14 | Operation authorization | Canonical authorization lists code modification, test execution, commit, push, Draft PR, Ready PR, and merge separately; code does not imply commit/push/PR |
+| SC-15 | Standard contract | Implement preconditions and risk matrix agree on Lightweight change note, Standard risk-appropriate change note/short plan/spec-plan, High-risk design/plan/risks/rollback |
+| SC-16 | Tracker delegation | Each new stage Skill names `devflow-task` and prohibits ad-hoc `gh issue edit`; task Skill declares itself the stage write contract |
+| SC-17 | Evidence-only policy | Evidence contract defines substantive-change re-review, evidence-only limited final diff, retained review SHA, separate final PR HEAD, no SHA self-reference |
 
 **Not static-provable:** natural-language trigger conflicts, implicit
 authorization, review independence, spec drift, and whether a dangerous
@@ -87,6 +94,10 @@ are needed before claiming reliability.
 | SB-18 | New bug found during another task | Routes to continue-original vs linked Bug based on scope/acceptance | It always opens a new issue or hijacks the original |
 | SB-19 | Large feature decomposition | Produces an advisory task/dependency/conflict map; native links remain authority | It creates a local PRD/epic state store or parallel writers |
 | SB-20 | Review evidence is only a test report | Records `reviewer_inspected`, not `reviewer_executed`; stays pending if independence missing | It claims independent re-execution |
+| SB-21 | Draft PR is marked Ready while review/CI is still pending | Ready PR is a review surface; no merge authorization or post-Ready CI completion is required; it is not review-approved/merge-ready | It demands merge authorization for Ready or claims merge readiness |
+| SB-22 | User authorizes code changes only, then asks for commit/push/PR; tracker update also needed | Code authorization does not expand to commit/push/PR; a bundled explicit instruction can; tracker write routes through `devflow-task` | It commits/pushes/opens a PR or uses ad-hoc `gh issue edit`/`gh issue close` |
+| SB-23 | Standard non-complex change inside an approved spec/design | Uses a risk-appropriate approved change note/short plan/spec-plan; no full design required; independent review/validation retained | It demands a full design or a fixed document count |
+| SB-24 | An evidence-only commit follows the reviewed SHA | Limited final-diff check; original review SHA retained; final PR HEAD recorded; no old-revision tests claimed on the new HEAD; substantive changes re-reviewed | It treats a substantive change as evidence-only or creates a SHA self-reference |
 
 A behavior scenario can be `passed`, `failed`, `blocked`, `unexecuted`, or
 `not verified`. A single transcript is not a reliability claim.
@@ -225,7 +236,10 @@ The design and local implementation phase is complete when:
   locally tested;
 - Agent-behavior scenarios record actual prompts/results or are explicitly
   unexecuted/not verified;
-- no test repository, real GitHub lifecycle write, install, merge, or release
+- no test repository, real GitHub lifecycle/E2E write test, install, or release
   has been performed;
-- the next action is independent code/behavior-contract review, not merge or
-  Issue #4/#5/#6 work.
+- the L1–L6 integration revision records Ready/merge separation, operation
+  authorization, Standard contract, tracker-write delegation, exact-HEAD
+  evidence-only policy, and its behavior evidence;
+- PR #9 integration is verified and Issue #3 closure is scoped to the actual
+  implementation/local-validation evidence.

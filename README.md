@@ -2,7 +2,7 @@
 
 An independent, GitHub-first software engineering workflow kit for AI coding agents.
 
-**Status: v0.2 overall design approved (2026-12-13). Issue #2 Slice A read-only and Slice B authorized lifecycle are implemented and merged to `main`; D10 real-platform main paths were executed in disposable private repositories. Issue #3 native Skill contracts and implementation are in Draft PR #9 and locally tested; real-host/GitHub E2E, installation, full A01–A28 acceptance, host compatibility, checkpoints/manifests, and the remaining phases are not complete. Issue #2 integration is recorded at merge `f29adf5`; Issue #3 is tracked in its Issue.**
+**Status: v0.2 overall design approved (2026-12-13). Issue #2 Slice A read-only and Slice B authorized lifecycle are implemented and merged to `main`; D10 real-platform main paths were executed in disposable private repositories. Issue #3 native Skill contracts and implementation are complete and locally verified; final integration status is recorded in Issue #3 and PR #9. Real-host/GitHub E2E, installation, full A01–A28 acceptance, host compatibility, checkpoints/manifests, and the remaining phases are not complete. Issue #2 integration is recorded at merge `f29adf5`; Issue #3 is tracked in its Issue.**
 
 [简体中文](README.zh-CN.md) · [Product requirements](docs/specs/product-requirements.md) · [Architecture](docs/architecture/overview.md) · [Acceptance](docs/validation/acceptance.md) · [Roadmap](docs/roadmap.md) · [Decisions](docs/decisions/v0.2-decision-proposals.md) · [Research](docs/research/github-native-capabilities.md) · [Issues](https://github.com/ioldyao/devflow-sop/issues)
 
@@ -35,13 +35,13 @@ Issue #3 native engineering Skills (implemented and locally tested; real-host/Gi
 - Existing read-only/intake: `devflow-status`, `devflow-task`.
 - New stage Skills: `devflow-design-plan`, `devflow-implement` (including read-only bug investigation), `devflow-review`, `devflow-deliver`.
 - Canonical shared references: `skills/_shared/references/`.
-- [Workflow design](docs/specs/issue-3-engineering-workflow-design.md) · [W1–W10 closure](docs/specs/issue-3-design-closure-w1-w10.md) · [Skill contracts](docs/specs/issue-3-skill-contracts.md) · [Implementation plan](docs/plans/issue-3-implementation-plan.md) · [Acceptance plan](docs/validation/issue-3-acceptance-plan.md) · [Behavior evidence](docs/evidence/issue-3/behavior/README.md)
+- [Workflow design](docs/specs/issue-3-engineering-workflow-design.md) · [W1–W10 closure](docs/specs/issue-3-design-closure-w1-w10.md) · [L1–L6 closure](docs/specs/issue-3-l1-l6-closure.md) · [Skill contracts](docs/specs/issue-3-skill-contracts.md) · [Implementation plan](docs/plans/issue-3-implementation-plan.md) · [Acceptance plan](docs/validation/issue-3-acceptance-plan.md) · [Behavior evidence](docs/evidence/issue-3/behavior/README.md)
 
 Support levels:
 
 1. **Real-platform main path verified:** native status, Compatible labels, type, risk labels, labels, dependencies/sub-issues, parent/child, snapshot, label setup, Duplicate reference, and refusal/conflict paths.
 2. **Implemented and locally verified, live write unverified:** native Issue Fields/risk-field writes, multi-account owner/takeover, read-only/triage/App/Actions credentials, deliberate unknown-create/partial-failure/concurrency, Windows-native, and Python 3.10.
-3. **Not implemented or optional:** Projects/Status sync, installer, Task Manifest, checkpoints, full engineering workflow, and other hosts.
+3. **Not implemented or optional:** Projects/Status sync, installer, Task Manifest, checkpoints, real-host/board/plugin E2E acceptance, and other hosts.
 
 For risk, the real-verified combination is `native_status` + risk labels. Native Fields remains implemented but its live write is unverified; it is not silently recommended or migrated. No account-level Issue Fields are created.
 

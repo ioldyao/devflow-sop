@@ -65,3 +65,8 @@ router. The skills are stateless stage entry points.
 Name the next Skill, the exact artifact paths/SHAs, the evidence, and the
 authorization still needed. Do not hide a missing authorization in a handoff.
 Do not create a second task state store.
+
+Any tracker snapshot/lifecycle/close write decided by a stage Skill is routed
+through `devflow-task` and the Issue #2 deterministic write contract. Stage
+Skills must not use ad-hoc `gh issue edit`/`gh issue close`; PR, push, and merge
+follow their own authorization and repository rules.

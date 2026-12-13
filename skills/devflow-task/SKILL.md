@@ -214,6 +214,12 @@ only within the current authorization; otherwise stop.
 
 ## Hard boundaries
 
+- This Skill is the write contract for stage Skills. `devflow-design-plan`,
+  `devflow-implement`, `devflow-review`, and `devflow-deliver` decide when a
+  snapshot/lifecycle/close update is needed, but they route the actual write
+  here; no ad-hoc `gh issue edit`/`gh issue close` bypasses identity,
+  permission, execution-owner, conflict, post-read, or unknown/partial
+  outcomes.
 - Audit mode performs no writes.
 - Never write without the human's explicit current-task request and the tool's `--authorize` flag.
 - Never use `--no-policy` for a write, broaden scopes, switch repository target, or change authority automatically.

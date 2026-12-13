@@ -20,7 +20,7 @@ A spec is not a plan; a plan is not proof; a tracker status is not acceptance.
 |---|---|
 | New capability or public contract | New spec |
 | Existing capability behavior change | Update spec, or delta if the project uses deltas |
-| Standard/non-complex inside an existing approved spec/design | Concise change note or short plan; reuse the spec |
+| Standard/non-complex inside an existing approved spec/design | Risk-appropriate approved change note, short plan, or spec-plan; reuse the spec |
 | Lightweight docs/test-only or small local fix | Change note in issue/PR |
 | Pure internal refactor with unchanged behavior | Change note; existing tests/spec are the contract |
 | Bug with unknown root cause | Read-only investigation first; then change note/spec/plan as risk requires |

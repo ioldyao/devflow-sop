@@ -17,8 +17,9 @@ Two modes:
 
 - **Investigate/diagnose:** read-only reproduction, logs, code inspection,
   isolated diagnostics, and root-cause evidence before a fix design exists.
-- **Implement:** execute an approved plan/change note with TDD or
-  verification-first development, debugging, refactoring, and evidence.
+- **Implement:** execute a risk-appropriate approved change note, short plan,
+  or spec-plan (or design) with TDD or verification-first development,
+  debugging, refactoring, and evidence.
 
 Investigation authorization is not fix authorization.
 
@@ -37,8 +38,8 @@ Investigation authorization is not fix authorization.
 - Design-only/planning-only requests (use `devflow-design-plan`).
 - Independent review/validation (use `devflow-review`).
 - Merge/release/deploy (use `devflow-deliver`).
-- Standard/High-risk implementation with no approved design/plan/change note.
-  Investigation mode is still allowed.
+- Standard/High-risk implementation with no risk-appropriate approved
+  contract. Investigation mode is still allowed.
 
 ## Preconditions
 
@@ -51,12 +52,18 @@ Investigation authorization is not fix authorization.
 
 **Implement mode:**
 
-- approved design/plan for Standard/High-risk, or a clear Lightweight change
-  note; for a bug, the diagnosis/root-cause evidence and approved fix contract;
+- a risk-appropriate approved contract: Lightweight has an explicit change
+  note; Standard has an approved change note, short plan, or spec-plan as risk
+  requires; High-risk has an approved design plus the necessary plan,
+  risk/security notes, and rollback. For a bug, diagnosis/root-cause evidence
+  and the approved fix contract;
 - exact issue/branch/base and execution owner;
 - test/verification commands identified;
 - no unresolved design decision;
-- authorization for code/tests/local commits; push/Draft PR only if included.
+- explicit code/test authorization. Commit and push are included only when the
+  authorization covers them; a PR/Draft PR/Ready PR needs its own authorization.
+  One instruction may bundle several operations and stages; do not re-confirm
+  an already authorized checkpoint.
 
 Read:
 - [stage ownership](../_shared/references/stage-ownership.md)
@@ -95,8 +102,9 @@ Read:
    (for a bug), risk, scope, branch, and owner. If any is missing, stop.
 2. **Read the plan and relevant code.** Do not re-read unrelated history.
 3. **Work in small tasks.** For each task: write/confirm the test, watch RED,
-   implement minimal code, watch GREEN, run affected checks, commit selected
-   paths.
+   implement minimal code, watch GREEN, run affected checks, and commit selected
+   paths only when commit authorization covers it. Code-change authorization
+   alone does not authorize commit, push, or a PR.
 4. **Debug by root cause.** Reproduce, isolate, form one hypothesis, test it,
    fix the cause, add regression proof. After repeated failed fixes, stop and
    question the design.
@@ -123,18 +131,23 @@ Read:
 ## Stop conditions and authorization
 
 - Investigation would require a production-code change or sensitive action.
-- No approved design/plan/change note for Standard/High-risk implementation.
+- No risk-appropriate approved contract for Standard/High-risk implementation
+  (Lightweight needs an explicit change note).
 - Scope/risk escalation or suspected High-risk boundary.
 - Missing primitive that belongs in an earlier change.
 - Test failure caused by the environment rather than the change, when it
   prevents a reliable result.
 - Unrelated dirty worktree, wrong branch/base, or ownership conflict.
 - A destructive command, merge, release, or deploy would be needed.
+- Commit, push, or PR is requested without the corresponding authorization.
 - The plan is broken in a way that requires a design decision.
 
-Code authorization does not include merge, release, deploy, or destructive
-environment operations. Push/Draft PR/Ready PR need the appropriate task
-authorization.
+Code/test authorization does not include commit, push, PR, merge, release,
+deploy, or destructive environment operations. A bundled instruction may cover
+several of them; a narrow code authorization does not expand by convenience.
+Tracker snapshot/lifecycle/close writes are not performed here: route the
+proposed write through `devflow-task` and the Issue #2 deterministic write
+contract. Do not use an arbitrary `gh issue edit`/`gh issue close`.
 
 ## Failure and backtrack
 
@@ -158,7 +171,8 @@ authorization.
 
 At an investigation milestone or implementation checkpoint, update the Issue
 snapshot when authorized: stage, commit/SHA, completed/remaining, verification,
-blockers, next action. Do not write on every command.
+blockers, next action. Route the write through `devflow-task`; do not use an
+ad-hoc `gh issue edit`/`gh issue close`. Do not write on every command.
 
 ## References
 

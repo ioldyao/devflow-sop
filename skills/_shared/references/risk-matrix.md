@@ -8,8 +8,8 @@ engineering contract. Do not copy it into a Skill.
 | Level | Definition | Minimum contract |
 |---|---|---|
 | **Lightweight** | Docs/test-only or a few-line change; no wire/schema/persisted state/data-loss/isolation/security/dependency/CI/release/public-contract change | Problem, fix, evidence in the issue/PR; targeted verification; self-review. No design document required. |
-| **Standard** | Normal feature, bug fix, refactor, test infrastructure, or contract-adjacent docs | Problem/why/outcome/acceptance, concise spec/plan or change note, TDD/verification, independent review, exact-HEAD validation. |
-| **High-risk** | Auth/permissions/secrets, persisted data/migrations, public API/CLI/wire contract, destructive ops, dependencies/CI/release, concurrency/ownership, cross-repository, security-sensitive, broad architecture | Approved design, rollback, independent review (human/security where applicable), full validation, explicit human merge approval. |
+| **Standard** | Normal feature, bug fix, refactor, test infrastructure, or contract-adjacent docs | Problem/why/outcome/acceptance, risk-appropriate approved change note, short plan, or spec-plan, TDD/verification, independent review, exact-HEAD validation. |
+| **High-risk** | Auth/permissions/secrets, persisted data/migrations, public API/CLI/wire contract, destructive ops, dependencies/CI/release, concurrency/ownership, cross-repository, security-sensitive, broad architecture | Approved design, necessary plan/verification strategy, risk and rollback, independent review (human/security where applicable), full validation, explicit human merge approval. |
 
 Rules:
 
@@ -18,9 +18,10 @@ Rules:
 - Unknown risk → Standard until classified.
 - A tracker risk field/label is a fact, not a substitute for the semantic
   classification.
-- Standard non-complex work may use a concise change note instead of a full
-  spec, but it still needs problem/why/outcome/acceptance, verification, and
-  independent review.
+- Standard non-complex work may use a risk-appropriate approved change note,
+  short plan, or spec-plan instead of a full spec, but it still needs
+  problem/why/outcome/acceptance, verification, and independent review.
+- Do not substitute a fixed number of documents for the engineering contract.
 - A fix inside an already approved design/spec reuses that contract and adds a
   change note; it does not recreate a full spec.
 - Suspected but unconfirmed High-risk boundary: authorized read-only
@@ -35,7 +36,7 @@ Rules:
 |---|---|---|---|
 | Intake/readiness | Required | Required | Required |
 | Risk classification | Required | Required | Required |
-| Spec decision | Change note or none | Concise spec/plan or change note | Approved design/spec + rollback |
+| Spec decision | Change note or none | Risk-appropriate approved change note/short plan/spec-plan | Approved design/spec + risks + rollback |
 | Plan | Inline checklist | Plan when nontrivial | Plan + verification strategy + rollback |
 | Investigation | As needed | As needed | As needed; read-only until approval |
 | TDD/verification | Targeted | Regression/failing test first | Reproduction + negative/security/rollback checks |

@@ -30,7 +30,9 @@ Do not write GitHub on every shell command.
 
 ## Method
 
-Use the existing Issue #2 tools, for example:
+Use the existing Issue #2 tools through `devflow-task`'s write contract. A
+stage Skill may decide that an update is needed, but it does not use an
+arbitrary `gh issue edit`/`gh issue close` command. For example:
 
 ```bash
 python3 -m devflow status --config <path> --issue <number> --json
@@ -41,7 +43,11 @@ python3 -m devflow issue update --config <path> --issue <number> \
 
 Show the human the proposed snapshot before a write unless the current task
 already authorizes snapshot maintenance. Re-read after the write. If the update
-fails, report the durable boundary; do not claim success.
+fails, report the durable boundary; do not claim success. The `devflow-task`
+contract owns repository identity, permission evidence, execution-owner and
+conflict checks, optimistic concurrency, post-write verification, and the four
+write outcomes (`confirmed_success`, `confirmed_failure`, `partial_success`,
+`unknown`).
 
 ## Boundaries
 
