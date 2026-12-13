@@ -29,17 +29,19 @@ def _permission(resource: str, operation: str, state: str, status: int | None = 
     }
 
 
-def _map_error(exc: DevflowError) -> tuple[str, str, int | None]:
+def _map_error(exc: DevflowError, feature_name: str) -> tuple[str, str, int | None, str | None]:
     status = exc.detail.get("status") if isinstance(exc.detail, dict) else None
     if exc.code in {AUTH_MISSING, PERMISSION_DENIED}:
-        return "unauthorized", "denied", status
+        return "unauthorized", "denied", status, "permission or scope evidence is insufficient"
     if exc.code in {RATE_LIMITED, TEMPORARILY_UNAVAILABLE, OFFLINE}:
-        return "temporarily_unavailable", "unknown", status
+        return "temporarily_unavailable", "unknown", status, "temporary API failure"
     if exc.code == NOT_FOUND:
-        return "unsupported", "unknown", status
+        if feature_name in {"planning_statuses", "issue_types"}:
+            return "unsupported", "unknown", status, "documented feature endpoint is unavailable"
+        return "unknown", "unknown", status, "HTTP 404 cannot distinguish missing, not visible, unsupported, or insufficient evidence"
     if exc.code == PARSE_ERROR:
-        return "unknown", "unknown", status
-    return "unknown", "unknown", status
+        return "unknown", "unknown", status, "response could not be interpreted"
+    return "unknown", "unknown", status, "capability evidence is insufficient"
 
 
 def _capability(
@@ -47,6 +49,7 @@ def _capability(
     resource: str,
     operation: str,
     probe: Callable[[], tuple[int | None, str, bool, bool]],
+    feature_name: str,
 ) -> dict[str, Any]:
     try:
         count, evidence, complete, truncated = probe()
@@ -59,10 +62,10 @@ def _capability(
             "truncated": truncated,
         }
     except DevflowError as exc:
-        state, permission_state, status = _map_error(exc)
+        state, permission_state, status, reason = _map_error(exc, feature_name)
         return {
             "state": state,
-            "evidence": "%s: %s" % (exc.code, exc.message),
+            "evidence": "%s: %s%s" % (exc.code, exc.message, "; %s" % reason if reason else ""),
             "permission": _permission(resource, operation, permission_state, status, exc.code),
             "count": None,
             "complete": False,
@@ -159,7 +162,7 @@ def discover_capabilities(
     }
     features: dict[str, Any] = {}
     for feature_name, (resource, operation, probe) in feature_probes.items():
-        features[feature_name] = _capability(transport, resource, operation, probe)
+        features[feature_name] = _capability(transport, resource, operation, probe, feature_name)
 
     if sample_issue is None:
         features["sub_issues"] = {

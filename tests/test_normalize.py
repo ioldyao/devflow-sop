@@ -47,6 +47,40 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(result["state_kind"], "conflict")
         self.assertTrue(result["conflicts"])
 
+
+    def test_closed_issue_with_open_label_is_drift(self):
+        issue = load_fixture("github/issue.json")
+        issue["state"] = "closed"
+        issue["labels"] = [{"name": "devflow:status/in-progress"}]
+        result = normalize_lifecycle(issue, "labels")
+        self.assertEqual(result["state_kind"], "drift")
+        self.assertTrue(result["drift"])
+        self.assertEqual(result["state"], "In progress")
+
+    def test_open_issue_with_terminal_label_is_drift(self):
+        issue = load_fixture("github/issue.json")
+        issue["state"] = "open"
+        issue["labels"] = [{"name": "devflow:status/done"}]
+        result = normalize_lifecycle(issue, "labels")
+        self.assertEqual(result["state_kind"], "drift")
+        self.assertTrue(any("terminal" in item for item in result["drift"]))
+
+    def test_closed_issue_with_terminal_label_is_consistent(self):
+        issue = load_fixture("github/issue.json")
+        issue["state"] = "closed"
+        issue["labels"] = [{"name": "devflow:status/done"}]
+        result = normalize_lifecycle(issue, "labels")
+        self.assertEqual(result["state_kind"], "known")
+        self.assertEqual(result["drift"], [])
+
+    def test_open_issue_with_open_label_is_consistent(self):
+        issue = load_fixture("github/issue.json")
+        issue["state"] = "open"
+        issue["labels"] = [{"name": "devflow:status/in-progress"}]
+        result = normalize_lifecycle(issue, "labels")
+        self.assertEqual(result["state_kind"], "known")
+        self.assertEqual(result["drift"], [])
+
     def test_native_authority_ignores_labels(self):
         issue = load_fixture("github/issue.json")
         issue["labels"] = [{"name": "devflow:status/done"}]
@@ -80,6 +114,47 @@ class RiskTests(unittest.TestCase):
         result = normalize_risk(labels_config(), issue, load_fixture("github/issue_field_values.json"))
         self.assertEqual(result["value"], "High-risk")
         self.assertEqual(result["mode"], "labels")
+
+
+    def test_configured_option_values_map_to_canonical_semantics(self):
+        raw = load_fixture("config/valid.json")
+        raw["classification"]["risk_options"] = {
+            "lightweight": "Low",
+            "standard": "Medium",
+            "high": "Severe",
+        }
+        config = validate_config(raw)
+        issue = load_fixture("github/issue.json")
+        values = [{"issue_field_name": "Risk", "value": "Medium", "single_select_option": {"name": "Medium"}}]
+        result = normalize_risk(config, issue, values)
+        self.assertEqual(result["state"], "known")
+        self.assertEqual(result["value"], "Standard")
+        self.assertEqual(result["raw_value"], "Medium")
+
+    def test_unexpected_native_value_is_unknown(self):
+        issue = load_fixture("github/issue.json")
+        values = [{"issue_field_name": "Risk", "value": "Critical", "single_select_option": {"name": "Critical"}}]
+        result = normalize_risk(valid_config(), issue, values)
+        self.assertEqual(result["state"], "unknown")
+        self.assertIsNone(result["value"])
+        self.assertEqual(result["raw_value"], "Critical")
+
+    def test_conflicting_native_values_are_not_known(self):
+        issue = load_fixture("github/issue.json")
+        values = [
+            {"issue_field_name": "Risk", "value": "Standard", "single_select_option": {"name": "Standard"}},
+            {"issue_field_name": "Risk", "value": "High-risk", "single_select_option": {"name": "High-risk"}},
+        ]
+        result = normalize_risk(valid_config(), issue, values)
+        self.assertEqual(result["state"], "conflict")
+        self.assertIsNone(result["value"])
+
+    def test_unknown_risk_label_is_unknown(self):
+        issue = load_fixture("github/issue.json")
+        issue["labels"] = [{"name": "devflow:risk/unknown"}]
+        result = normalize_risk(labels_config(), issue, [])
+        self.assertEqual(result["state"], "unknown")
+        self.assertEqual(result["raw_value"], "devflow:risk/unknown")
 
     def test_labels_mode_conflict(self):
         issue = load_fixture("github/issue.json")

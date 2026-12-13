@@ -278,7 +278,18 @@ def _merge_pr_associations(timeline_prs: list[dict[str, Any]], closing_prs: list
     return list(merged.values())
 
 
-def _reviews_state(reviews: Paginated | None, error: DevflowError | None, head_sha: str | None) -> dict[str, Any]:
+def _reviews_state(
+    reviews: Paginated | None,
+    error: DevflowError | None,
+    head_sha: str | None,
+    native_decision: str | None = None,
+    native_error: DevflowError | None = None,
+) -> dict[str, Any]:
+    native = {
+        "state": "unknown" if native_error is not None else "known",
+        "value": native_decision,
+        "error": native_error.to_dict() if native_error else None,
+    }
     if error is not None:
         return {
             "state": "unknown",
@@ -287,6 +298,7 @@ def _reviews_state(reviews: Paginated | None, error: DevflowError | None, head_s
             "dismissed": None,
             "complete": False,
             "reviewer_independence": "unverified",
+            "native_review_decision": native,
             "error": error.to_dict(),
         }
     if reviews is None or not reviews.complete or reviews.truncated:
@@ -297,6 +309,7 @@ def _reviews_state(reviews: Paginated | None, error: DevflowError | None, head_s
             "dismissed": None,
             "complete": False,
             "reviewer_independence": "unverified",
+            "native_review_decision": native,
             "evidence": "review collection incomplete",
         }
     if not head_sha:
@@ -307,48 +320,65 @@ def _reviews_state(reviews: Paginated | None, error: DevflowError | None, head_s
             "dismissed": None,
             "complete": False,
             "reviewer_independence": "unverified",
+            "native_review_decision": native,
             "evidence": "current head SHA unknown",
         }
-    current: dict[str, dict[str, Any]] = {}
-    historical_approvals = 0
+
+    latest: dict[str, dict[str, Any]] = {}
     for review in reviews.items:
         if not isinstance(review, dict):
-            continue
-        state = review.get("state")
-        commit_id = review.get("commit_id")
-        if state == "APPROVED" and commit_id != head_sha:
-            historical_approvals += 1
-        if commit_id != head_sha:
             continue
         user = review.get("user") if isinstance(review.get("user"), dict) else {}
         login = user.get("login")
         if not isinstance(login, str):
             continue
         key = (str(review.get("submitted_at") or ""), review.get("id") or 0)
-        previous = current.get(login)
+        previous = latest.get(login)
         if previous is None or key > previous["_key"]:
-            current[login] = {"_key": key, "review": review}
-    latest = [entry["review"] for entry in current.values()]
-    approved_by = sorted({str(review.get("user", {}).get("login")) for review in latest if review.get("state") == "APPROVED"})
-    changes_by = sorted({str(review.get("user", {}).get("login")) for review in latest if review.get("state") == "CHANGES_REQUESTED"})
-    dismissed_by = sorted({str(review.get("user", {}).get("login")) for review in latest if review.get("state") == "DISMISSED"})
-    approved = bool(approved_by) and not changes_by
+            latest[login] = {"_key": key, "review": review}
+
+    exact_head_approvals: list[str] = []
+    historical_approvals: list[str] = []
+    unresolved_changes: list[str] = []
+    dismissed: list[str] = []
+    for login, entry in latest.items():
+        review = entry["review"]
+        state = review.get("state")
+        commit_id = review.get("commit_id")
+        if state == "APPROVED" and commit_id == head_sha:
+            exact_head_approvals.append(login)
+        elif state == "APPROVED":
+            historical_approvals.append(login)
+        elif state == "CHANGES_REQUESTED":
+            unresolved_changes.append(login)
+        elif state == "DISMISSED":
+            dismissed.append(login)
+
+    approved = bool(exact_head_approvals) and not unresolved_changes
+    if native_decision == "CHANGES_REQUESTED":
+        approved = False
+    if native_decision == "APPROVED" and not exact_head_approvals:
+        approved = False
+
     return {
         "state": "known",
         "approved": approved,
-        "approved_by": approved_by,
-        "changes_requested": bool(changes_by),
-        "changes_requested_by": changes_by,
-        "dismissed": bool(dismissed_by),
-        "dismissed_by": dismissed_by,
-        "historical_approvals": historical_approvals,
+        "approved_by": sorted(exact_head_approvals),
+        "exact_head_approvals_by": sorted(exact_head_approvals),
+        "historical_approvals": len(historical_approvals),
+        "historical_approvals_by": sorted(historical_approvals),
+        "changes_requested": bool(unresolved_changes),
+        "changes_requested_by": sorted(unresolved_changes),
+        "unresolved_changes_requested_by": sorted(unresolved_changes),
+        "dismissed": bool(dismissed),
+        "dismissed_by": sorted(dismissed),
         "current_head": head_sha,
         "complete": True,
         "reviewer_independence": "unverified",
+        "native_review_decision": native,
         "review_count": len(reviews.items),
         "pages": reviews.pages,
     }
-
 
 def _aggregate_ci(prs: list[dict[str, Any]]) -> dict[str, Any]:
     if not prs:
@@ -418,7 +448,14 @@ def _pr_facts(
             "/repos/%s/pulls/%d/reviews" % (full_name, number),
             max_pages=5,
         )
-        reviews = _reviews_state(reviews_page, reviews_error, sha)
+        owner, repo_name = full_name.split("/", 1)
+        try:
+            native_decision = transport.pull_request_review_decision(owner, repo_name, number)
+            native_error = None
+        except DevflowError as exc:
+            native_decision = None
+            native_error = exc
+        reviews = _reviews_state(reviews_page, reviews_error, sha, native_decision, native_error)
         if reviews_error is not None:
             errors.append({"number": number, "error": reviews_error.to_dict()})
         prs.append(

@@ -42,6 +42,26 @@ class CapabilityTests(unittest.TestCase):
         self.assertEqual(report["authority"]["lifecycle"], "native_status")
         self.assertTrue(any("no automatic switch" in warning for warning in report["warnings"]))
 
+
+    def test_issue_types_404_is_documented_unsupported(self):
+        transport = standard_transport()
+        transport.routes["/repos/owner/repo/issue-types"] = DevflowError(NOT_FOUND, "not available", {"status": 404})
+        report = discover_capabilities(transport, make_identity(), valid_config(), sample_issue=42)
+        self.assertEqual(report["features"]["issue_types"]["state"], "unsupported")
+
+    def test_issue_scoped_404_is_unknown_not_unsupported(self):
+        transport = standard_transport()
+        transport.routes["/repos/owner/repo/issues/42/sub_issues"] = DevflowError(NOT_FOUND, "not found", {"status": 404})
+        report = discover_capabilities(transport, make_identity(), valid_config(), sample_issue=42)
+        self.assertEqual(report["features"]["sub_issues"]["state"], "unknown")
+        self.assertIn("cannot distinguish", report["features"]["sub_issues"]["evidence"])
+
+    def test_graphql_404_is_unknown(self):
+        transport = standard_transport()
+        transport.graphql_routes["issue_fields"] = DevflowError(NOT_FOUND, "not found", {"status": 404})
+        report = discover_capabilities(transport, make_identity(), valid_config(), sample_issue=42)
+        self.assertEqual(report["features"]["issue_fields"]["state"], "unknown")
+
     def test_no_issue_fields_warns_about_configured_risk_field(self):
         transport = standard_transport()
         transport.graphql_routes["issue_fields"] = {"repository": {"issueFields": {"totalCount": 0}}}

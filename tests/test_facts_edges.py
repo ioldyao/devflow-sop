@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unittest
 
+from devflow.errors import PARSE_ERROR, DevflowError
 from devflow.status import build_status
 from devflow.transport import Paginated
 from tests.support import (
@@ -185,6 +186,84 @@ class ReviewHeadTests(unittest.TestCase):
         )
         self.assertEqual(report["facts"]["prs"][0]["reviews"]["state"], "unknown")
         self.assertEqual(report["facts"]["review_approval"]["state"], "unknown")
+
+
+    def test_old_changes_requested_blocks_new_head_approval(self):
+        report = self._reviews(
+            [
+                review("alice", "CHANGES_REQUESTED", "oldsha", "2026-12-12T00:00:00Z", 1),
+                review("bob", "APPROVED", "abc123", "2026-12-13T00:00:00Z", 2),
+            ]
+        )
+        reviews = report["facts"]["prs"][0]["reviews"]
+        self.assertEqual(reviews["unresolved_changes_requested_by"], ["alice"])
+        self.assertFalse(reviews["approved"])
+        self.assertFalse(report["facts"]["review_approval"]["value"])
+
+    def test_same_reviewer_new_head_approval_resolves_old_changes(self):
+        report = self._reviews(
+            [
+                review("alice", "CHANGES_REQUESTED", "oldsha", "2026-12-12T00:00:00Z", 1),
+                review("alice", "APPROVED", "abc123", "2026-12-13T00:00:00Z", 2),
+            ]
+        )
+        reviews = report["facts"]["prs"][0]["reviews"]
+        self.assertEqual(reviews["unresolved_changes_requested_by"], [])
+        self.assertTrue(reviews["approved"])
+
+    def test_dismissed_old_changes_does_not_block_or_approve(self):
+        report = self._reviews(
+            [
+                review("alice", "CHANGES_REQUESTED", "oldsha", "2026-12-12T00:00:00Z", 1),
+                review("alice", "DISMISSED", "abc123", "2026-12-13T00:00:00Z", 2),
+            ]
+        )
+        reviews = report["facts"]["prs"][0]["reviews"]
+        self.assertEqual(reviews["unresolved_changes_requested_by"], [])
+        self.assertEqual(reviews["dismissed_by"], ["alice"])
+        self.assertFalse(reviews["approved"])
+
+    def test_native_changes_requested_blocks_exact_head_approval(self):
+        transport = confirmed_transport()
+        transport.graphql_routes["pull_request_review_decision"] = "CHANGES_REQUESTED"
+        transport.list_routes["/repos/owner/repo/pulls/8/reviews"] = Paginated(
+            items=[review("alice", "APPROVED", "abc123", "2026-12-13T00:00:00Z", 1)],
+            pages=1,
+            complete=True,
+            truncated=False,
+        )
+        report = build_status(transport, make_identity(), valid_config(), 42)
+        reviews = report["facts"]["prs"][0]["reviews"]
+        self.assertEqual(reviews["native_review_decision"]["value"], "CHANGES_REQUESTED")
+        self.assertFalse(reviews["approved"])
+
+    def test_native_approved_does_not_validate_old_approval(self):
+        transport = confirmed_transport()
+        transport.graphql_routes["pull_request_review_decision"] = "APPROVED"
+        transport.list_routes["/repos/owner/repo/pulls/8/reviews"] = Paginated(
+            items=[review("alice", "APPROVED", "oldsha", "2026-12-12T00:00:00Z", 1)],
+            pages=1,
+            complete=True,
+            truncated=False,
+        )
+        report = build_status(transport, make_identity(), valid_config(), 42)
+        reviews = report["facts"]["prs"][0]["reviews"]
+        self.assertEqual(reviews["historical_approvals_by"], ["alice"])
+        self.assertFalse(reviews["approved"])
+
+    def test_native_review_decision_unavailable_is_reported(self):
+        transport = confirmed_transport()
+        transport.graphql_routes["pull_request_review_decision"] = DevflowError(PARSE_ERROR, "review decision unavailable")
+        transport.list_routes["/repos/owner/repo/pulls/8/reviews"] = Paginated(
+            items=[review("alice", "APPROVED", "abc123", "2026-12-13T00:00:00Z", 1)],
+            pages=1,
+            complete=True,
+            truncated=False,
+        )
+        report = build_status(transport, make_identity(), valid_config(), 42)
+        reviews = report["facts"]["prs"][0]["reviews"]
+        self.assertEqual(reviews["native_review_decision"]["state"], "unknown")
+        self.assertTrue(reviews["approved"])
 
     def test_reviewer_independence_is_unverified(self):
         report = self._reviews([review("alice", "APPROVED", "abc123", "2026-12-13T00:00:00Z", 1)])

@@ -76,7 +76,7 @@ class ReadOnlyGuardTests(unittest.TestCase):
         for document in documents:
             with self.subTest(document=document):
                 with self.assertRaises(DevflowError) as ctx:
-                    transport.graphql_operation(document, {})
+                    build_graphql_args("gh", document, {})
                 self.assertEqual(ctx.exception.code, READ_ONLY_VIOLATION)
 
 
@@ -96,8 +96,29 @@ class ReadOnlyGuardTests(unittest.TestCase):
 
         self.assertEqual(
             set(GRAPHQL_QUERIES),
-            {"issue_fields", "projects", "repository_node", "issue_closing_prs"},
+            {"issue_fields", "projects", "repository_node", "issue_closing_prs", "pull_request_review_decision"},
         )
+
+    def test_public_arbitrary_graphql_entry_is_removed(self):
+        self.assertFalse(hasattr(GhTransport, "graphql_operation"))
+
+    def test_graphql_variable_contract_rejects_extra_fields(self):
+        with self.assertRaises(DevflowError) as ctx:
+            build_graphql_args("gh", "issue_fields", {"owner": "owner", "name": "repo", "query": "mutation {}"})
+        self.assertEqual(ctx.exception.code, READ_ONLY_VIOLATION)
+
+    def test_graphql_variable_contract_rejects_missing_fields(self):
+        with self.assertRaises(DevflowError) as ctx:
+            build_graphql_args("gh", "issue_closing_prs", {"owner": "owner", "name": "repo"})
+        self.assertEqual(ctx.exception.code, READ_ONLY_VIOLATION)
+
+    def test_graphql_variable_contract_rejects_wrong_types(self):
+        with self.assertRaises(DevflowError):
+            build_graphql_args("gh", "issue_closing_prs", {"owner": "owner", "name": "repo", "number": "2"})
+        with self.assertRaises(DevflowError):
+            build_graphql_args("gh", "issue_fields", {"owner": 1, "name": "repo"})
+        with self.assertRaises(DevflowError):
+            build_graphql_args("gh", "issue_closing_prs", {"owner": "owner", "name": "repo", "number": True})
 
     def test_rest_path_validation(self):
         transport = GhTransport(binary="/definitely/not/gh")

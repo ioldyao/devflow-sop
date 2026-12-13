@@ -78,6 +78,39 @@ query($owner: String!, $name: String!, $number: Int!) {
   }
 }
 """.strip(),
+    "pull_request_review_decision": """
+query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      reviewDecision
+    }
+  }
+}
+""".strip(),
+}
+
+
+GRAPHQL_OPERATIONS = {
+    "issue_fields": {
+        "variables": {"owner": str, "name": str},
+        "required": {"owner", "name"},
+    },
+    "projects": {
+        "variables": {"owner": str, "name": str},
+        "required": {"owner", "name"},
+    },
+    "repository_node": {
+        "variables": {"id": str},
+        "required": {"id"},
+    },
+    "issue_closing_prs": {
+        "variables": {"owner": str, "name": str, "number": int},
+        "required": {"owner", "name", "number"},
+    },
+    "pull_request_review_decision": {
+        "variables": {"owner": str, "name": str, "number": int},
+        "required": {"owner", "name", "number"},
+    },
 }
 
 
@@ -139,6 +172,9 @@ class Transport(Protocol):
         ...
 
     def issue_closing_prs(self, owner: str, name: str, number: int) -> dict[str, Any]:
+        ...
+
+    def pull_request_review_decision(self, owner: str, name: str, number: int) -> str | None:
         ...
 
 
@@ -215,7 +251,7 @@ def classify_failure(stderr: str, stdout: str = "", returncode: int | None = Non
 def _graphql_error(errors: list[dict[str, Any]]) -> DevflowError:
     first = errors[0] if errors else {}
     kind = str(first.get("type") or "")
-    message = redact_text(str(first.get("message") or "GraphQL error"))
+    message = redact_text(str(first.get("message") or "GraphQL error"))[:500]
     if kind == "INSUFFICIENT_SCOPES" or "scope" in message.lower() or "not been granted" in message.lower():
         return DevflowError(AUTH_MISSING, "GraphQL permission denied", {"type": kind, "message": message})
     if kind == "NOT_FOUND":
@@ -223,13 +259,46 @@ def _graphql_error(errors: list[dict[str, Any]]) -> DevflowError:
     return DevflowError(GH_API_ERROR, "GraphQL query failed", {"type": kind, "message": message})
 
 
-def build_graphql_args(binary: str, operation: str, variables: dict[str, Any]) -> list[str]:
-    if operation not in GRAPHQL_QUERIES:
+def validate_graphql_variables(operation: str, variables: Any) -> None:
+    if operation not in GRAPHQL_OPERATIONS:
         raise DevflowError(
             READ_ONLY_VIOLATION,
             "GraphQL operation is not allowlisted",
             {"operation": operation},
         )
+    if not isinstance(variables, dict):
+        raise DevflowError(READ_ONLY_VIOLATION, "GraphQL variables must be an object", {"operation": operation})
+    spec = GRAPHQL_OPERATIONS[operation]
+    allowed = set(spec["variables"])
+    required = set(spec["required"])
+    extra = sorted(set(variables) - allowed)
+    missing = sorted(required - set(variables))
+    if extra or missing:
+        raise DevflowError(
+            READ_ONLY_VIOLATION,
+            "GraphQL variables do not match the fixed operation contract",
+            {"operation": operation, "extra": extra, "missing": missing},
+        )
+    for name, expected in spec["variables"].items():
+        value = variables[name]
+        if expected is str:
+            if not isinstance(value, str) or not value.strip():
+                raise DevflowError(
+                    READ_ONLY_VIOLATION,
+                    "GraphQL variable has the wrong type",
+                    {"operation": operation, "variable": name, "expected": "string"},
+                )
+        elif expected is int:
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise DevflowError(
+                    READ_ONLY_VIOLATION,
+                    "GraphQL variable has the wrong type",
+                    {"operation": operation, "variable": name, "expected": "positive integer"},
+                )
+
+
+def build_graphql_args(binary: str, operation: str, variables: dict[str, Any]) -> list[str]:
+    validate_graphql_variables(operation, variables)
     args = [binary, "api", "graphql", "--header", ACCEPT_HEADER, "-f", "query=%s" % GRAPHQL_QUERIES[operation]]
     for key, value in variables.items():
         flag = "-F" if isinstance(value, (int, bool)) else "-f"
@@ -340,9 +409,13 @@ class GhTransport:
             "truncated": not complete,
         }
 
-    def graphql_operation(self, operation: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
-        """Public allowlisted GraphQL entry point for tests and adapters."""
-        return self._graphql_operation(operation, variables or {})
+    def pull_request_review_decision(self, owner: str, name: str, number: int) -> str | None:
+        data = self._graphql_operation(
+            "pull_request_review_decision", {"owner": owner, "name": name, "number": number}
+        )
+        pull = (data.get("repository") or {}).get("pullRequest") or {}
+        decision = pull.get("reviewDecision")
+        return decision if isinstance(decision, str) else None
 
     def auth_evidence(self) -> AuthEvidence:
         proc = self._run([self.binary, "auth", "status"])

@@ -164,12 +164,20 @@ class MockTransport:
             }
         raise DevflowError(NOT_FOUND, "issue_closing_prs fixture shape invalid", {})
 
-    def graphql_operation(self, operation: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
-        self.calls.append(("graphql_operation", operation, variables))
-        value = self._graphql_value((operation,), variables or {})
-        if isinstance(value, dict):
+    def pull_request_review_decision(self, owner: str, name: str, number: int) -> str | None:
+        self.calls.append(("pull_request_review_decision", owner, name, number))
+        value = self._graphql_value(
+            ("pull_request_review_decision", "reviewDecision"),
+            {"owner": owner, "name": name, "number": number},
+        )
+        if value is None or isinstance(value, str):
             return value
-        raise DevflowError(NOT_FOUND, "GraphQL operation fixture shape invalid", {})
+        if isinstance(value, dict):
+            if "reviewDecision" in value:
+                return value["reviewDecision"]
+            pull = (value.get("repository") or {}).get("pullRequest") or {}
+            return pull.get("reviewDecision")
+        raise DevflowError(NOT_FOUND, "review decision fixture shape invalid", {})
 
     def auth_evidence(self) -> AuthEvidence:
         self.calls.append(("auth_evidence",))
@@ -216,6 +224,7 @@ def standard_graphql_routes() -> dict[str, Any]:
         "projects": {"repository": {"projectsV2": {"totalCount": 0}}},
         "repository_node": repository_node_fixture(),
         "issue_closing_prs": [],
+        "pull_request_review_decision": None,
     }
 
 

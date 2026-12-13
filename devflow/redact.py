@@ -6,7 +6,7 @@ import re
 from urllib.parse import urlparse, urlunparse
 
 URL_USERINFO_RE = re.compile(r"(?i)(https?://)([^/\s@]+@)")
-AUTH_HEADER_RE = re.compile(r"(?i)(authorization\s*:\s*)\S+")
+AUTH_HEADER_RE = re.compile(r"(?i)((?:proxy-)?authorization\s*:\s*)[^\r\n]+")
 TOKEN_ASSIGN_RE = re.compile(r"(?i)((?:token|access_token|api[_-]?key|password)\s*[=:]\s*)\S+")
 TOKEN_VALUE_RE = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9_]{10,}|github_pat_[A-Za-z0-9_]{10,})\b")
 

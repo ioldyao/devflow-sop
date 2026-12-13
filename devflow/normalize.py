@@ -91,13 +91,31 @@ def normalize_lifecycle(issue: dict[str, Any], authority: str | None) -> dict[st
 
     if authority == "labels":
         if len(lifecycle_labels) == 1:
-            state, category = LIFECYCLE_LABELS[lifecycle_labels[0]]
+            label = lifecycle_labels[0]
+            state, category = LIFECYCLE_LABELS[label]
+            native_state = issue.get("state")
+            terminal = label in {
+                "devflow:status/done",
+                "devflow:status/not-planned",
+                "devflow:status/duplicate",
+            }
+            drift: list[str] = []
+            if native_state not in {"open", "closed"}:
+                drift.append("native issue state is missing or unknown")
+            elif terminal and native_state == "open":
+                drift.append("open issue has terminal lifecycle label %s" % label)
+            elif not terminal and native_state == "closed":
+                drift.append("closed issue has non-terminal lifecycle label %s" % label)
+            if drift:
+                warnings.extend(drift)
             return {
                 "authority": "labels",
                 "state": state,
                 "category": category,
-                "state_kind": "known",
+                "state_kind": "drift" if drift else "known",
                 "conflicts": [],
+                "drift": drift,
+                "native_issue_state": native_state,
                 "source": "labels",
                 "warnings": warnings,
             }
@@ -186,6 +204,20 @@ def _field_values(item: dict[str, Any]) -> list[Any]:
     return []
 
 
+def _canonical_risk_options(classification: dict[str, Any]) -> dict[str, str]:
+    configured = classification.get("risk_options") or {}
+    mapping: dict[str, str] = {}
+    for key, canonical in (
+        ("lightweight", "Lightweight"),
+        ("standard", "Standard"),
+        ("high", "High-risk"),
+    ):
+        raw = configured.get(key)
+        if isinstance(raw, str) and raw.strip():
+            mapping[raw.strip().casefold()] = canonical
+    return mapping
+
+
 def normalize_risk(
     config: ConfigResult,
     issue: dict[str, Any],
@@ -197,26 +229,44 @@ def normalize_risk(
     labels = label_names(issue.get("labels"))
 
     if mode == "labels":
-        matched = sorted(label for label in labels if label in RISK_LABELS)
-        if len(matched) == 1:
+        risk_labels = sorted(label for label in labels if label.startswith("devflow:risk/"))
+        if len(risk_labels) == 1:
+            label = risk_labels[0]
+            canonical = RISK_LABELS.get(label)
+            if canonical is None:
+                return {
+                    "mode": "labels",
+                    "value": None,
+                    "raw_value": label,
+                    "raw_values": [label],
+                    "state": "unknown",
+                    "source": "labels",
+                    "evidence": "risk label is not in the canonical risk label set",
+                }
             return {
                 "mode": "labels",
-                "value": RISK_LABELS[matched[0]],
+                "value": canonical,
+                "raw_value": label,
+                "raw_values": [label],
                 "state": "known",
                 "source": "labels",
-                "evidence": matched[0],
+                "evidence": label,
             }
-        if len(matched) > 1:
+        if len(risk_labels) > 1:
             return {
                 "mode": "labels",
                 "value": None,
+                "raw_value": None,
+                "raw_values": risk_labels,
                 "state": "conflict",
                 "source": "labels",
-                "evidence": "multiple risk labels: %s" % ", ".join(matched),
+                "evidence": "multiple risk labels: %s" % ", ".join(risk_labels),
             }
         return {
             "mode": "labels",
             "value": None,
+            "raw_value": None,
+            "raw_values": [],
             "state": "unknown",
             "source": "labels",
             "evidence": "no configured risk label",
@@ -226,6 +276,8 @@ def normalize_risk(
         return {
             "mode": mode,
             "value": None,
+            "raw_value": None,
+            "raw_values": [],
             "state": "unknown",
             "source": "config",
             "evidence": "classification mode is missing or invalid",
@@ -236,6 +288,8 @@ def normalize_risk(
         return {
             "mode": "native_fields",
             "value": None,
+            "raw_value": None,
+            "raw_values": [],
             "state": "unavailable",
             "source": "native_fields",
             "evidence": "%s: %s" % (field_error.code, field_error.message),
@@ -244,6 +298,8 @@ def normalize_risk(
         return {
             "mode": "native_fields",
             "value": None,
+            "raw_value": None,
+            "raw_values": [],
             "state": "unknown",
             "source": "native_fields",
             "evidence": "issue field values unavailable",
@@ -257,6 +313,8 @@ def normalize_risk(
         return {
             "mode": "native_fields",
             "value": None,
+            "raw_value": None,
+            "raw_values": [],
             "state": "unknown",
             "source": "native_fields",
             "evidence": "configured risk field is missing",
@@ -268,30 +326,38 @@ def normalize_risk(
     for value in values:
         if value not in unique:
             unique.append(value)
-    if len(unique) == 1:
-        return {
-            "mode": "native_fields",
-            "value": unique[0],
-            "state": "known",
-            "source": "native_fields",
-            "evidence": "field %s" % field_name,
-        }
-    if len(unique) > 1:
+    if len(unique) != 1:
         return {
             "mode": "native_fields",
             "value": None,
-            "state": "conflict",
+            "raw_value": None,
+            "raw_values": unique,
+            "state": "conflict" if len(unique) > 1 else "unknown",
             "source": "native_fields",
-            "evidence": "multiple values for field %s" % field_name,
+            "evidence": "field %s has no single value" % field_name,
+        }
+    raw_value = unique[0]
+    mapping = _canonical_risk_options(classification)
+    canonical = mapping.get(str(raw_value).strip().casefold()) if raw_value is not None else None
+    if canonical is None:
+        return {
+            "mode": "native_fields",
+            "value": None,
+            "raw_value": raw_value,
+            "raw_values": [raw_value],
+            "state": "unknown",
+            "source": "native_fields",
+            "evidence": "value %r is not one of the configured risk_options" % raw_value,
         }
     return {
         "mode": "native_fields",
-        "value": None,
-        "state": "unknown",
+        "value": canonical,
+        "raw_value": raw_value,
+        "raw_values": [raw_value],
+        "state": "known",
         "source": "native_fields",
-        "evidence": "field %s has no value" % field_name,
+        "evidence": "field %s mapped by configured risk_options" % field_name,
     }
-
 
 def normalize_dependencies(
     blocked_by: Any,

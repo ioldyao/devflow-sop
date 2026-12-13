@@ -65,6 +65,26 @@ class RedactionTests(unittest.TestCase):
         self.assertNotIn("supersecret", payload)
         self.assertNotIn("secret@", payload)
 
+
+    def test_bearer_and_basic_headers_are_fully_redacted(self):
+        for header in (
+            "Authorization: Bearer ghp_supersecret",
+            "Authorization: Basic dXNlcjpwYXNzd29yZA==",
+            "Proxy-Authorization: Bearer abcdef",
+        ):
+            safe = redact_text(header)
+            self.assertIn("[redacted]", safe)
+            self.assertNotIn("ghp_", safe)
+            self.assertNotIn("dXNlcjpwYXNzd29yZA", safe)
+            self.assertNotIn("abcdef", safe)
+
+    def test_auth_header_is_redacted_before_truncation(self):
+        text = "Authorization: Basic " + ("A" * 400) + " supersecret"
+        error = classify_failure(text, "", 1)
+        payload = json.dumps(error.to_dict())
+        self.assertNotIn("supersecret", payload)
+        self.assertNotIn("A" * 50, payload)
+
     def test_failure_detail_does_not_expose_credentials(self):
         error = classify_failure(
             "HTTP 500 Authorization: Bearer ghp_supersecret https://user:secret@github.com/owner/repo",
