@@ -5,11 +5,13 @@ Python: 3.13.5
 Implementation revision: 813d685659e019ce6981ea8ccc5eee12b3811889
 Branch: design/issue-2-task-lifecycle
 
-No real GitHub write was performed. No test repository was created. D10 was
-not executed. The unit tests use the in-memory stateful fake and no network.
-The read-only checks below run against `ioldyao/devflow-sop` and did not mutate
-issues, labels, fields, dependencies, sub-issues, Projects, or repository
-settings.
+No real devflow lifecycle write (issue create/update, label setup, field values,
+dependencies, sub-issues, or Projects) was performed. No test repository was
+created. D10 was not executed. The unit tests use the in-memory stateful fake
+and no network. The read-only checks below run against `ioldyao/devflow-sop` and
+did not mutate issues, labels, fields, dependencies, sub-issues, Projects, or
+repository settings. Separately authorized Issue #2 and PR #8 body/comment
+maintenance was performed after the checks.
 
 ## Local checks
 

@@ -1,7 +1,7 @@
 # Slice B — authorized issue lifecycle
 
 Status: **IMPLEMENTED with local mocks on 2026-12-13; independent code review and
-D10 remote-write authorization pending.** No real GitHub write, test repository,
+D10 remote-write authorization pending.** No real devflow lifecycle write, test repository,
 Projects write, checkpoint, installation, or merge was performed.
 
 ## Scope
@@ -162,7 +162,7 @@ Evidence: [`docs/evidence/slice-b/`](../evidence/slice-b/).
 
 ## Limits and non-claims
 
-- No real GitHub write, test repository, or D10 execution has occurred.
+- No real devflow lifecycle write (issue create/update, labels, fields, dependencies, sub-issues, or Projects), test repository, or D10 execution has occurred. Authorized Issue #2/PR #8 metadata maintenance was performed separately.
 - No real-platform acceptance of create/update/labels/fields/dependencies/sub-issues is claimed.
 - Projects writes, board setup, comments, milestones, multi-assignee, and cross-repository relationships are not implemented.
 - Fine-grained/app/actions permission evidence without repository permissions fails closed; a repository permission read may be required in D10.
