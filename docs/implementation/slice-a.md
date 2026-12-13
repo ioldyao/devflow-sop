@@ -1,8 +1,9 @@
 # Slice A — read-only GitHub-native lifecycle
 
 Status: **IMPLEMENTED for independent code review** on 2026-12-13. Slice A is
-read-only. Slice B writes, installation, checkpoints, remote write tests, and
-merge are not implemented or authorized.
+read-only. Slice B writes are implemented separately in
+[`slice-b.md`](slice-b.md); installation, checkpoints, remote write tests, and
+merge remain unimplemented or unauthorized.
 
 ## Scope
 

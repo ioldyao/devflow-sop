@@ -1,0 +1,71 @@
+# Slice B evidence commands
+
+Capture time: 2026-12-13T12:27:03Z
+Python: 3.13.5
+Implementation revision: 813d685659e019ce6981ea8ccc5eee12b3811889
+Branch: design/issue-2-task-lifecycle
+
+No real GitHub write was performed. No test repository was created. D10 was
+not executed. The unit tests use the in-memory stateful fake and no network.
+The read-only checks below run against `ioldyao/devflow-sop` and did not mutate
+issues, labels, fields, dependencies, sub-issues, Projects, or repository
+settings.
+
+## Local checks
+
+```bash
+python3 -m compileall -q devflow tests
+# exit 0; see compileall.log
+
+python3 -m unittest discover -s tests -v
+# 208 tests passed, OK, exit 0; see tests.log
+```
+
+## Authorized real read-only regression
+
+All seven commands exited 0. Outputs are in `read-only/`.
+
+```bash
+python3 -m devflow config validate --config examples/devflow-sop/config.json --json
+# exit 0 -> read-only/config-validate.json
+
+python3 -m devflow identity --config examples/devflow-sop/config.json --json
+# exit 0 -> read-only/identity.json
+
+python3 -m devflow capabilities --config examples/devflow-sop/config.json --sample-issue 2 --json
+# exit 0 -> read-only/capabilities.json
+
+python3 -m devflow status --config examples/devflow-sop/config.json --json
+# exit 0 -> read-only/status-project.json
+
+python3 -m devflow status --config examples/devflow-sop/config.json --issue 2 --json
+# exit 0 -> read-only/status-issue-2.json
+
+python3 -m devflow status --config examples/devflow-sop/config.json --issue 2 --no-policy --json
+# exit 0 -> read-only/status-no-policy.json
+
+python3 -m devflow audit --config examples/devflow-sop/config.json --issue 2 \
+  --search-term 生命周期 --search-term 状态 --json
+# exit 0 -> read-only/audit.json
+```
+
+Observed read-only facts at capture:
+
+- target `ioldyao/devflow-sop`, repository ID `R_kgDOWREKBA`, policy match true;
+- capabilities: 7 native statuses, 3 issue types, 10 labels, 0 issue fields;
+  Projects unauthorized; board not verified;
+- project overview: 5 open issues, all Backlog; type/risk unknown; blockers
+  complete/0 blocked; 1 open draft PR #8; pagination complete;
+- Issue #2: Backlog, type/risk unknown, dependencies/sub-issues known empty,
+  PR #8 cross-reference not confirmed delivery;
+- `status --issue 2` now includes `body_sha256` without embedding the body;
+- raw mode: lifecycle authority none; native Backlog shown as a raw fact;
+- audit: duplicate candidates `no_candidates`; semantic verdict not evaluated.
+
+## Not executed
+
+- Real issue create/update, label setup, status/type/risk/dependency/sub-issue
+  writes, Projects writes, or any D10 matrix row.
+- Test repository creation, permission-denial tests with a second credential,
+  and remote unknown-response tests.
+- Merge, installation, checkpoints, or Task Manifest work.

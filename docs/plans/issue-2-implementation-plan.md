@@ -1,6 +1,6 @@
 # Issue #2 — implementation plan
 
-Status: APPROVED for Slice A implementation (2026-12-13), independently reviewed at HEAD `0d8452d45bda45e0eff897331b6ea78d17b7ddb5`. Slice A read-only implementation was completed on 2026-12-13 and is pending independent code review. Slice B writes, installation, checkpoints, remote write tests, and merge are not authorized. This plan is based on the approved v0.2 contract and the Issue #2 detailed design. The D5 decision is recorded in [D5 — deterministic tool language](../decisions/d5-python-stdlib.md).
+Status: Slice A was independently reviewed at HEAD `0d8452d45bda45e0eff897331b6ea78d17b7ddb5`. Slice B write implementation was authorized on 2026-12-13 and is locally complete with mocks; independent code review and D10 remote-write authorization are pending. Installation, checkpoints, real remote write tests, and merge remain unauthorized. This plan is based on the approved v0.2 contract and the Issue #2 detailed design. The D5 decision is recorded in [D5 — deterministic tool language](../decisions/d5-python-stdlib.md).
 
 ## 1. Goal
 
@@ -35,7 +35,7 @@ Implementation completion requires separate authorization and evidence. This pla
 | Issue #2 design review, including G1–G8 | Complete at `0d8452d...` |
 | D5 local spike and decision | Accepted 2026-12-13; Python 3 stdlib, minimum 3.10 |
 | Slice A implementation authorization | Authorized 2026-12-13 |
-| Slice B write executor | Not authorized |
+| Slice B write executor | Authorized 2026-12-13; local implementation complete; real writes pending D10 |
 | D10 test repository + remote write authorization | Pending |
 | Task Manifest integration (#4) | Out of scope |
 | Installation Manifest (#5) | Out of scope |
@@ -340,7 +340,7 @@ An implementation may be considered complete only when:
 - The design and plan are approved, including G1–G8.
 - The D5 decision is accepted.
 - Slice A implementation authorization is recorded in Issue #2.
-- Slice A tests pass on local mocks; Slice B tests run only after separate authorization.
+- Slice A and Slice B tests pass on local mocks; remote write tests run only after D10 authorization.
 - Authorized remote tests pass on a disposable fixture (D10 authorization).
 - A02/A09/A15/A18/A24/A25/A27/A28 evidence is recorded, with partial scenarios labeled.
 - A07/A12/A16/A19/A22 coverage is explicitly partial or completed where applicable.

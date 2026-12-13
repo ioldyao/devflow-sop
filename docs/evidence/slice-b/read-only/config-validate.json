@@ -1,0 +1,40 @@
+{
+  "effective": {
+    "board": {
+      "project_number": null,
+      "project_owner": null,
+      "tier": "native"
+    },
+    "classification": {
+      "mode": "native_fields",
+      "risk_field": "Risk",
+      "risk_options": {
+        "high": "High-risk",
+        "lightweight": "Lightweight",
+        "standard": "Standard"
+      }
+    },
+    "docs": {
+      "root": "docs/devflow/tasks"
+    },
+    "lifecycle_authority": "native_status",
+    "policy_mode": "configured",
+    "providers": {
+      "design": "native",
+      "implement": "native",
+      "review": "native"
+    },
+    "repository": {
+      "full_name": "ioldyao/devflow-sop",
+      "id": "R_kgDOWREKBA",
+      "integration_branch": "main",
+      "task_branch_pattern": "devflow/<issue-number>-<slug>"
+    },
+    "schema": "devflow.project/v1"
+  },
+  "errors": [],
+  "path": "examples/devflow-sop/config.json",
+  "policy_mode": "configured",
+  "valid": true,
+  "warnings": []
+}
