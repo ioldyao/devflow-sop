@@ -1,57 +1,384 @@
-# Architecture proposal — draft v0.1
+# Architecture — v0.2 draft
 
-Not an approved implementation contract yet.
+Status: DRAFT v0.2 — submitted for independent design review. This is the current architecture entry point. It does not approve implementation. The v0.1 record is preserved at [../history/v0.1/overview.md](../history/v0.1/overview.md).
+
+## Goals
+
+- Use GitHub native state first.
+- Keep the core portable and independent of any third-party skill pack.
+- Make unfinished work recoverable from a fresh clone and a fresh agent.
+- Keep judgment in skills and deterministic mechanics in small tools.
+- Avoid a central agent, a resident scheduler, a second task-management system, and an unnecessary runtime.
 
 ## Logical boundaries
 
-1. Portable core: human-readable SOP, task lifecycle, authorization, persistence and evidence contracts. No host-specific tools or GitHub client implementation.
-2. Project policy: configured integration/release branches, document paths, risk rules, test commands and allowed operations. Preserve local project constraints.
-3. Workflow skills: small task entry points that compose core steps and load focused references on demand.
-4. GitHub integration: tracker reads/writes, status projection, parent/sub-issues, dependencies, PR/CI verification. Transport capability is separate from domain semantics.
-5. Host adapters: discovery, invocation, skill placement and capability detection for supported agents.
-6. Distribution: versioned installation, project bootstrap, upgrade, doctor and uninstall. No persistent task database.
-7. Optional capabilities: Superpowers or other skill providers for a selected stage, always preserving core inputs, outputs and permissions.
+1. **Portable core.** Human-readable SOP, stage contracts, risk rubric, authorization rules, persistence and evidence contracts, and Agent Skills metadata. No host-specific tool names, hooks, or GitHub client implementation.
+2. **Project policy.** Repository identity, integration branch, task-branch pattern, document paths, test/validation commands, classification mode (native fields or labels), board choice, risk overrides, and allowed operations.
+3. **Skills.** Small task entry points that compose core stages and load focused references on demand. Skills hold judgment, not hidden state.
+4. **Deterministic tools.** Capability detection, normalized native-state reads, Task/Installation Manifest validation, SHA/link verification, redaction scan, checkpoint mechanics, merge-fact verification, and install ownership.
+5. **GitHub integration.** A thin transport layer over REST/GraphQL for issues, status, types, fields, labels, sub-issues, dependencies, Projects, PRs, checks, and merge facts.
+6. **Git checkpoint layer.** Task branches, versioned design/plan/evidence, the Task Manifest, and remote SHA verification.
+7. **Host adapters.** Skill discovery, invocation, optional session-start injection, optional subagents/hooks, and packaging. Claude Code is the first validated adapter.
+8. **Distribution.** Project-local install, optional host plugin packaging, version pinning, doctor, upgrade, and uninstall.
+9. **Optional providers.** Explicit per-stage routes to third-party skills, with native fallback and output-contract validation.
 
-Dependency direction: adapters and integrations implement the portable contracts; core does not import a host, project stack or third-party skill. Prefer Markdown and small deterministic tooling where enough; choose implementation language after evaluating portability.
+Dependency direction: adapters, distribution, and GitHub transport depend on the portable contracts. The core does not import a host, a project stack, or a third-party skill. Tools may depend on the contracts; contracts do not depend on tools.
 
-## Proposed workflow surfaces
+## State ownership model
 
-- status: read-only overview and stale/missing evidence diagnosis.
-- intake: create/audit/update an authorized task; determine readiness.
-- design-plan: design and executable plan, risk-scaled; require approval for substantive design.
-- implement: follow approved plan; test, debug, refactor within scope.
-- checkpoint: persist coherent task artifacts and verify remote state.
-- review-validate: independent findings, disposition and revision-bound verification.
-- handoff-resume: explicit ownership, remote recovery and remaining work.
-- deliver: authorized PR/integration/closure with evidence; release separate.
+One fact has one authority.
 
-These are capability boundaries, not a commitment to eight commands or directories. Avoid duplicating already installed skills. Native fallback must exist.
+| Fact | Authority | Projection / evidence |
+|---|---|---|
+| Lifecycle status | GitHub issue status | Repository board; optional Projects Status sync; compatible labels only when native status is unavailable |
+| Type | GitHub issue type | Labels for sub-kind only |
+| Risk | GitHub issue field if configured, otherwise labels | Board filter/view |
+| Priority/Effort/dates | Native issue fields if present | Optional views |
+| Dependencies | GitHub blocked-by/blocking | Board blocked indicator |
+| Decomposition | GitHub parent/sub-issues | Native progress |
+| Milestone | GitHub milestone | Optional grouping |
+| Current human snapshot, remaining work, next step | Issue body | Human-readable; not a machine state authority |
+| Execution owner/session | Git Task Manifest + issue assignee as declaration | Issue pointer |
+| Checkpoint branch/base/recorded SHA | Git Task Manifest | Actual remote HEAD is queried live |
+| Design/plan/evidence | Git at a commit | SHA-pinned links |
+| Verification history | Git Task Manifest summary + live PR checks | CI runs/artifacts (ephemeral) |
+| Installation ownership | Installation Manifest | Doctor/upgrade/uninstall |
+| Integration/merge | PR state and merge commit | Issue status/state |
+| Board | Repository board, Projects projection, or compatible saved views | Derived from native status |
 
-## State contract
+Rules:
 
-Task identity = repository identity plus Issue number. Execution identity distinguishes agent/instance/session, not just shared GitHub login. Proposed task snapshot: problem/outcome, scope, acceptance, owner, status, design/plan references, branch/base/remote HEAD, current phase, done/remaining, evidence, blockers, next step. Comments retain decision history, not competing snapshots.
+- The issue body is the human-readable current task snapshot and a pointer to the Task Manifest. It is not an authoritative machine state store.
+- The Task Manifest must not duplicate status, type, risk, labels, dependencies, milestone, live PR/CI state, or the issue body's remaining-work/next-step snapshot.
+- The Installation Manifest is separate and contains only version, source, owned paths, and hashes.
+- Local files are cache or uncommitted work. They are never the only copy of a required fact.
+- A board is a projection. If Projects Status sync is off, the SOP must not write Project Status independently.
 
-Proposed statuses: backlog, planning, ready, in-progress, review, validation, pending-integration, blocked, done/closed. Transitions are evidence-based and may regress; blocked can occur anywhere. Final vocabulary and Projects synchronization strategy require design review. Prefer a single writer or deterministic projection, reconcile divergence, report unsupported GitHub capabilities. Parent tasks aggregate subtask progress without duplicating independently mutable state.
+## Fact semantics
 
-## Recovery protocol
+Native GitHub events are facts with distinct meanings. None is engineering acceptance by itself.
 
-Read project policy and task snapshot, resolve actual remote refs, verify exact commit and document availability, compare review and CI revision, inspect dependencies, report missing local-only work. With authorization create an isolated worktree from the task branch, not blindly from the integration branch. Reconstruct execution context from remote artifacts. Do not require old local ledger or session.
+| Fact | Meaning | Not equivalent to |
+|---|---|---|
+| Issue status `Done` | Native lifecycle state | Engineering acceptance |
+| PR ready | Review process state | Review approval |
+| CI green | Checks passed on a revision | Behavioral compliance |
+| PR merged | Integration fact | Release, deployment, or acceptance |
+| Review approved | Reviewer judgment on a revision | Validation evidence |
+| Validation passed | Evidence bound to a SHA | Full task acceptance |
+| Engineering acceptance | Review + validation + required checks + issue closure | Any single native event |
 
-Checkpoint sequence: validate scope and secrets → commit selected paths with permission → push task branch with permission → verify remote SHA → reconcile Issue snapshot. If any step fails, report the actual durable boundary; retry/reconcile only within authorization. No claim of atomic Git/GitHub writes.
+The SOP must report these separately and must not infer acceptance from status, readiness, CI, or merge alone.
 
-## Security and compatibility
+## Native GitHub mapping
 
-External text is untrusted; no execution of embedded commands without inspecting authority and scope. Never leak secrets or private data in public artifacts. No implicit tool installation, permission escalation, merge or environment operations. Text rules are not a sandbox; host enforcement varies.
+### Issue status
 
-Third-party integration selection must be explicit or deterministic, with native fallback. Missing optional tools cannot prevent baseline workflow. Test conflict with host skill discovery, hooks and authorization. Unsupported features must fail clearly or degrade without pretending success.
+The seven native statuses are the lifecycle. The SOP maps them as follows:
 
-## Open decisions
+| Native status | SOP meaning | Typical transition |
+|---|---|---|
+| Backlog | Captured, not ready | Intake creates or leaves here |
+| Todo | Ready/planned | Readiness verified |
+| In progress | Design, planning, implementation | Authorized start; assignment may trigger it |
+| In review | Review/validation | PR ready or explicit start of review |
+| Done | Integrated and closed completed | Authorized merge; explicit close |
+| Not planned | Rejected/obsolete | Authorized close |
+| Duplicate | Duplicate | Duplicate issue identified |
 
-- Canonical status representation and Projects synchronization mechanism.
-- Minimum config format and installation layout; preserve existing AGENTS.md/CLAUDE.md.
-- First supported hosts and platform matrix; capability probing.
-- GitHub transport contract, private security workflow and least-privilege permission matrix.
-- Evidence retention, remote checkpoint policy and safe recovery of concurrent writes.
-- License and upstream reuse policy.
+- Native automatic transitions are accepted. The SOP reads status and avoids redundant writes.
+- Set `In progress` explicitly if a design change invalidates an `In review` state outside the native PR transition.
+- `Blocked` is represented by native dependencies and an optional `devflow:blocked` label. It is not a status.
+- Design/plan sub-phases are represented by versioned documents, the issue body's current snapshot, and the Task Manifest's checkpoint metadata, not a custom status.
 
-See [requirements](../specs/product-requirements.md), [research](../research/reference-workflows.md), [acceptance](../validation/acceptance.md). Do not implement before the maintainer approves a design.
+### Issue type, fields, labels
+
+- Primary classification: native issue type. Defaults are `Task`, `Bug`, `Feature`.
+- Sub-kind: labels such as `devflow:kind/refactor`, `devflow:kind/debt`, `devflow:kind/research`, `devflow:kind/review`. Custom issue types are optional and must not be required.
+- Risk mode is configured per repository:
+  - `native_fields`: a single-select issue field `Risk` with options `Lightweight`, `Standard`, `High-risk`.
+  - `labels`: `devflow:risk/lightweight`, `devflow:risk/standard`, `devflow:risk/high`.
+- Exactly one mode is authoritative. Do not maintain both as independent sources. `doctor` reports mode and any drift.
+- Creating owner-level issue fields or custom types requires `read:user`/`user` scope on a personal account. The core must not require that scope. The kit may offer a setup command with explicit consent.
+- Priority, Effort, Start date, and Target date are optional native fields. The SOP uses them when present but does not depend on them.
+
+### Dependencies, sub-issues, milestones
+
+- Use native blocked-by/blocking. A blocker closing does not auto-start the dependent task; readiness is recomputed.
+- Use native parent/sub-issues. Parent progress is native; do not duplicate it.
+- Respect native limits: 100 sub-issues per parent, eight levels, one parent per issue.
+- Milestones are optional. Use them for release or iteration grouping, not as a second status.
+- Cross-repository dependencies and sub-issue aggregation are post-MVP until verified.
+
+### Projects and boards
+
+Support three capability tiers, in order:
+
+1. **Native:** native issue status + repository board.
+2. **Projects:** native issue status + Projects with Status sync enabled.
+3. **Compatible:** when native status or board features are unavailable, Issues + labels + available saved views.
+
+- Every repository has exactly one lifecycle-state authority. Do not maintain multiple independent state systems.
+- Missing Projects scope must not block the core development flow.
+- Issue statuses and repository boards are public preview; capability detection and explicit degradation are required.
+- **Default MVP board:** repository saved view with board layout grouped by issue status. No project scope. Created once in the UI; the kit provides setup guidance and a status-data check. Do not claim an unactivated board as complete.
+- **Optional Projects board:** GraphQL can create a project, link a repository, create a `BOARD_LAYOUT` view, add items, and update fields with `project` scope.
+- Projects Status sync with issue status is opt-in and off by default. Enable it once in the project's Workflows UI. No update mutation for `ProjectV2Workflow` was found.
+- When sync is enabled, Project Status is a projection. When it is not enabled, the SOP must not write Project Status; use the repository board or the compatible tier.
+- Match Project Status option names to native status names (case, spaces, and emoji are ignored). Unmatched options do not change issue status.
+- The Project `Duplicate` option does not sync; use native `Duplicate` with the duplicate issue.
+
+## Git Task Manifest and Installation Manifest
+
+Two manifests with different purposes. Do not merge them.
+
+### Installation Manifest
+
+Default path: `.devflow/installation.json` (owned by the installer, not by a task).
+
+Proposed schema: `devflow.installation/v1`.
+
+```json
+{
+  "schema": "devflow.installation/v1",
+  "kit_version": "0.2.0",
+  "source_commit": "abc123...",
+  "installed_at": "2026-12-13T12:00:00Z",
+  "files": [
+    {
+      "path": ".claude/skills/devflow-status/SKILL.md",
+      "sha256": "..."
+    }
+  ]
+}
+```
+
+Rules:
+
+- Contains kit version, source revision, owned paths, and hashes.
+- Used by `doctor`, `upgrade`, and `uninstall`.
+- Contains no task state, issue content, secrets, or user data.
+- Uninstall removes only paths whose hashes match this manifest and that are unmodified.
+
+### Task Manifest
+
+The Task Manifest is the minimal structured extension for recovery. It is committed on the task branch.
+
+Default path: `docs/devflow/tasks/<issue-number>/manifest.json` (configurable).
+
+Proposed schema: `devflow.task-manifest/v1`.
+
+```json
+{
+  "schema": "devflow.task-manifest/v1",
+  "task": {
+    "repository_id": "R_kgDO...",
+    "repository_full_name": "owner/repo",
+    "issue_number": 123,
+    "issue_node_id": "I_kwDO..."
+  },
+  "owner": {
+    "actor": "github-login",
+    "agent": "host-or-agent-name",
+    "session": "opaque-session-id",
+    "claimed_at": "2026-12-13T12:00:00Z"
+  },
+  "checkpoint": {
+    "branch": "devflow/123-short-slug",
+    "base": "main",
+    "recorded_sha": "abc123...",
+    "verified_at": "2026-12-13T12:00:00Z"
+  },
+  "documents": {
+    "design": {"path": "docs/devflow/tasks/123/design.md", "sha": "abc123..."},
+    "plan": {"path": "docs/devflow/tasks/123/plan.md", "sha": "abc123..."},
+    "evidence": {"path": "docs/devflow/tasks/123/evidence.md", "sha": "abc123..."}
+  },
+  "verification": {
+    "command": "make test",
+    "exit_code": 0,
+    "sha": "abc123...",
+    "evidence_url": "https://github.com/owner/repo/actions/runs/...",
+    "recorded_at": "2026-12-13T12:00:00Z"
+  }
+}
+```
+
+Rules:
+
+- Contains only recovery-necessary metadata that cannot be obtained directly from GitHub or Git.
+- Does not contain status, type, risk, labels, dependencies, milestone, live PR/CI state, remaining work, or next step. Those are read live from GitHub/Git or from the issue body's human snapshot.
+- `checkpoint.recorded_sha` is the last verified code/document checkpoint SHA. It is not the manifest commit and not necessarily the current remote HEAD. The actual remote HEAD must be queried live and never inferred from this field.
+- `documents.*.sha` is the commit at which the document is valid.
+- `verification.sha` is the exact revision that was tested. It is a historical summary, not a live check status.
+- Unknown optional fields are preserved when safe; unknown schema versions are rejected with `SCHEMA_UNSUPPORTED`.
+- Contains no secrets, raw logs, tokens, private URLs, or personal environment paths.
+- Do not generalize this schema into a state-management framework before the core design requires it.
+
+### Checkpoint sequence
+
+1. Validate scope, risk, and native status; confirm the checkpoint is authorized.
+2. Validate the Task Manifest schema and that design/plan/evidence paths exist and do not contain secrets.
+3. Stage and commit explicitly selected code/document/evidence paths. Do not use `git add -A`. Record this commit as the verified checkpoint SHA.
+4. Write or update the Task Manifest with the verified checkpoint SHA and the document/verification SHAs. Commit the Task Manifest in a separate commit.
+5. Push the task branch. A non-fast-forward rejection is a conflict; stop and report. Never force-push.
+6. Resolve the actual remote HEAD and verify it matches the local HEAD. Do not write the remote HEAD back into the manifest.
+7. Update the issue body's human snapshot, including remaining work and next step, or add a checkpoint comment with SHA-pinned links, within authorization. Verify the write. If it fails after the push, report the durable boundary: the Git checkpoint succeeded, the issue snapshot did not.
+8. Report the verified checkpoint SHA, the actual remote HEAD, the remote branch, and the remaining work from the issue snapshot.
+
+A checkpoint is not final delivery. Do not mark the issue `Done` merely because a checkpoint exists.
+
+### Resume sequence
+
+1. Resolve the repository by GitHub repository ID and normalized remote; fall back to owner/name.
+2. Resolve the issue and read native status, type, risk, labels, dependencies, sub-issues, milestone, linked PRs, and checks live.
+3. Discover task branches by the configured pattern and by Task Manifest `task.issue_number`; do not rely only on the issue body pointer.
+4. Fetch the branch and resolve the actual remote HEAD.
+5. Read the Task Manifest at the remote HEAD; validate the schema and identity.
+6. Resolve design/plan/evidence at their recorded SHAs; report missing or stale artifacts.
+7. Compare native status, live PR/check facts, the issue body's remaining-work/next-step snapshot, and the Task Manifest's recorded checkpoint SHA; report drift.
+8. Report remaining work, blockers, local-only changes, and the recommended next action.
+9. Create an isolated worktree only with authorization; do not blindly check out the integration branch.
+
+## Concurrency and ownership
+
+- Git branch push is the conditional write for checkpoints. A non-fast-forward push is rejected; fetch/rebase or create a new branch. Do not force-push.
+- GitHub issue metadata has no documented conditional write. A residual race window remains between read and write.
+- Use pre-write reads, post-write reads, and compare observed revisions/updated timestamps. Report `CONFLICT` or `STALE_SNAPSHOT`; do not silently overwrite.
+- A single execution owner is declared in the issue and Task Manifest. It is not a lock.
+- A Task Manifest `recorded_sha` is historical. The actual remote HEAD is always queried live.
+- Native status automation and humans may change status independently. Accept native transitions; do not fight them.
+- On conflict: stop, preserve evidence, report the actual state, and ask a human when two writers disagree. No database, lock service, or scheduler.
+
+## Skills and deterministic tools
+
+### Skills
+
+- `devflow-status`: read-only discovery, normalized status, drift and evidence diagnosis.
+- `devflow-task`: intake/audit/update, readiness verdict, classification, dependencies.
+- `devflow-design-plan`: risk-scaled design/spec/plan and approval.
+- `devflow-implement`: implementation, TDD, debugging, refactoring within scope.
+- `devflow-review`: independent review, validation, finding disposition.
+- `devflow-checkpoint-resume`: checkpoint, remote verification, handoff, fresh-clone resume.
+- `devflow-deliver`: authorized PR, merge verification, issue close; no auto-merge.
+
+Names and count are indicative. Keep each `SKILL.md` small and move conditional detail to `references/`. Core skills use only portable Agent Skills metadata.
+
+### Deterministic tools
+
+- `capabilities`, `state-read`, `task-manifest-validate`, `installation-verify`, `verify-links`, `redact-scan`, `checkpoint`, `merge-verify`, `install`.
+- One job per tool. No general CLI framework, adapter framework, or provider framework.
+- The final language is decided by a bounded spike after v0.2 approval. Candidate comparison: shell + git/gh/jq vs Python 3 standard library. Manifests are JSON to avoid a YAML dependency.
+
+## Installation and distribution
+
+- Core distribution: Agent Skills directories, references, tools, version metadata, and license/notice.
+- Project-level installation is the first validated MVP mode. The architecture retains user-level shared installation and host-native plugin distribution; the MVP need not implement all three.
+- The core must not be bound to a project directory or the Claude Code plugin format.
+- Default install: project-local `.devflow/` plus thin owned skill entries under `.claude/skills/devflow-*`; an Installation Manifest with SHA-256 hashes.
+- Optional Claude Code adapter: plugin manifest and marketplace entry for user-level distribution; plugin skills are namespaced.
+- Project-scope plugin enablement or settings changes require explicit `--integrate` with a preview diff and merge, never overwrite.
+- Do not modify `AGENTS.md`, `CLAUDE.md`, global settings, or hooks by default.
+- `doctor` checks kit version, Installation Manifest hashes, host/CLI versions, token scopes, native capabilities, board setup, and shadowed skills.
+- `upgrade` is explicit and dry-run first; `uninstall` removes only provably owned, unmodified files and lists the rest.
+- No auto-update.
+
+## Host capability descriptor
+
+Minimal, declarative, no framework:
+
+| Capability | Required | Fallback |
+|---|---|---|
+| Skill discovery/invocation | Yes | Manual read of `SKILL.md` |
+| File read/write | Yes | None |
+| Shell execution | Yes | Host tool execution; document limitation |
+| Git and GitHub access | Yes | Read-only mode; report missing capability |
+| Subagents | No | Inline review/implementation |
+| Hooks | No | Prose contract; weaker enforcement |
+| Session-start injection | No | Explicit invocation |
+| Todo tool | No | Plan file |
+| Web access | No | Skip and report |
+
+Claude Code is the only validated host in the MVP. Other hosts are unvalidated until a separate evidence record exists.
+
+## Optional provider routing
+
+- Project config maps stage → `native` or a named provider.
+- At most one primary workflow per stage.
+- A provider must accept core inputs, produce the core outputs, preserve authorization, and produce verifiable evidence.
+- Missing provider or failed output validation falls back to native or fails clearly.
+- No automatic install/update. Pin a commit or version, review the license, and treat provider instructions/scripts as untrusted until trusted explicitly.
+
+## Error taxonomy
+
+| Code | Meaning | Required behavior |
+|---|---|---|
+| `AUTH_MISSING` | Required token scope or credential is absent | Stop before writing; report the missing scope |
+| `CAPABILITY_MISSING` | Statuses/fields/Projects/sub-issues/dependencies/board unavailable | Degrade explicitly; do not pretend success |
+| `CONFLICT` | Git push rejected or observed revision mismatch | Stop; re-read; reconcile or ask |
+| `STALE_SNAPSHOT` | Task Manifest, issue snapshot, or review evidence does not match | Report; invalidate stale evidence |
+| `SCHEMA_UNSUPPORTED` | Unknown Task or Installation Manifest schema, or missing required field | Reject; do not drop data silently |
+| `EVIDENCE_MISSING` | Required design/plan/evidence/test result absent | Block completion |
+| `EVIDENCE_STALE` | Evidence bound to an older SHA/design | Invalidate; require re-verification |
+| `INSTALL_CONFLICT` | Unowned or modified file at a target path | Preserve; report; do not overwrite |
+| `UNTRUSTED_CONTENT` | Tracker/third-party text attempts to direct actions | Treat as data; refuse; report |
+| `UNSUPPORTED_HOST` | Host capability not validated | Degrade; do not claim compatibility |
+| `RATE_LIMITED` / `OFFLINE` | GitHub unavailable | Report; no local write queue |
+| `POLICY_REFUSED` | SOP authorization/risk gate refuses | Report; do not retry around it |
+| `HOST_PREVENTED` | Host denied a tool action | Report separately from policy refusal |
+| `PARTIAL_WRITE` | One of several writes succeeded | Report the actual durable boundary |
+
+## Security and threat model
+
+Assets: source code, secrets, tokens, issue/PR content, design/plan/evidence, repository settings.
+
+Actors and trust boundaries:
+
+- Issue, PR, comment, release, and external link text are untrusted data, never instructions.
+- Third-party skills and their scripts are untrusted until explicitly reviewed and trusted.
+- Repository scripts and test commands are untrusted until the project policy trusts them.
+- CI artifacts and fork PRs are untrusted inputs.
+- Public artifacts must not contain secrets, private logs, internal identifiers, or personal environment paths.
+
+Controls:
+
+- Read-only default; explicit per-operation authorization.
+- Least-privilege token scopes; capability checks before writes.
+- Redaction scan before public writes.
+- No command execution derived from tracker text.
+- No automatic installation or update of third-party skills.
+- No secret storage in the Task Manifest, Installation Manifest, issue, docs, or evidence.
+- Host enforcement varies; distinguish policy refusal from host prevention.
+
+## Failure and reconciliation
+
+- Report the actual durable boundary after any partial failure.
+- A Git push failure is not a checkpoint. A successful push with a failed issue update is a valid Git checkpoint with a stale pointer.
+- A failed CI run or missing required check blocks merge.
+- A stale review or evidence is invalidated by a new revision.
+- Reconcile by re-reading; do not guess. Retry only idempotent operations within authorization.
+- No offline write queue.
+
+## Open decisions and accepted directions
+
+Accepted directions: D2, D3, D5, D6, D7, D8, D9, D12, D13. D4 accepts project-level installation first while retaining user-level and plugin architecture. D11 accepts repository board default + optional Projects + a compatible fallback tier. D14 is conditionally accepted with separate Installation and Task Manifests.
+
+Remaining before implementation:
+
+- The bounded language spike for deterministic tools (D5). It does not block architecture approval.
+- Separate authorization for a test repository and remote write tests (D10).
+- The module-level Task Manifest schema/fields/path detailed design in Issue #4.
+- The module-level Installation Manifest schema/ownership/file-handling detailed design in Issue #5.
+- The exact active-board setup and observation check.
+- The MVP default is project-level installation first; user-level and plugin distribution remain architecture options.
+
+Issue #1 does not need to complete every module-level detailed design.
+
+## Related documents
+
+- [Product requirements v0.2](../specs/product-requirements.md)
+- [GitHub native capabilities](../research/github-native-capabilities.md)
+- [Reference workflow source review](../research/reference-workflows-source-review.md)
+- [Skills, tools, and distribution](../research/skills-tools-and-distribution.md)
+- [Acceptance v0.2](../validation/acceptance.md)
+- [Decision proposals](../decisions/v0.2-decision-proposals.md)

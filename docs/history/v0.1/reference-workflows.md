@@ -1,5 +1,7 @@
 # Reference workflow research — initial notes
 
+> Historical v0.1 record. Extended by the v0.2 source review at [../../research/reference-workflows-source-review.md](../../research/reference-workflows-source-review.md). Kept for design history.
+
 Reviewed public upstream documentation and selected skill definitions on 2026-12-13. This is design research, not a benchmark, license audit or complete source review. No upstream implementation copied.
 
 | Reference | Observed pattern | Proposed use | Avoid |
