@@ -223,6 +223,7 @@ class SkillContractTests(unittest.TestCase):
             "**Merge readiness:**",
             "**Actual merge:**",
             "Ready PR does not require merge authorization",
+            "satisfies both merge readiness and actual merge",
         ):
             with self.subTest(marker=marker):
                 self.assertIn(marker, text)
@@ -256,6 +257,13 @@ class SkillContractTests(unittest.TestCase):
             "risk-appropriate approved change note, short plan, or spec-plan",
             risk,
         )
+        self.assertIn("| Spec decision | Explicit change note |", risk)
+        self.assertNotIn("Change note or none", risk)
+        design = (ROOT / "docs" / "specs" / "issue-3-engineering-workflow-design.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("| Spec decision | Explicit change note |", design)
+        self.assertNotIn("Change note or none", design)
 
     def test_tracker_writes_delegate_to_task(self) -> None:
         for name in NEW_SKILLS:

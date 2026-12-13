@@ -672,7 +672,8 @@ auto-merges.
 
 **Actual merge:**
 
-- Merge readiness plus explicit merge execution authorization.
+- The same explicit merge authorization recorded at merge readiness covers
+  execution; no second merge confirmation.
 - Repository policy (including branch protection/merge queue) followed.
 - High-risk human approval where required.
 - Merge fact verified against the actual merge commit.
@@ -761,8 +762,10 @@ auto-merges.
 A bundled task authorization may cover issue maintenance, code/tests, staged
 commit/push, Draft PR, and Ready PR. It does not cover merge, release, deploy,
 or destructive environment operations. Code-change authorization alone does not
-imply commit, push, or PR authorization. Tracker snapshot/lifecycle/close writes
-route through `devflow-task`; do not use ad-hoc `gh issue edit`/`gh issue close`.
+imply commit, push, or PR authorization. One explicit merge authorization
+covers both merge readiness and actual merge; do not ask for a second
+confirmation. Tracker snapshot/lifecycle/close writes route through
+`devflow-task`; do not use ad-hoc `gh issue edit`/`gh issue close`.
 
 ### 8.9 Failure and backtrack
 

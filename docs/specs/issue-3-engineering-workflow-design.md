@@ -150,7 +150,7 @@ Rules:
 |---|---|---|---|
 | Intake / readiness | Required | Required | Required |
 | Risk classification | Required | Required | Required |
-| Spec decision | Change note or none | Risk-appropriate approved change note/short plan/spec-plan | Approved design + spec/contract + risks + rollback |
+| Spec decision | Explicit change note | Risk-appropriate approved change note/short plan/spec-plan | Approved design + spec/contract + risks + rollback |
 | Plan | Inline checklist | Plan file with tasks, tests, and validation | Plan + verification strategy + rollback + independent review plan |
 | TDD / verification-first | Targeted check; test-first when behavior changes | Failing test/regression first; full affected suite | Reproduction + negative/security tests + rollback verification |
 | Implementation | Required | Required | Required |
@@ -323,7 +323,7 @@ Distinguish:
 | Ready PR / review surface | Author requests review; review/validation and post-Ready CI may still be pending | Review approval, merge readiness, merge authorization |
 | Review readiness | Exact-HEAD review/validation evidence is complete | Merge authorization |
 | Merge readiness | Exact-HEAD review/validation/required checks pass or are explicitly absent, risk approvals are present, repository policy is satisfied, and a separate merge authorization exists | Automatic merge, release, deployment |
-| Actual merge | The authorized integration operation and its verified merge commit | Release/deploy, engineering acceptance |
+| Actual merge | The same explicit merge authorization covers execution; repository policy and verified merge commit | Release/deploy, engineering acceptance |
 
 Rules:
 
@@ -334,7 +334,8 @@ Rules:
   after Ready.
 - Merge readiness and actual merge are separate from Ready PR. Actual merge
   requires exact-HEAD review, validation, required checks, repository policy,
-  and separate merge authorization.
+  and a separate merge authorization. One explicit merge authorization covers
+  both merge readiness and actual merge; do not ask for a second confirmation.
 - A PR may be used for later work, review, and evidence. Do not create a second
   parallel evidence surface solely because the PR existed early.
 - A new substantive commit invalidates review/validation bound to an older HEAD.
@@ -365,6 +366,8 @@ Rules:
   authorization.
 - Ready PR does not require merge authorization or post-Ready CI completion.
 - Merge always needs a separate, explicit authorization, at every risk level.
+  One explicit merge authorization covers merge readiness and actual merge; do
+  not ask for a second confirmation.
 - High-risk merges additionally require human approval.
 - Release, deploy, and destructive environment operations are separate again.
 - Tracker snapshot/lifecycle/close writes route through `devflow-task` and the

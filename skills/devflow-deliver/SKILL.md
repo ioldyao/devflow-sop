@@ -68,7 +68,8 @@ By mode:
 
 **Actual merge:**
 
-- merge readiness plus explicit merge execution authorization;
+- the same explicit merge authorization recorded at merge readiness covers
+  execution; do not ask for a second merge confirmation;
 - repository policy (including branch protection or merge queue) followed;
 - High-risk human approval where required;
 - merge fact verified against the actual merge commit.
@@ -165,7 +166,10 @@ Read:
 A bundled task authorization may cover issue maintenance, code/tests, staged
 commit/push, Draft PR creation, and Ready PR. It does not include merge,
 release, deploy, or destructive environment operations. Code-change
-authorization alone does not include commit, push, or PR.
+authorization alone does not include commit, push, or PR. One explicit merge
+authorization satisfies both merge readiness and actual merge; verify the
+preconditions once, then execute without asking for a second merge
+confirmation.
 
 Tracker snapshot/lifecycle/close writes are not performed by this Skill with an
 ad-hoc `gh issue edit`/`gh issue close`. Route the proposed write through

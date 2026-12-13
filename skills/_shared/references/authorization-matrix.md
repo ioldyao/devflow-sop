@@ -62,7 +62,7 @@ design.
 | Draft PR | Explicit PR authorization; no merge authorization |
 | Ready PR / review surface | Explicit Ready-PR authorization; no merge authorization required |
 | Merge readiness | Exact-HEAD review/validation, required checks, risk approvals, repository policy, and separate merge authorization |
-| Actual merge | Merge readiness plus explicit execution authorization; High-risk human approval |
+| Actual merge | The same explicit merge authorization covers execution; no second confirmation; High-risk human approval |
 | Release/deploy/destructive environment ops | Separate explicit authorization |
 | Issue close/termination | Explicit authorization through `devflow-task`; mode-specific evidence |
 
@@ -84,7 +84,7 @@ rules.
 | Draft PR | Repository/base/head identity; task-level PR authorization | Ready/review readiness, merge readiness, CI green, merge authorization |
 | Ready PR / review surface | Explicit Ready-PR authorization; repository/base/head identity; current summary and known blocking facts. Review/validation may still be pending; CI that only starts after Ready may still be running | Review approval, merge readiness, merge authorization |
 | Merge readiness | Exact-HEAD review/validation; required checks passed or explicitly absent; repository policy; risk approvals; separate merge authorization | Automatic merge, release/deploy |
-| Actual merge | Merge readiness; repository policy; explicit merge execution; High-risk human approval | Release/deploy, engineering acceptance |
+| Actual merge | The same explicit merge authorization covers execution; repository policy; High-risk human approval; no second merge confirmation | Release/deploy, engineering acceptance |
 | Push-only | Explicit push-only authorization; exact-HEAD review/validation per risk; remote SHA verification | PR, merge, release |
 | Design-only | Approved design/spec/plan artifact and closure decision | Code, merge |
 | Investigation-only | Reproduction/root-cause evidence and risk re-evaluation | Fix, merge |
@@ -97,6 +97,8 @@ not lower review/validation/risk requirements because there is no PR.
 
 - Ready PR is a review surface, not merge authorization.
 - Merge is never included in task-level authorization.
+- One explicit merge authorization covers both merge readiness and actual merge;
+  verify the preconditions once and do not ask for a second confirmation.
 - High-risk merge also requires human approval.
 - A general "ship" request prepares delivery; it does not authorize merge.
 - A merge queue may change the final commit; verify the actual merge commit.

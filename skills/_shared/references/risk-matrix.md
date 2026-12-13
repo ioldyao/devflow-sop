@@ -36,7 +36,7 @@ Rules:
 |---|---|---|---|
 | Intake/readiness | Required | Required | Required |
 | Risk classification | Required | Required | Required |
-| Spec decision | Change note or none | Risk-appropriate approved change note/short plan/spec-plan | Approved design/spec + risks + rollback |
+| Spec decision | Explicit change note | Risk-appropriate approved change note/short plan/spec-plan | Approved design/spec + risks + rollback |
 | Plan | Inline checklist | Plan when nontrivial | Plan + verification strategy + rollback |
 | Investigation | As needed | As needed | As needed; read-only until approval |
 | TDD/verification | Targeted | Regression/failing test first | Reproduction + negative/security/rollback checks |

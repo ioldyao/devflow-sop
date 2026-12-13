@@ -7,26 +7,25 @@ adapter.
 
 - Repository: `ioldyao/devflow-sop`
 - Branch: `design/issue-3-engineering-workflow`
-- Draft PR: [#9](https://github.com/ioldyao/devflow-sop/pull/9)
+- Pull request: [#9](https://github.com/ioldyao/devflow-sop/pull/9)
 - Independent review basis for L1–L6: `d79718a5526289317f1a190e92f460723f739a66`
 - W1–W10 review binding: `334c5992f9b739f44dca398d13bfe5468bc48a5c`
 - W1–W10 closure commit: `b9cfe19`
 - Base: `main` at `f29adf55113c54af242261fe222c01242d03796b`
-- Final implementation revision, review report, and merge facts: recorded in
-  the Issue #3 snapshot, PR #9 body, and
-  `docs/evidence/issue-3/l1-l6/review.md` (when the final evidence commit
-  exists). The review report retains the reviewed SHA and the final PR HEAD
-  separately, so no SHA self-reference cycle is created.
+- The review report records the reviewed implementation SHA. The final PR HEAD
+  and merge commit are recorded in Issue #3 and PR #9 metadata **outside** the
+  committed evidence file; they are not embedded in that file, so no SHA
+  self-reference cycle is created.
 
 ## 1. Review disposition summary
 
 | ID | Finding | Disposition |
 |---|---|---|
-| L1 | Ready PR and merge were one precondition mode | Split **Draft PR**, **Ready PR / review surface**, **merge readiness**, and **actual merge** in `devflow-deliver` and the canonical authorization/evidence references. Ready PR requires Ready authorization, not merge authorization, and may precede post-Ready CI. Actual merge still requires exact-HEAD review/validation, required checks, repository policy, and separate merge authorization. |
+| L1 | Ready PR and merge were one precondition mode | Split **Draft PR**, **Ready PR / review surface**, **merge readiness**, and **actual merge** in `devflow-deliver` and the canonical authorization/evidence references. Ready PR requires Ready authorization, not merge authorization, and may precede post-Ready CI. Actual merge still requires exact-HEAD review/validation, required checks, repository policy, and separate merge authorization. One explicit merge authorization covers both merge readiness and actual merge, without a second confirmation. |
 | L2 | Code changes/tests/local commits were one authorization bucket | Added distinct operation authorization for code modification, local test execution, commit, push, Draft PR, Ready PR, merge, tracker write, and release/deploy. A single instruction may bundle operations/stages; code authorization alone does not imply commit, push, or PR. |
 | L3 | Standard implementation preconditions still implied a full approved design/plan | Unified the contract: Lightweight uses an explicit change note; Standard uses a risk-appropriate approved change note/short plan/spec-plan; High-risk uses an approved design plus necessary plan, risks, and rollback. No fixed document count replaces the contract. Standard independent review/validation is unchanged. |
 | L4 | Stage Skills could be read as performing their own tracker writes | Stage Skills decide when a snapshot/lifecycle/close update is needed, but route the write through `devflow-task` and the Issue #2 deterministic write contract. Ad-hoc `gh issue edit`/`gh issue close` is prohibited. PR/push/merge keep their own authorization and repository rules. |
-| L5 | Exact-HEAD invalidation lacked a bounded evidence-only policy | Added the limited unchanged-diff policy: substantive code/spec/plan/permission/acceptance changes require re-review; an evidence-only commit may use final-diff verification, retain the original review SHA, record the final PR HEAD, avoid SHA self-reference, and must not claim old-revision tests as final-HEAD execution. |
+| L5 | Exact-HEAD invalidation lacked a bounded evidence-only policy | Added the limited unchanged-diff policy: substantive code/spec/plan/permission/acceptance changes require re-review; an evidence-only commit may use final-diff verification, retain the original review SHA, record the final PR HEAD in Issue/PR metadata outside the evidence file, avoid SHA self-reference, and must not claim old-revision tests as final-HEAD execution. |
 | L6 | Behavior evidence did not cover L1–L5 and the evidence classification was ambiguous | Kept the original fresh-subagent evidence as local decision evaluation, not real host/GitHub E2E. Added minimal L1–L5 scenarios and fresh-context results; unexecuted host/GitHub E2E remains explicitly not verified. |
 
 ## 2. Scope and architecture confirmation
