@@ -1,5 +1,7 @@
 test_authorization_evidence_separates_credential_and_target_permission (tests.test_write_safety_regressions.ClassicScopePermissionTests.test_authorization_evidence_separates_credential_and_target_permission) ... ok
 test_classic_repo_scope_alone_is_not_target_permission (tests.test_write_safety_regressions.ClassicScopePermissionTests.test_classic_repo_scope_alone_is_not_target_permission) ... ok
+test_existing_owner_name_cannot_bypass_actor_conflict (tests.test_write_safety_regressions.ExecutionOwnerTests.test_existing_owner_name_cannot_bypass_actor_conflict) ... ok
+test_existing_owner_name_with_takeover_is_explicit_override (tests.test_write_safety_regressions.ExecutionOwnerTests.test_existing_owner_name_with_takeover_is_explicit_override) ... ok
 test_lifecycle_update_checks_existing_owner (tests.test_write_safety_regressions.ExecutionOwnerTests.test_lifecycle_update_checks_existing_owner) ... ok
 test_multiple_assignees_require_explicit_takeover (tests.test_write_safety_regressions.ExecutionOwnerTests.test_multiple_assignees_require_explicit_takeover) ... ok
 test_owner_contract_is_reported_separately_from_actor (tests.test_write_safety_regressions.ExecutionOwnerTests.test_owner_contract_is_reported_separately_from_actor) ... ok
@@ -24,10 +26,14 @@ test_relation_without_identity_is_unverified (tests.test_write_safety_regression
 test_remove_does_not_delete_foreign_same_number_relation (tests.test_write_safety_regressions.RelationshipIdentityTests.test_remove_does_not_delete_foreign_same_number_relation) ... ok
 test_dated_snapshot_heading_is_replaced (tests.test_write_safety_regressions.SnapshotContractTests.test_dated_snapshot_heading_is_replaced) ... ok
 test_fenced_pseudo_heading_is_ignored (tests.test_write_safety_regressions.SnapshotContractTests.test_fenced_pseudo_heading_is_ignored) ... ok
+test_four_backtick_fence_ignores_inner_three_backtick_heading (tests.test_write_safety_regressions.SnapshotContractTests.test_four_backtick_fence_ignores_inner_three_backtick_heading) ... ok
+test_h1_heading_ends_snapshot_section (tests.test_write_safety_regressions.SnapshotContractTests.test_h1_heading_ends_snapshot_section) ... ok
 test_missing_snapshot_heading_is_refused (tests.test_write_safety_regressions.SnapshotContractTests.test_missing_snapshot_heading_is_refused) ... ok
 test_multiple_snapshot_candidates_are_refused (tests.test_write_safety_regressions.SnapshotContractTests.test_multiple_snapshot_candidates_are_refused) ... ok
+test_unclosed_fence_is_refused (tests.test_write_safety_regressions.SnapshotContractTests.test_unclosed_fence_is_refused) ... ok
 test_author_mismatch_candidate_is_not_attributed (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_author_mismatch_candidate_is_not_attributed) ... ok
 test_body_mismatch_candidate_is_not_attributed (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_body_mismatch_candidate_is_not_attributed) ... ok
+test_candidate_does_not_confirm_creation_attribution (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_candidate_does_not_confirm_creation_attribution) ... ok
 test_creation_time_before_start_is_not_attributed (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_creation_time_before_start_is_not_attributed) ... ok
 test_foreign_repository_candidate_is_not_attributed (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_foreign_repository_candidate_is_not_attributed) ... ok
 test_incomplete_results_stays_unknown (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_incomplete_results_stays_unknown) ... ok
@@ -35,7 +41,7 @@ test_inconsistent_total_count_stays_unknown (tests.test_write_safety_regressions
 test_truncated_result_set_stays_unknown (tests.test_write_safety_regressions.UnknownCreateReconciliationTests.test_truncated_result_set_stays_unknown) ... ok
 
 ----------------------------------------------------------------------
-Ran 35 tests in 0.004s
+Ran 41 tests in 0.004s
 
 OK
 regression exit=0

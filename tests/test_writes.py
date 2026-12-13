@@ -155,12 +155,14 @@ class CreateTests(unittest.TestCase):
         self.assertEqual(result["outcome"], "partial_success")
         self.assertIn("type", result["failed"])
 
-    def test_create_unknown_response_reconciled_by_unique_match(self):
+    def test_create_unknown_response_records_candidate_but_not_attribution(self):
         transport = StatefulTransport()
         transport.lose_writes.add(("POST", "/repos/owner/repo/issues"))
         result = create_issue(transport, transport.identity(), make_config(), base_create())
-        self.assertEqual(result["outcome"], "confirmed_success")
-        self.assertEqual(result["reconciliation"]["state"], "matched")
+        self.assertEqual(result["outcome"], "unknown")
+        self.assertEqual(result["reconciliation"]["state"], "candidate")
+        self.assertEqual(result["reconciliation"]["attribution"], "unverified")
+        self.assertIn("candidate_verification", result["reconciliation"])
         self.assertEqual(len(transport.write_calls), 1)
 
     def test_create_unknown_without_match_is_not_retried(self):

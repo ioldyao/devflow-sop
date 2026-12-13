@@ -123,15 +123,17 @@ python3 -m devflow issue update --config <path> --issue <number> \
   --authorize --json
 ```
 
-- `--snapshot-file` replaces only the single supported `## Current snapshot` section. A parenthetical date/qualifier is accepted and normalized to `## Current snapshot`; headings inside fenced code blocks are ignored. Zero or multiple candidate sections are refused; use an explicit full-body update if the structure is different.
+- `--snapshot-file` replaces only the single supported `## Current snapshot` section. A parenthetical date/qualifier is accepted and normalized to `## Current snapshot`; headings inside fenced code blocks are ignored. Fence tracking uses the actual fence character and length (a shorter inner fence cannot close a longer outer fence); an H1 or H2 heading ends the section; unclosed fences, zero candidates, or multiple candidates are refused; use an explicit full-body update if the structure is different.
 - `--body`/`--body-file` replaces the whole body only when the human explicitly wants that.
 - `--expect-updated-at` or `--expect-body-sha256` mismatch means `CONFLICT`/`STALE_SNAPSHOT`; re-read and ask before overwriting.
 - **Execution owner contract:** the authenticated actor, issue assignee, and execution owner are distinct. An assignee is not an Agent session identity. Any update checks existing ownership:
   - no assignee -> allowed;
   - one assignee equal to the authenticated actor -> allowed;
-  - one different assignee -> `CONFLICT` unless the human explicitly names `--owner` or takes ownership;
-  - multiple assignees -> `CONFLICT` unless `--owner` plus `--take-ownership` explicitly replaces them.
+  - one different assignee -> `CONFLICT`; naming that same assignee with `--owner` does **not** make the authenticated actor the owner;
+  - multiple assignees -> `CONFLICT` unless `--owner` plus `--take-ownership` explicitly replaces them;
+  - `--take-ownership` is the explicit override; evidence reports `self`, `explicit_override`, or `takeover`.
   - `--take-ownership` authorizes removing other assignees; never remove them silently.
+  - This is an account-level ownership check, not an Agent session lock. Agents sharing a GitHub account still need workflow ownership discipline; handoff details belong to Issue #4.
 - `--add-label`/`--remove-label` accept existing non-lifecycle labels only. Edit lifecycle via `--status` and risk via `--risk`.
 - `--add-blocked-by`/`--remove-blocked-by` and `--add-sub-issue`/`--remove-sub-issue` use native relationships.
 - `--status Duplicate` requires `--duplicate-of <number>`.
@@ -164,10 +166,9 @@ Update steps are ordered. On the first definite failure or unresolved unknown, t
 
 For an `unknown` create, the tool performs a bounded remote search and checks repository identity, exact title, exact body, author, creation time, `total_count`, and `incomplete_results`:
 
-- `matched` means one candidate was attributed to this create; still inspect every requested field;
-- `not_found`, `ambiguous`, `truncated`, `incomplete`, `unverified`, or `unavailable` means attribution is not confirmed; stop and ask the human;
-- never create a second issue after any non-matched reconciliation;
-- a title-only match is not confirmation.
+- `candidate` means one issue matches the search attributes; its number and field verification are recovery evidence, but creation attribution remains **unverified**. Do not report create success from a candidate alone.
+- `not_found`, `ambiguous`, `truncated`, `incomplete`, `unverified`, or `unavailable` means attribution is not confirmed; stop and ask the human.
+- Never create a second issue after any unconfirmed reconciliation. A title/body match alone is not creation attribution.
 
 For an `unknown` or partial update, re-read the issue before any further write. If the intended change is present, report success for that item; if absent, report failure; if unreadable, stop.
 

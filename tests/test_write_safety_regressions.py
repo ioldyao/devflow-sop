@@ -115,6 +115,23 @@ class ExecutionOwnerTests(unittest.TestCase):
         self.assertEqual(raised.exception.code, CONFLICT)
         self.assertEqual(transport.write_calls, [])
 
+    def test_existing_owner_name_cannot_bypass_actor_conflict(self):
+        transport = StatefulTransport()
+        transport.issue["assignees"] = [{"login": "alice"}]
+        with self.assertRaises(DevflowError) as raised:
+            update(transport, title="New", owner="alice")
+        self.assertEqual(raised.exception.code, CONFLICT)
+        self.assertEqual(transport.write_calls, [])
+
+    def test_existing_owner_name_with_takeover_is_explicit_override(self):
+        transport = StatefulTransport()
+        transport.issue["assignees"] = [{"login": "alice"}]
+        result = update(transport, title="New", owner="alice", take_ownership=True)
+        self.assertEqual(result["outcome"], "confirmed_success")
+        contract = result["evidence"]["owner_contract"]
+        self.assertEqual(contract["execution_owner_state"], "explicit_override")
+        self.assertFalse(contract["session_lock_claimed"])
+
     def test_multiple_assignees_require_explicit_takeover(self):
         transport = StatefulTransport()
         transport.issue["assignees"] = [{"login": "alice"}, {"login": "bob"}]
@@ -302,6 +319,21 @@ class UnknownCreateReconciliationTests(unittest.TestCase):
         result = create_issue(transport, transport.identity(), config(), self._request())
         self.assertEqual(result["outcome"], "unknown")
 
+    def test_candidate_does_not_confirm_creation_attribution(self):
+        transport = StatefulTransport()
+        self._unknown_create(transport)
+        transport.search_response = {
+            "items": [self._candidate()],
+            "total_count": 1,
+            "incomplete_results": False,
+        }
+        result = create_issue(transport, transport.identity(), config(), self._request())
+        self.assertEqual(result["outcome"], "unknown")
+        self.assertEqual(result["reconciliation"]["state"], "candidate")
+        self.assertEqual(result["reconciliation"]["attribution"], "unverified")
+        self.assertEqual(result["reconciliation"]["issue_number"], 80)
+        self.assertIn("candidate_verification", result["reconciliation"])
+
     def test_author_mismatch_candidate_is_not_attributed(self):
         transport = StatefulTransport()
         self._unknown_create(transport)
@@ -483,6 +515,26 @@ class SnapshotContractTests(unittest.TestCase):
         self.assertIn("```markdown\n## Current snapshot\n```", updated)
         self.assertIn("## Current snapshot\n\n- new", updated)
         self.assertNotIn("- old", updated)
+
+    def test_four_backtick_fence_ignores_inner_three_backtick_heading(self):
+        body = "````markdown\n```\n## Current snapshot\n```\n````\n\n## Current snapshot (2026-12-13)\n- old\n"
+        updated = replace_snapshot(body, "- new")
+        self.assertIn("````markdown\n```\n## Current snapshot\n```\n````", updated)
+        self.assertIn("## Current snapshot\n\n- new", updated)
+        self.assertNotIn("- old", updated)
+
+    def test_h1_heading_ends_snapshot_section(self):
+        body = "## Current snapshot\n- old\n# Appendix\nKeep this.\n"
+        updated = replace_snapshot(body, "- new")
+        self.assertIn("## Current snapshot\n\n- new", updated)
+        self.assertIn("# Appendix\nKeep this.", updated)
+        self.assertNotIn("- old", updated)
+
+    def test_unclosed_fence_is_refused(self):
+        body = "```markdown\n## Current snapshot\n- old\n"
+        with self.assertRaises(DevflowError) as raised:
+            replace_snapshot(body, "- new")
+        self.assertEqual(raised.exception.code, POLICY_REFUSED)
 
     def test_missing_snapshot_heading_is_refused(self):
         with self.assertRaises(DevflowError) as raised:

@@ -108,7 +108,7 @@ A write proceeds only when all gates pass:
   - `unknown`: no item verified and at least one is unresolved.
 - A multi-call update reports the actual durable boundary; it is not described as a transaction.
 - Unknown create is never retried. The tool performs a bounded search and checks repository identity, exact title, exact body, author, creation time, `total_count`, and `incomplete_results`:
-  - one attributed candidate -> reconcile requested fields and report the actual outcome;
+  - one candidate -> record its number, field verification, and recovery evidence, but keep `attribution: unverified` and outcome `unknown`; a field match proves the candidate exists, not that this request created it;
   - no match, multiple matches, truncated/incomplete results, unknown author/repository/time/body, or an unavailable search -> unresolved, stop for human confirmation.
 - Unknown update is re-read before any retry: present -> success; absent -> failure; unreadable -> stop.
 - No local write queue, resident service, or idempotency framework is introduced.
@@ -122,10 +122,11 @@ A write proceeds only when all gates pass:
 - Direct edits to lifecycle/risk labels through `--add-label`/`--remove-label` are refused.
 - Dependencies and sub-issues use repository identity, issue number, and stable issue ID. Same-number issues from another repository are reported as foreign and are never treated as local relations. Ambiguous identity stops the relationship write.
 - `--status Done` is a tracker mutation, not engineering review, validation, integration, release, or delivery acceptance. Delivery gates remain Issue #3.
-- Snapshot replacement accepts one `## Current snapshot` heading, optionally with a parenthetical date/qualifier, ignores fenced pseudo-headings, normalizes the heading, and refuses zero or multiple candidates.
+- Snapshot replacement accepts one `## Current snapshot` heading, optionally with a parenthetical date/qualifier. Fence tracking uses the actual marker character and length, so a shorter inner fence does not close a longer outer fence. An H1 or H2 heading ends the section. Unclosed fences, zero candidates, or multiple candidates are refused.
 - Label setup is generated independently for lifecycle and risk authorities. Existing labels are preserved; `color_only` differences are warnings, while `semantic`/`unknown` definition conflicts require `--accept-existing-definitions` or stop with `CONFLICT`.
 - The execution owner contract is checked on every update, including snapshot/lifecycle-only updates. Multiple assignees require explicit `--owner` plus `--take-ownership`; co-assignees are never removed silently.
-- The authenticated actor is credential identity, not an Agent session identity; an assignee is an execution-owner declaration, not session state.
+- Naming the existing assignee does not turn a different authenticated actor into the self owner. A same-name request still requires explicit takeover; evidence distinguishes `self`, `explicit_override`, and `takeover`.
+- The authenticated actor is credential identity, not an Agent session identity; an assignee is an execution-owner declaration, not session state. Shared-account agents still need workflow ownership discipline; detailed handoff is Issue #4. No session lock, database, or central scheduler is introduced.
 
 ## Safety boundaries
 
@@ -146,11 +147,12 @@ python3 -m compileall -q devflow tests
 python3 -m unittest discover -s tests -v
 ```
 
-Actual result on 2026-12-13: **243 tests passed** on Python 3.13.5, including
-47 original Slice B tests plus 35 B1–B10 regression tests. Before the fixes,
+Actual result on 2026-12-13: **249 tests passed** on Python 3.13.5, including
+47 original Slice B tests plus 41 B1–B10 regression tests. Before the fixes,
 the new regression file reproduced 28 failures/errors; after the fixes it
-passes. The evidence retains both logs (`b-regressions-before.log`,
-`b-regressions-after.log`). The tests cover:
+passes. The B2/B5/B10 supplements then reproduced 5 failures/errors before
+their fixes. The evidence retains `b-regressions-before.log`,
+`b-supplements-before.log`, and `b-regressions-after.log`. The tests cover:
 
 - missing/raw/mismatched/insufficient/unknown authorization and permission;
 - native and Compatible create/update;
@@ -174,7 +176,9 @@ passes. The evidence retains both logs (`b-regressions-before.log`,
 - B6 stop-on-first-error and `not_attempted`;
 - B8 independent lifecycle/risk label catalogs;
 - B9 color-only vs semantic/unknown label conflicts;
-- B10 dated, multiple, fenced, and missing snapshot headings.
+- B10 dated, multiple, fenced, four-backtick, H1-boundary, unclosed-fence, and missing snapshot headings;
+- B2 same-name owner conflict and explicit override;
+- B5 candidate-versus-attribution separation.
 
 Evidence: [`docs/evidence/slice-b/`](../evidence/slice-b/).
 

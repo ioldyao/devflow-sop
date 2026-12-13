@@ -703,7 +703,8 @@ def _reconcile_create(
         }
     if len(candidates) == 1:
         return {
-            "state": "matched",
+            "state": "candidate",
+            "attribution": "unverified",
             "query": query,
             "issue_number": candidates[0]["number"],
             "candidate": candidates[0],
@@ -926,6 +927,7 @@ def create_issue(
         )
     started_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     number: int | None = None
+    candidate_pending = False
     try:
         response = transport.create_issue(*_split(full_name), payload)
     except DevflowError as exc:
@@ -937,8 +939,9 @@ def create_issue(
         )
         report.reconciliation = reconciliation
         report.evidence["create_error"] = exc.to_dict()
-        if reconciliation.get("state") == "matched":
+        if reconciliation.get("state") == "candidate":
             number = reconciliation["issue_number"]
+            candidate_pending = True
         else:
             report.warnings.append(
                 "create reconciliation is %s; no issue was confirmed" % reconciliation.get("state")
@@ -955,8 +958,9 @@ def create_issue(
                 transport, identity, request, authorization.actor, started_at
             )
             report.reconciliation = reconciliation
-            if reconciliation.get("state") == "matched":
+            if reconciliation.get("state") == "candidate":
                 number = reconciliation["issue_number"]
+                candidate_pending = True
             else:
                 report.warnings.append(
                     "create reconciliation is %s; no issue was confirmed" % reconciliation.get("state")
@@ -980,6 +984,19 @@ def create_issue(
         risk_field,
         planned["labels"],
     )
+    if candidate_pending:
+        report.reconciliation = report.reconciliation or {}
+        report.reconciliation["candidate_verification"] = {
+            "verified": list(report.verified),
+            "failed": list(report.failed),
+            "unverified": list(report.unverified),
+        }
+        report.warnings.append(
+            "candidate issue #%d matches the search attributes, but this request has no reliable creation-attribution evidence; outcome remains unknown and is not retried"
+            % number
+        )
+        for item in _create_item_names(request, status, planned):
+            report.mark_unverified(item)
     return report.to_dict()
 
 
@@ -1022,21 +1039,39 @@ def _preflight_update_conflicts(
         state = "takeover"
     elif len(assignees) == 1:
         existing = assignees[0]
+        same_owner = existing.casefold() == (request.owner or "").casefold()
+        actor_is_owner = (
+            authenticated_actor is not None
+            and existing.casefold() == authenticated_actor.casefold()
+        )
         if request.owner:
-            if existing.casefold() != request.owner.casefold() and not request.take_ownership:
+            if same_owner and actor_is_owner:
+                state = "self"
+            elif same_owner and not request.take_ownership:
+                raise DevflowError(
+                    CONFLICT,
+                    "naming the existing assignee does not make the authenticated actor its owner; explicit takeover is required",
+                    {
+                        "existing_assignees": assignees,
+                        "requested_owner": request.owner,
+                        "authenticated_actor": authenticated_actor,
+                    },
+                )
+            elif not same_owner and not request.take_ownership:
                 raise DevflowError(
                     CONFLICT,
                     "issue already has a different execution owner; pass explicit ownership takeover to change it",
                     {"existing_assignees": assignees, "requested_owner": request.owner},
                 )
-            state = "self" if existing.casefold() == request.owner.casefold() else "takeover"
+            else:
+                state = "explicit_override" if same_owner else "takeover"
         elif authenticated_actor is None:
             raise DevflowError(
                 CONFLICT,
                 "issue has an execution owner but the authenticated actor is unknown",
                 {"existing_assignees": assignees},
             )
-        elif existing.casefold() != authenticated_actor.casefold():
+        elif not actor_is_owner:
             raise DevflowError(
                 CONFLICT,
                 "issue is owned by another execution owner; explicit takeover or an explicit --owner is required",
@@ -1053,6 +1088,9 @@ def _preflight_update_conflicts(
         "requested_owner": request.owner,
         "take_ownership": request.take_ownership,
         "execution_owner_state": state,
+        "identity_scope": "github_account",
+        "session_lock_claimed": False,
+        "handoff_contract": "Issue #4",
     }
 
 

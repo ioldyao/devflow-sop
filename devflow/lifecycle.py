@@ -51,8 +51,8 @@ SNAPSHOT_HEADING_RE = re.compile(
     r"^##[ \t]+Current snapshot(?:[ \t]*\([^)\n]*\))?[ \t]*$",
     re.IGNORECASE,
 )
-H2_HEADING_RE = re.compile(r"^##[ \t]+")
-FENCE_RE = re.compile(r"^[ \t]*(```+|~~~+)")
+SECTION_END_HEADING_RE = re.compile(r"^#{1,2}[ \t]+")
+FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
 
 
 def validate_status(value: str) -> str:
@@ -167,23 +167,38 @@ def body_sha256(body: str) -> str:
     return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
-def _scan_heading_offsets(body: str, heading_re: re.Pattern[str]) -> list[tuple[int, int]]:
-    """Find heading lines outside fenced code blocks."""
+def _scan_heading_offsets(
+    body: str, heading_re: re.Pattern[str]
+) -> tuple[list[tuple[int, int]], bool]:
+    """Find heading lines outside fenced code blocks.
+
+    Returns offsets and whether every opened fence was closed. Fence closing
+    requires the same character, at least the opening length, and only spaces
+    after the marker.
+    """
     offsets: list[tuple[int, int]] = []
-    fence: str | None = None
+    fence_char: str | None = None
+    fence_length = 0
     position = 0
     for line in body.splitlines(keepends=True):
-        stripped = line.strip()
-        if fence is None:
-            fence_match = FENCE_RE.match(line)
+        plain = line.rstrip("\r\n")
+        if fence_char is None:
+            fence_match = FENCE_RE.match(plain)
             if fence_match:
-                fence = fence_match.group(1)[:3]
-            elif heading_re.match(line.rstrip("\r\n")):
+                marker = fence_match.group(1)
+                fence_char = marker[0]
+                fence_length = len(marker)
+            elif heading_re.match(plain):
                 offsets.append((position, position + len(line)))
-        elif stripped.startswith(fence):
-            fence = None
+        else:
+            close_re = re.compile(
+                r"^[ \t]*%s{%d,}[ \t]*$" % (re.escape(fence_char), fence_length)
+            )
+            if close_re.match(plain):
+                fence_char = None
+                fence_length = 0
         position += len(line)
-    return offsets
+    return offsets, fence_char is None
 
 
 def replace_snapshot(body: str, snapshot: str) -> str:
@@ -196,7 +211,13 @@ def replace_snapshot(body: str, snapshot: str) -> str:
     """
     if not isinstance(snapshot, str):
         raise DevflowError(POLICY_REFUSED, "snapshot must be text", {})
-    candidates = _scan_heading_offsets(body, SNAPSHOT_HEADING_RE)
+    candidates, closed = _scan_heading_offsets(body, SNAPSHOT_HEADING_RE)
+    if not closed:
+        raise DevflowError(
+            POLICY_REFUSED,
+            "a code fence is unclosed; snapshot replacement boundary is ambiguous",
+            {"reason": "snapshot_fence_unclosed"},
+        )
     if not candidates:
         raise DevflowError(
             POLICY_REFUSED,
@@ -210,11 +231,14 @@ def replace_snapshot(body: str, snapshot: str) -> str:
             {"reason": "snapshot_section_ambiguous", "count": len(candidates)},
         )
     start, heading_end = candidates[0]
-    next_headings = [
-        offset
-        for offset in _scan_heading_offsets(body, H2_HEADING_RE)
-        if offset[0] >= heading_end
-    ]
+    next_headings, next_closed = _scan_heading_offsets(body, SECTION_END_HEADING_RE)
+    if not next_closed:
+        raise DevflowError(
+            POLICY_REFUSED,
+            "a code fence is unclosed; snapshot section boundary is ambiguous",
+            {"reason": "snapshot_fence_unclosed"},
+        )
+    next_headings = [offset for offset in next_headings if offset[0] >= heading_end]
     end = next_headings[0][0] if next_headings else len(body)
     section = SNAPSHOT_HEADING + "\n\n" + snapshot.strip() + "\n"
     prefix = body[:start].rstrip()
