@@ -187,6 +187,7 @@ def _repository_payload(transport: Transport, target: Target) -> dict[str, Any]:
             "default_branch": data.get("default_branch"),
             "visibility": data.get("visibility"),
             "has_issues": data.get("has_issues", True),
+            "permissions": data.get("permissions") if isinstance(data.get("permissions"), dict) else None,
         }
     if target.repository_id:
         data = transport.repository_node(target.repository_id)
@@ -201,6 +202,7 @@ def _repository_payload(transport: Transport, target: Target) -> dict[str, Any]:
             "default_branch": (node.get("defaultBranchRef") or {}).get("name"),
             "visibility": node.get("visibility"),
             "has_issues": node.get("hasIssuesEnabled", True),
+            "permissions": None,
         }
     data = transport.rest_get("/repos/%s" % target.full_name)
     if not isinstance(data, dict):
@@ -213,6 +215,7 @@ def _repository_payload(transport: Transport, target: Target) -> dict[str, Any]:
         "default_branch": data.get("default_branch"),
         "visibility": data.get("visibility"),
         "has_issues": data.get("has_issues", True),
+        "permissions": data.get("permissions") if isinstance(data.get("permissions"), dict) else None,
     }
 
 
@@ -304,6 +307,7 @@ def resolve_identity(
             "default_branch": repository.get("default_branch"),
             "visibility": repository.get("visibility"),
             "has_issues": repository.get("has_issues", True),
+            "permissions": repository.get("permissions"),
         },
         remotes=remotes,
         origin=origin,

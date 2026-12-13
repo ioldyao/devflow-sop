@@ -1,6 +1,7 @@
-"""Small explicit CLI for the read-only Slice A tools.
+"""Small explicit CLI for the devflow tools.
 
-No plugin system, no command framework, and no write subcommands.
+Slice A commands are read-only. Slice B write commands are explicit,
+policy-bound operations; there is no plugin system and no command framework.
 """
 
 from __future__ import annotations
@@ -8,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 from typing import Any
 
 from .audit import build_audit
@@ -17,10 +19,13 @@ from .errors import (
     CONFIG_INVALID,
     CONFIG_MISSING,
     IDENTITY_MISMATCH,
+    POLICY_REFUSED,
     TARGET_REQUIRED,
     DevflowError,
 )
 from .identity import resolve_identity
+from .issues import CreateRequest, UpdateRequest, create_issue, update_issue
+from .labels import ensure_labels, preview_labels
 from .status import build_project_status, build_status
 from .transport import GhTransport
 
@@ -34,8 +39,8 @@ def _add_common(parser: argparse.ArgumentParser) -> None:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="devflow", description="read-only devflow Slice A tools")
-    parser.add_argument("--version", action="version", version="devflow Slice A")
+    parser = argparse.ArgumentParser(prog="devflow", description="devflow GitHub-native project tools")
+    parser.add_argument("--version", action="version", version="devflow 0.1.0-slice-b")
     sub = parser.add_subparsers(dest="command", required=True)
 
     config_parser = sub.add_parser("config", help="load and validate project configuration")
@@ -62,6 +67,44 @@ def _parser() -> argparse.ArgumentParser:
         default=[],
         help="multilingual duplicate search term supplied by the Skill; repeatable",
     )
+
+    labels_parser = sub.add_parser("labels", help="preview or explicitly create Compatible-tier labels")
+    _add_common(labels_parser)
+    labels_parser.add_argument("action", nargs="?", default="preview", choices=["preview", "ensure"])
+    labels_parser.add_argument("--authorize", action="store_true", help="explicitly authorize missing-label creation")
+
+    issue_parser = sub.add_parser("issue", help="explicitly create or update one issue")
+    _add_common(issue_parser)
+    issue_parser.add_argument("action", choices=["create", "update"])
+    issue_parser.add_argument("--issue", type=int, help="issue number for update")
+    issue_parser.add_argument("--title")
+    issue_parser.add_argument("--body")
+    issue_parser.add_argument("--body-file")
+    issue_parser.add_argument("--snapshot", help="replacement text for only the Current snapshot section")
+    issue_parser.add_argument("--snapshot-file")
+    issue_parser.add_argument("--type", dest="issue_type", help="native issue type")
+    issue_parser.add_argument("--status", help="canonical lifecycle status")
+    issue_parser.add_argument("--risk", help="canonical risk value: Lightweight, Standard, High-risk")
+    issue_parser.add_argument("--label", action="append", default=[], help="create: label to apply")
+    issue_parser.add_argument("--add-label", action="append", default=[], help="update: label to add")
+    issue_parser.add_argument("--remove-label", action="append", default=[], help="update: label to remove")
+    issue_parser.add_argument("--owner", help="single execution owner login")
+    issue_parser.add_argument("--take-ownership", action="store_true", help="update: replace an existing owner")
+    issue_parser.add_argument("--parent", type=int, help="create: parent issue number")
+    issue_parser.add_argument("--duplicate-of", type=int, help="update: duplicate issue number")
+    issue_parser.add_argument("--add-blocked-by", type=int, action="append", default=[])
+    issue_parser.add_argument("--remove-blocked-by", type=int, action="append", default=[])
+    issue_parser.add_argument("--add-sub-issue", type=int, action="append", default=[])
+    issue_parser.add_argument("--remove-sub-issue", type=int, action="append", default=[])
+    issue_parser.add_argument("--expect-updated-at", help="update: refuse if the issue updated_at differs")
+    issue_parser.add_argument("--expect-body-sha256", help="update: refuse if the body hash differs")
+    issue_parser.add_argument("--search-term", action="append", default=[], help="create: duplicate search term")
+    issue_parser.add_argument(
+        "--allow-duplicate-candidates",
+        action="store_true",
+        help="create: acknowledge known duplicate candidates after review",
+    )
+    issue_parser.add_argument("--authorize", action="store_true", help="explicitly authorize this write")
 
     return parser
 
@@ -192,6 +235,160 @@ def _human_audit(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _human_label_preview(report: dict[str, Any]) -> str:
+    if not report["applicable"]:
+        return "label preview: not applicable\nreason: %s" % report["reason"]
+    lines = ["label preview: %s" % report["repository"]["full_name"]]
+    for item in report["items"]:
+        lines.append(
+            "%s %s (%s)"
+            % (item["state"], item["name"], item.get("action", ""))
+        )
+        if item.get("definition_differs"):
+            lines.append("  existing definition differs; it will be preserved")
+    for warning in report["warnings"]:
+        lines.append("warning: %s" % warning)
+    return "\n".join(lines)
+
+
+def _human_write(report: dict[str, Any]) -> str:
+    lines = [
+        "operation: %s" % report["operation"],
+        "outcome: %s" % report["outcome"],
+        "verified: %s" % (", ".join(report["verified"]) or "none"),
+        "unverified: %s" % (", ".join(report["unverified"]) or "none"),
+        "failed: %s" % (", ".join(report["failed"]) or "none"),
+    ]
+    if report.get("reconciliation"):
+        reconciliation = report["reconciliation"]
+        lines.append(
+            "reconciliation: %s%s"
+            % (
+                reconciliation.get("state"),
+                " (issue #%s)" % reconciliation["issue_number"]
+                if reconciliation.get("issue_number")
+                else "",
+            )
+        )
+    for warning in report["warnings"]:
+        lines.append("warning: %s" % warning)
+    return "\n".join(lines)
+
+
+def _write_exit_code(report: dict[str, Any]) -> int:
+    return {
+        "confirmed_success": 0,
+        "confirmed_failure": 6,
+        "partial_success": 4,
+        "unknown": 5,
+    }.get(report.get("outcome"), 5)
+
+
+def _read_text_option(direct: str | None, file_path: str | None, label: str) -> str | None:
+    if direct is not None and file_path is not None:
+        raise DevflowError(
+            POLICY_REFUSED,
+            "%s and %s-file are mutually exclusive" % (label, label),
+            {"reason": "ambiguous_input"},
+        )
+    if file_path is None:
+        return direct
+    try:
+        return Path(file_path).read_text(encoding="utf-8")
+    except OSError as exc:
+        raise DevflowError(
+            POLICY_REFUSED,
+            "cannot read --%s-file" % label,
+            {"path": file_path, "reason": type(exc).__name__},
+        ) from exc
+
+
+def _issue_request(args: argparse.Namespace) -> tuple[str, Any]:
+    body = _read_text_option(args.body, args.body_file, "body")
+    snapshot = _read_text_option(args.snapshot, args.snapshot_file, "snapshot")
+    if args.action == "create":
+        forbidden = [
+            args.issue is not None,
+            args.add_label,
+            args.remove_label,
+            args.take_ownership,
+            args.duplicate_of is not None,
+            args.add_blocked_by,
+            args.remove_blocked_by,
+            args.add_sub_issue,
+            args.remove_sub_issue,
+            args.expect_updated_at is not None,
+            args.expect_body_sha256 is not None,
+            snapshot is not None,
+        ]
+        if any(forbidden):
+            raise DevflowError(
+                POLICY_REFUSED,
+                "create received options that are valid only for update",
+                {"reason": "invalid_option_combination"},
+            )
+        if body is None:
+            raise DevflowError(
+                POLICY_REFUSED,
+                "create requires --body or --body-file",
+                {"reason": "body_required"},
+            )
+        if not (args.title or "").strip():
+            raise DevflowError(
+                POLICY_REFUSED,
+                "create requires a non-empty --title",
+                {"reason": "title_required"},
+            )
+        return "create", CreateRequest(
+            title=args.title or "",
+            body=body,
+            issue_type=args.issue_type,
+            status=args.status,
+            risk=args.risk,
+            labels=list(args.label),
+            owner=args.owner,
+            parent=args.parent,
+            search_terms=list(args.search_term),
+            allow_duplicate_candidates=args.allow_duplicate_candidates,
+            authorized=args.authorize,
+        )
+    if args.issue is None:
+        raise DevflowError(POLICY_REFUSED, "update requires --issue", {"reason": "issue_required"})
+    if body is not None and snapshot is not None:
+        raise DevflowError(
+            POLICY_REFUSED,
+            "--body/--body-file and --snapshot/--snapshot-file are mutually exclusive",
+            {"reason": "ambiguous_body_update"},
+        )
+    if args.label or args.parent is not None or args.search_term or args.allow_duplicate_candidates:
+        raise DevflowError(
+            POLICY_REFUSED,
+            "update received options that are valid only for create",
+            {"reason": "invalid_option_combination"},
+        )
+    return "update", UpdateRequest(
+        issue_number=args.issue,
+        title=args.title,
+        body=body,
+        snapshot=snapshot,
+        issue_type=args.issue_type,
+        status=args.status,
+        risk=args.risk,
+        add_labels=list(args.add_label),
+        remove_labels=list(args.remove_label),
+        owner=args.owner,
+        take_ownership=args.take_ownership,
+        duplicate_of=args.duplicate_of,
+        add_blocked_by=list(args.add_blocked_by),
+        remove_blocked_by=list(args.remove_blocked_by),
+        add_sub_issues=list(args.add_sub_issue),
+        remove_sub_issues=list(args.remove_sub_issue),
+        expect_updated_at=args.expect_updated_at,
+        expect_body_sha256=args.expect_body_sha256,
+        authorized=args.authorize,
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     config_path = config_path_for_root(args.repo_root, args.config)
@@ -207,6 +404,38 @@ def main(argv: list[str] | None = None) -> int:
             identity = resolve_identity(transport, config, args.repo_root, args.repo)
             _emit(identity.to_dict(), args.json, _human_identity(identity))
             return 0
+
+        if args.command in {"labels", "issue"}:
+            if args.no_policy:
+                raise DevflowError(
+                    POLICY_REFUSED,
+                    "writes require a project policy; raw-facts mode is read-only",
+                    {"reason": "raw_mode_read_only"},
+                )
+            config = _require_config(config_path)
+            transport = GhTransport()
+            identity = resolve_identity(transport, config, args.repo_root, args.repo)
+            if not identity.policy_match:
+                raise DevflowError(
+                    IDENTITY_MISMATCH,
+                    "target repository does not match configured project policy",
+                    identity.policy_mismatch or {},
+                )
+            if args.command == "labels":
+                if args.action == "preview":
+                    result = preview_labels(transport, identity, config)
+                    _emit(result, args.json, _human_label_preview(result))
+                    return 0
+                result = ensure_labels(transport, identity, config, args.authorize)
+                _emit(result, args.json, _human_write(result))
+                return _write_exit_code(result)
+            action, request = _issue_request(args)
+            if action == "create":
+                result = create_issue(transport, identity, config, request)
+            else:
+                result = update_issue(transport, identity, config, request)
+            _emit(result, args.json, _human_write(result))
+            return _write_exit_code(result)
 
         loaded = load_config(config_path)
         config = no_policy_config(str(config_path)) if args.no_policy else _require_config(config_path)

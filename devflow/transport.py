@@ -1,8 +1,10 @@
-"""Minimal read-only GitHub transport over the `gh` CLI.
+"""Minimal GitHub transport over the `gh` CLI.
 
-Only GET REST calls and a fixed allowlist of read-only GraphQL operations are
-exposed. There is deliberately no arbitrary GraphQL document input, no write
-method, no second auth path, and no local queue.
+Reads use GET REST calls and a fixed allowlist of read-only GraphQL
+operations. Writes are limited to explicit, parameter-validated methods for
+issue metadata, labels, field values, sub-issues, and dependencies. There is
+deliberately no arbitrary GraphQL document input, no generic public write
+path, no second auth path, and no local queue.
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ import re
 import subprocess
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol
+from urllib.parse import quote
 
 from .errors import (
     AUTH_MISSING,
@@ -24,6 +27,7 @@ from .errors import (
     PERMISSION_DENIED,
     RATE_LIMITED,
     READ_ONLY_VIOLATION,
+    RESULT_UNKNOWN,
     TEMPORARILY_UNAVAILABLE,
     DevflowError,
 )
@@ -35,7 +39,20 @@ GRAPHQL_QUERIES = {
     "issue_fields": """
 query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
-    issueFields(first: 100) { totalCount }
+    issueFields(first: 100) {
+      totalCount
+      pageInfo { hasNextPage }
+      nodes {
+        __typename
+        ... on IssueFieldSingleSelect {
+          id
+          fullDatabaseId
+          name
+          dataType
+          options { name }
+        }
+      }
+    }
   }
 }
 """.strip(),
@@ -177,6 +194,38 @@ class Transport(Protocol):
     def pull_request_review_decision(self, owner: str, name: str, number: int) -> str | None:
         ...
 
+    def create_issue(self, owner: str, name: str, payload: dict[str, Any]) -> Any:
+        ...
+
+    def update_issue(self, owner: str, name: str, number: int, payload: dict[str, Any]) -> Any:
+        ...
+
+    def create_label(self, owner: str, name: str, label: dict[str, Any]) -> Any:
+        ...
+
+    def add_labels(self, owner: str, name: str, number: int, labels: list[str]) -> Any:
+        ...
+
+    def remove_label(self, owner: str, name: str, number: int, label: str) -> Any:
+        ...
+
+    def set_issue_field_values(
+        self, owner: str, name: str, number: int, values: list[dict[str, Any]], replace: bool = True
+    ) -> Any:
+        ...
+
+    def add_sub_issue(self, owner: str, name: str, number: int, sub_issue_id: int, replace_parent: bool = False) -> Any:
+        ...
+
+    def remove_sub_issue(self, owner: str, name: str, number: int, sub_issue_id: int) -> Any:
+        ...
+
+    def add_blocked_by(self, owner: str, name: str, number: int, issue_id: int) -> Any:
+        ...
+
+    def remove_blocked_by(self, owner: str, name: str, number: int, issue_id: int) -> Any:
+        ...
+
 
 def paginate_pages(
     fetch_page: Callable[[int, int], list[Any]],
@@ -210,7 +259,7 @@ def parse_auth_status(text: str) -> AuthEvidence:
     scopes_match = re.search(r"Token scopes:\s*(.+)", text)
     if scopes_match:
         scopes = re.findall(r"'([^']+)'", scopes_match.group(1))
-    prefix_match = re.search(r"Token:\s+([a-z]{2,4}_)", text)
+    prefix_match = re.search(r"Token:\s+([a-z_]+_)", text)
     if prefix_match:
         prefix = prefix_match.group(1)
         method = {
@@ -218,6 +267,7 @@ def parse_auth_status(text: str) -> AuthEvidence:
             "ghp_": "classic_pat",
             "ghs_": "github_app",
             "ghu_": "user_to_server",
+            "github_pat_": "fine_grained_pat",
         }.get(prefix, "unknown")
     if method == "unknown" and os.environ.get("GITHUB_ACTIONS") and os.environ.get("GITHUB_TOKEN"):
         method = "actions_token"
@@ -309,6 +359,164 @@ def build_graphql_args(binary: str, operation: str, variables: dict[str, Any]) -
     return args
 
 
+WRITE_METHODS = {"POST", "PATCH", "PUT", "DELETE"}
+OWNER_REPO_PART_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
+CREATE_ISSUE_FIELDS = {
+    "title",
+    "body",
+    "type",
+    "status",
+    "labels",
+    "assignees",
+    "issue_field_values",
+    "parent_issue_id",
+    "duplicate_issue_id",
+}
+UPDATE_ISSUE_FIELDS = {
+    "title",
+    "body",
+    "state",
+    "state_reason",
+    "type",
+    "status",
+    "assignees",
+    "duplicate_issue_id",
+}
+LABEL_FIELDS = {"name", "color", "description"}
+FIELD_VALUE_FIELDS = {"field_id", "value"}
+ISSUE_STATUSES = {
+    "Backlog",
+    "Todo",
+    "In progress",
+    "In review",
+    "Done",
+    "Not planned",
+    "Duplicate",
+}
+ISSUE_STATES = {"open", "closed"}
+STATE_REASONS = {"completed", "not_planned", "duplicate", "reopened"}
+
+
+def _positive_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def _nonempty_string(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _validate_owner_repo(owner: str, name: str) -> None:
+    if not _nonempty_string(owner) or not OWNER_REPO_PART_RE.match(owner):
+        raise DevflowError(READ_ONLY_VIOLATION, "invalid repository owner", {"owner": owner})
+    if not _nonempty_string(name) or not OWNER_REPO_PART_RE.match(name):
+        raise DevflowError(READ_ONLY_VIOLATION, "invalid repository name", {"name": name})
+
+
+def _validate_number(number: Any) -> None:
+    if not _positive_int(number):
+        raise DevflowError(READ_ONLY_VIOLATION, "issue number must be a positive integer", {"number": number})
+
+
+def _validate_payload(payload: Any, allowed: set[str]) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        raise DevflowError(READ_ONLY_VIOLATION, "write payload must be an object", {})
+    extra = sorted(set(payload) - allowed)
+    if extra:
+        raise DevflowError(READ_ONLY_VIOLATION, "write payload contains unsupported fields", {"fields": extra})
+    return payload
+
+
+def _validate_string_list(value: Any, field_name: str, max_items: int = 50) -> list[str]:
+    if not isinstance(value, list) or not value:
+        raise DevflowError(READ_ONLY_VIOLATION, "%s must be a non-empty list" % field_name, {})
+    if len(value) > max_items:
+        raise DevflowError(READ_ONLY_VIOLATION, "%s has too many items" % field_name, {"max": max_items})
+    for item in value:
+        if not _nonempty_string(item) or "\n" in item or "\r" in item:
+            raise DevflowError(READ_ONLY_VIOLATION, "%s contains an invalid value" % field_name, {})
+    return value
+
+
+def validate_issue_payload(payload: Any, create: bool) -> dict[str, Any]:
+    allowed = CREATE_ISSUE_FIELDS if create else UPDATE_ISSUE_FIELDS
+    payload = _validate_payload(payload, allowed)
+    if create:
+        if not _nonempty_string(payload.get("title")):
+            raise DevflowError(READ_ONLY_VIOLATION, "create payload requires a title", {})
+    for key in ("title", "body", "type", "status", "state", "state_reason"):
+        if key in payload and not isinstance(payload[key], str):
+            raise DevflowError(READ_ONLY_VIOLATION, "%s must be a string" % key, {})
+    if "body" in payload and payload["body"] is None:
+        raise DevflowError(READ_ONLY_VIOLATION, "body must be a string", {})
+    if "status" in payload and payload["status"] not in ISSUE_STATUSES:
+        raise DevflowError(
+            READ_ONLY_VIOLATION,
+            "status is not a canonical lifecycle value",
+            {"status": payload["status"]},
+        )
+    if "state" in payload and payload["state"] not in ISSUE_STATES:
+        raise DevflowError(
+            READ_ONLY_VIOLATION,
+            "state must be open or closed",
+            {"state": payload["state"]},
+        )
+    if "state_reason" in payload and payload["state_reason"] not in STATE_REASONS:
+        raise DevflowError(
+            READ_ONLY_VIOLATION,
+            "state_reason is not supported",
+            {"state_reason": payload["state_reason"]},
+        )
+    if "type" in payload and not payload["type"].strip():
+        raise DevflowError(READ_ONLY_VIOLATION, "type must not be empty", {})
+    if "title" in payload and not payload["title"].strip():
+        raise DevflowError(READ_ONLY_VIOLATION, "title must not be empty", {})
+    if "labels" in payload:
+        _validate_string_list(payload["labels"], "labels")
+    if "assignees" in payload:
+        assignees = _validate_string_list(payload["assignees"], "assignees", max_items=1)
+        if len(assignees) != 1:
+            raise DevflowError(READ_ONLY_VIOLATION, "exactly one assignee is supported", {})
+    if "issue_field_values" in payload:
+        values = payload["issue_field_values"]
+        if not isinstance(values, list) or not values:
+            raise DevflowError(READ_ONLY_VIOLATION, "issue_field_values must be a non-empty list", {})
+        for item in values:
+            _validate_field_value(item)
+    for key in ("parent_issue_id", "duplicate_issue_id"):
+        if key in payload and not _positive_int(payload[key]):
+            raise DevflowError(READ_ONLY_VIOLATION, "%s must be a positive integer" % key, {})
+    if not create and not payload:
+        raise DevflowError(READ_ONLY_VIOLATION, "update payload is empty", {})
+    return payload
+
+
+def _validate_field_value(item: Any) -> None:
+    if not isinstance(item, dict):
+        raise DevflowError(READ_ONLY_VIOLATION, "issue field value must be an object", {})
+    extra = sorted(set(item) - FIELD_VALUE_FIELDS)
+    if extra:
+        raise DevflowError(READ_ONLY_VIOLATION, "issue field value contains unsupported fields", {"fields": extra})
+    if not _positive_int(item.get("field_id")):
+        raise DevflowError(READ_ONLY_VIOLATION, "issue field value requires a positive field_id", {})
+    value = item.get("value")
+    if isinstance(value, list):
+        if not value or any(not isinstance(entry, (str, int, float)) or isinstance(entry, bool) for entry in value):
+            raise DevflowError(READ_ONLY_VIOLATION, "issue field list value is invalid", {})
+    elif not isinstance(value, (str, int, float)) or isinstance(value, bool):
+        raise DevflowError(READ_ONLY_VIOLATION, "issue field value has an unsupported value type", {})
+
+
+def validate_label_payload(label: Any) -> dict[str, Any]:
+    label = _validate_payload(label, LABEL_FIELDS)
+    if not _nonempty_string(label.get("name")):
+        raise DevflowError(READ_ONLY_VIOLATION, "label requires a name", {})
+    if "color" in label and not _nonempty_string(label["color"]):
+        raise DevflowError(READ_ONLY_VIOLATION, "label color must be a string", {})
+    if "description" in label and not isinstance(label["description"], str):
+        raise DevflowError(READ_ONLY_VIOLATION, "label description must be a string", {})
+    return label
+
+
 class GhTransport:
     def __init__(self, binary: str = "gh", timeout: int = 30):
         self.binary = binary
@@ -363,6 +571,166 @@ class GhTransport:
             return self.rest_get(path, query)
 
         return paginate_pages(fetch, max_pages=max_pages, per_page=per_page)
+
+    def _rest_write(self, method: str, path: str, payload: dict[str, Any] | None = None) -> Any:
+        """Execute one explicit, validated write.
+
+        A 2xx response is not treated as confirmation by callers. A timeout,
+        lost response, 5xx, or unparseable 2xx response is reported as
+        ``RESULT_UNKNOWN`` so the caller reads remote facts before any retry.
+        """
+        if method not in WRITE_METHODS:
+            raise DevflowError(READ_ONLY_VIOLATION, "write method is not allowed", {"method": method})
+        if not path.startswith("/repos/"):
+            raise DevflowError(READ_ONLY_VIOLATION, "write path is outside the repository scope", {"path": path})
+        args = [self.binary, "api", path, "--method", method, "--header", ACCEPT_HEADER]
+        body = None
+        if payload is not None:
+            body = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
+            args.extend(["--input", "-"])
+        try:
+            proc = subprocess.run(
+                args,
+                input=body,
+                capture_output=True,
+                text=True,
+                timeout=self.timeout,
+                check=False,
+                shell=False,
+            )
+        except FileNotFoundError as exc:
+            raise DevflowError(GH_MISSING, "gh CLI is not installed", {"binary": self.binary}) from exc
+        except subprocess.TimeoutExpired as exc:
+            raise DevflowError(
+                RESULT_UNKNOWN,
+                "write request timed out; the remote result is unknown",
+                {"method": method, "path": path, "reason": "timeout"},
+            ) from exc
+        if proc.returncode != 0:
+            error = classify_failure(proc.stderr, proc.stdout, proc.returncode)
+            status = error.detail.get("status")
+            ambiguous = error.code == GH_API_ERROR and (
+                status is None or (isinstance(status, int) and 500 <= status <= 599)
+            )
+            if error.code == TEMPORARILY_UNAVAILABLE or ambiguous:
+                raise DevflowError(
+                    RESULT_UNKNOWN,
+                    "write request failed in a way that may still have applied; the remote result is unknown",
+                    {"method": method, "path": path, "status": status, "cause": error.code},
+                ) from error
+            raise error
+        if not proc.stdout.strip():
+            return None
+        try:
+            return json.loads(proc.stdout)
+        except json.JSONDecodeError as exc:
+            raise DevflowError(
+                RESULT_UNKNOWN,
+                "write response could not be parsed; the remote result is unknown",
+                {"method": method, "path": path},
+            ) from exc
+
+    def create_issue(self, owner: str, name: str, payload: dict[str, Any]) -> Any:
+        _validate_owner_repo(owner, name)
+        validated = validate_issue_payload(payload, create=True)
+        return self._rest_write("POST", "/repos/%s/%s/issues" % (owner, name), validated)
+
+    def update_issue(self, owner: str, name: str, number: int, payload: dict[str, Any]) -> Any:
+        _validate_owner_repo(owner, name)
+        _validate_number(number)
+        validated = validate_issue_payload(payload, create=False)
+        return self._rest_write(
+            "PATCH", "/repos/%s/%s/issues/%d" % (owner, name, number), validated
+        )
+
+    def create_label(self, owner: str, name: str, label: dict[str, Any]) -> Any:
+        _validate_owner_repo(owner, name)
+        validated = validate_label_payload(label)
+        return self._rest_write("POST", "/repos/%s/%s/labels" % (owner, name), validated)
+
+    def add_labels(self, owner: str, name: str, number: int, labels: list[str]) -> Any:
+        _validate_owner_repo(owner, name)
+        _validate_number(number)
+        validated = _validate_string_list(labels, "labels")
+        return self._rest_write(
+            "POST",
+            "/repos/%s/%s/issues/%d/labels" % (owner, name, number),
+            {"labels": validated},
+        )
+
+    def remove_label(self, owner: str, name: str, number: int, label: str) -> Any:
+        _validate_owner_repo(owner, name)
+        _validate_number(number)
+        if not _nonempty_string(label):
+            raise DevflowError(READ_ONLY_VIOLATION, "label name is required", {})
+        return self._rest_write(
+            "DELETE",
+            "/repos/%s/%s/issues/%d/labels/%s" % (owner, name, number, quote(label, safe="")),
+            None,
+        )
+
+    def set_issue_field_values(
+        self, owner: str, name: str, number: int, values: list[dict[str, Any]], replace: bool = True
+    ) -> Any:
+        _validate_owner_repo(owner, name)
+        _validate_number(number)
+        if not isinstance(values, list) or not values:
+            raise DevflowError(READ_ONLY_VIOLATION, "issue_field_values must be a non-empty list", {})
+        for item in values:
+            _validate_field_value(item)
+        method = "PUT" if replace else "POST"
+        return self._rest_write(
+            method,
+            "/repos/%s/%s/issues/%d/issue-field-values" % (owner, name, number),
+            {"issue_field_values": values},
+        )
+
+    def add_sub_issue(
+        self, owner: str, name: str, number: int, sub_issue_id: int, replace_parent: bool = False
+    ) -> Any:
+        _validate_owner_repo(owner, name)
+        _validate_number(number)
+        if not _positive_int(sub_issue_id):
+            raise DevflowError(READ_ONLY_VIOLATION, "sub_issue_id must be a positive integer", {})
+        payload: dict[str, Any] = {"sub_issue_id": sub_issue_id}
+        if replace_parent:
+            payload["replace_parent"] = True
+        return self._rest_write(
+            "POST", "/repos/%s/%s/issues/%d/sub_issues" % (owner, name, number), payload
+        )
+
+    def remove_sub_issue(self, owner: str, name: str, number: int, sub_issue_id: int) -> Any:
+        _validate_owner_repo(owner, name)
+        _validate_number(number)
+        if not _positive_int(sub_issue_id):
+            raise DevflowError(READ_ONLY_VIOLATION, "sub_issue_id must be a positive integer", {})
+        return self._rest_write(
+            "DELETE",
+            "/repos/%s/%s/issues/%d/sub_issue" % (owner, name, number),
+            {"sub_issue_id": sub_issue_id},
+        )
+
+    def add_blocked_by(self, owner: str, name: str, number: int, issue_id: int) -> Any:
+        _validate_owner_repo(owner, name)
+        _validate_number(number)
+        if not _positive_int(issue_id):
+            raise DevflowError(READ_ONLY_VIOLATION, "issue_id must be a positive integer", {})
+        return self._rest_write(
+            "POST",
+            "/repos/%s/%s/issues/%d/dependencies/blocked_by" % (owner, name, number),
+            {"issue_id": issue_id},
+        )
+
+    def remove_blocked_by(self, owner: str, name: str, number: int, issue_id: int) -> Any:
+        _validate_owner_repo(owner, name)
+        _validate_number(number)
+        if not _positive_int(issue_id):
+            raise DevflowError(READ_ONLY_VIOLATION, "issue_id must be a positive integer", {})
+        return self._rest_write(
+            "DELETE",
+            "/repos/%s/%s/issues/%d/dependencies/blocked_by/%d" % (owner, name, number, issue_id),
+            None,
+        )
 
     def _graphql_operation(self, operation: str, variables: dict[str, Any]) -> dict[str, Any]:
         args = build_graphql_args(self.binary, operation, variables)

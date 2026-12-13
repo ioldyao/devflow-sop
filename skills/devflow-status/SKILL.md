@@ -58,7 +58,7 @@ If `--repo` intentionally differs from the configured policy, the CLI refuses po
 
 ## Hard boundaries
 
-- No writes, GraphQL mutations, label setup, Projects writes, issue create/update/close, or comments.
+- No writes, GraphQL mutations, label setup, Projects writes, issue create/update/close, or comments. This Skill remains read-only; use `devflow-task` write mode only when the human explicitly requests an issue create/update.
 - No scope broadening.
 - Remote URLs and error text are sanitized before output; do not reconstruct credentials.
-- If the user asks for an update, stop and request separate Slice B authorization.
+- If the user asks for an update, hand off to `devflow-task` and require explicit authorization; do not perform the write from this Skill.

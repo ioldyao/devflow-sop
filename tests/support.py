@@ -39,6 +39,7 @@ def make_identity(repository: dict[str, Any] | None = None, remotes: list[GitRem
         "default_branch": repo.get("default_branch"),
         "visibility": repo.get("visibility"),
         "has_issues": repo.get("has_issues", True),
+        "permissions": repo.get("permissions"),
     }
     remote_list = remotes if remotes is not None else [
         GitRemote(
@@ -70,12 +71,15 @@ class MockTransport:
         graphql_routes: dict[str, Any] | None = None,
         list_routes: dict[str, Any] | None = None,
         auth: AuthEvidence | None = None,
+        write_routes: dict[tuple[str, str], Any] | None = None,
     ):
         self.routes = routes or {}
         self.graphql_routes = graphql_routes or {}
         self.list_routes = list_routes or {}
+        self.write_routes = write_routes or {}
         self.auth = auth or AuthEvidence(method="oauth", actor="octocat", scopes=["repo"])
         self.calls: list[tuple[Any, ...]] = []
+        self.write_calls: list[tuple[str, str, Any]] = []
 
     def rest_get(self, path: str, params: dict[str, Any] | None = None) -> Any:
         self.calls.append(("rest_get", path, params))
@@ -178,6 +182,78 @@ class MockTransport:
             pull = (value.get("repository") or {}).get("pullRequest") or {}
             return pull.get("reviewDecision")
         raise DevflowError(NOT_FOUND, "review decision fixture shape invalid", {})
+
+    def _write(self, method: str, path: str, payload: Any = None) -> Any:
+        self.calls.append(("write", method, path, payload))
+        self.write_calls.append((method, path, payload))
+        value = self.write_routes.get((method, path))
+        if value is None:
+            raise DevflowError(NOT_FOUND, "write fixture route not found", {"method": method, "path": path})
+        if isinstance(value, DevflowError):
+            raise value
+        if callable(value):
+            return value(payload)
+        return value
+
+    def create_issue(self, owner: str, name: str, payload: dict[str, Any]) -> Any:
+        return self._write("POST", "/repos/%s/%s/issues" % (owner, name), payload)
+
+    def update_issue(self, owner: str, name: str, number: int, payload: dict[str, Any]) -> Any:
+        return self._write("PATCH", "/repos/%s/%s/issues/%d" % (owner, name, number), payload)
+
+    def create_label(self, owner: str, name: str, label: dict[str, Any]) -> Any:
+        return self._write("POST", "/repos/%s/%s/labels" % (owner, name), label)
+
+    def add_labels(self, owner: str, name: str, number: int, labels: list[str]) -> Any:
+        return self._write(
+            "POST", "/repos/%s/%s/issues/%d/labels" % (owner, name, number), {"labels": labels}
+        )
+
+    def remove_label(self, owner: str, name: str, number: int, label: str) -> Any:
+        return self._write(
+            "DELETE", "/repos/%s/%s/issues/%d/labels/%s" % (owner, name, number, label), None
+        )
+
+    def set_issue_field_values(
+        self, owner: str, name: str, number: int, values: list[dict[str, Any]], replace: bool = True
+    ) -> Any:
+        method = "PUT" if replace else "POST"
+        return self._write(
+            method,
+            "/repos/%s/%s/issues/%d/issue-field-values" % (owner, name, number),
+            {"issue_field_values": values},
+        )
+
+    def add_sub_issue(
+        self, owner: str, name: str, number: int, sub_issue_id: int, replace_parent: bool = False
+    ) -> Any:
+        payload = {"sub_issue_id": sub_issue_id}
+        if replace_parent:
+            payload["replace_parent"] = True
+        return self._write(
+            "POST", "/repos/%s/%s/issues/%d/sub_issues" % (owner, name, number), payload
+        )
+
+    def remove_sub_issue(self, owner: str, name: str, number: int, sub_issue_id: int) -> Any:
+        return self._write(
+            "DELETE",
+            "/repos/%s/%s/issues/%d/sub_issue" % (owner, name, number),
+            {"sub_issue_id": sub_issue_id},
+        )
+
+    def add_blocked_by(self, owner: str, name: str, number: int, issue_id: int) -> Any:
+        return self._write(
+            "POST",
+            "/repos/%s/%s/issues/%d/dependencies/blocked_by" % (owner, name, number),
+            {"issue_id": issue_id},
+        )
+
+    def remove_blocked_by(self, owner: str, name: str, number: int, issue_id: int) -> Any:
+        return self._write(
+            "DELETE",
+            "/repos/%s/%s/issues/%d/dependencies/blocked_by/%d" % (owner, name, number, issue_id),
+            None,
+        )
 
     def auth_evidence(self) -> AuthEvidence:
         self.calls.append(("auth_evidence",))
