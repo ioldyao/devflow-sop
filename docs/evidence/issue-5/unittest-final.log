@@ -176,6 +176,7 @@ test_build_rejects_source_symlink (test_installation_contract.DistributionTests.
 test_build_rejects_unexpected_payload_path (test_installation_contract.DistributionTests.test_build_rejects_unexpected_payload_path) ... ok
 test_build_rejects_unsafe_source_path_component (test_installation_contract.DistributionTests.test_build_rejects_unsafe_source_path_component) ... ok
 test_build_uses_commit_bytes_not_dirty_worktree (test_installation_contract.DistributionTests.test_build_uses_commit_bytes_not_dirty_worktree) ... ok
+test_prior_inventory_and_installed_tree_errors_are_typed (test_installation_contract.DistributionTests.test_prior_inventory_and_installed_tree_errors_are_typed) ... ok
 test_verify_and_determinism (test_installation_contract.DistributionTests.test_verify_and_determinism) ... ok
 test_verify_rejects_extra_file (test_installation_contract.DistributionTests.test_verify_rejects_extra_file) ... ok
 test_verify_rejects_pin_mismatch (test_installation_contract.DistributionTests.test_verify_rejects_pin_mismatch) ... ok
@@ -184,6 +185,9 @@ test_unknown_field_and_unsupported_schema (test_installation_contract.ManifestDo
 test_cli_install_over_existing_version_refuses (test_installation_lifecycle.LifecycleTests.test_cli_install_over_existing_version_refuses) ... ok
 test_cli_resume_install_after_partial_payload (test_installation_lifecycle.LifecycleTests.test_cli_resume_install_after_partial_payload) ... ok
 test_cli_resume_journal_only_completed_upgrade (test_installation_lifecycle.LifecycleTests.test_cli_resume_journal_only_completed_upgrade) ... ok
+test_cli_resume_uninstall_requires_apply (test_installation_lifecycle.LifecycleTests.test_cli_resume_uninstall_requires_apply) ... ok
+test_cli_upgrade_refuses_forged_manifest_records (test_installation_lifecycle.LifecycleTests.test_cli_upgrade_refuses_forged_manifest_records) ... ok
+test_cli_upgrade_requires_explicit_prior_baseline (test_installation_lifecycle.LifecycleTests.test_cli_upgrade_requires_explicit_prior_baseline) ... ok
 test_configured_init_uses_observed_identity (test_installation_lifecycle.LifecycleTests.test_configured_init_uses_observed_identity) ... ok
 test_doctor_rejects_manifest_omitting_inventory_files (test_installation_lifecycle.LifecycleTests.test_doctor_rejects_manifest_omitting_inventory_files) ... ok
 test_doctor_reports_independent_baseline (test_installation_lifecycle.LifecycleTests.test_doctor_reports_independent_baseline) ... ok
@@ -212,7 +216,9 @@ test_manifest_appearing_after_preflight_is_not_overwritten (test_installation_li
 test_manifest_hash_mismatch_is_invalid (test_installation_lifecycle.LifecycleTests.test_manifest_hash_mismatch_is_invalid) ... ok
 test_manifest_write_failure_reports_metadata_boundary (test_installation_lifecycle.LifecycleTests.test_manifest_write_failure_reports_metadata_boundary) ... ok
 test_no_clobber_when_target_appears (test_installation_lifecycle.LifecycleTests.test_no_clobber_when_target_appears) ... ok
+test_non_directory_metadata_parent_is_reported (test_installation_lifecycle.LifecycleTests.test_non_directory_metadata_parent_is_reported) ... ok
 test_operation_level_manifest_race_is_not_overwritten (test_installation_lifecycle.LifecycleTests.test_operation_level_manifest_race_is_not_overwritten) ... ok
+test_prior_manifest_must_match_prior_inventory (test_installation_lifecycle.LifecycleTests.test_prior_manifest_must_match_prior_inventory) ... ok
 test_resume_install_after_confirmed_created_file (test_installation_lifecycle.LifecycleTests.test_resume_install_after_confirmed_created_file) ... ok
 test_resume_install_after_distribution_metadata_written (test_installation_lifecycle.LifecycleTests.test_resume_install_after_distribution_metadata_written) ... ok
 test_resume_journal_only_after_completed_install (test_installation_lifecycle.LifecycleTests.test_resume_journal_only_after_completed_install) ... ok
@@ -226,8 +232,10 @@ test_symlink_destination_refused (test_installation_lifecycle.LifecycleTests.tes
 test_symlinked_devflow_metadata_is_refused (test_installation_lifecycle.LifecycleTests.test_symlinked_devflow_metadata_is_refused) ... ok
 test_symlinked_installation_manifest_is_refused (test_installation_lifecycle.LifecycleTests.test_symlinked_installation_manifest_is_refused) ... ok
 test_template_init_does_not_create_config (test_installation_lifecycle.LifecycleTests.test_template_init_does_not_create_config) ... ok
+test_uninstall_completes_when_distribution_metadata_is_already_absent (test_installation_lifecycle.LifecycleTests.test_uninstall_completes_when_distribution_metadata_is_already_absent) ... ok
 test_uninstall_failure_retains_manifest (test_installation_lifecycle.LifecycleTests.test_uninstall_failure_retains_manifest) ... ok
 test_uninstall_preserves_modified_file_and_manifest (test_installation_lifecycle.LifecycleTests.test_uninstall_preserves_modified_file_and_manifest) ... ok
+test_uninstall_with_no_deletable_files_does_not_write_invalid_journal (test_installation_lifecycle.LifecycleTests.test_uninstall_with_no_deletable_files_does_not_write_invalid_journal) ... ok
 test_unowned_identical_bytes_are_not_adopted (test_installation_lifecycle.LifecycleTests.test_unowned_identical_bytes_are_not_adopted) ... ok
 test_upgrade_failure_keeps_journal (test_installation_lifecycle.LifecycleTests.test_upgrade_failure_keeps_journal) ... ok
 test_upgrade_replaces_and_deletes_obsolete (test_installation_lifecycle.LifecycleTests.test_upgrade_replaces_and_deletes_obsolete) ... ok
@@ -464,6 +472,6 @@ test_unknown_patch_result_verified_by_post_read (test_writes.UpdateTests.test_un
 test_update_native_status_and_snapshot_only (test_writes.UpdateTests.test_update_native_status_and_snapshot_only) ... ok
 
 ----------------------------------------------------------------------
-Ran 464 tests in 46.649s
+Ran 472 tests in 51.100s
 
 OK
