@@ -1,6 +1,6 @@
 # Issue #5 — project-local installation implementation
 
-Status: **implemented locally; independent final review pending.** Implementation and P1–P8 safety commit: `523c980027ca5fc8caf297bf7a88b8681f43e737`. No real-user project installation, global host mutation, plugin installation, GitHub lifecycle write, release, merge, or Issue #6 work was performed.
+Status: **implemented locally; independent final review pending.** Implementation and P1–P8 safety commit: `965468a1657fa6e098b55d3c0b97d65849a6c144`. No real-user project installation, global host mutation, plugin installation, GitHub lifecycle write, release, merge, or Issue #6 work was performed.
 
 - Design: [`../specs/issue-5-portable-installation-design.md`](../specs/issue-5-portable-installation-design.md)
 - Schemas: [`../specs/issue-5-installation-manifest-schema.md`](../specs/issue-5-installation-manifest-schema.md)

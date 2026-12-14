@@ -1,15 +1,15 @@
 ### build-a
-$ /usr/bin/python3 -m devflow distribution build --root <repo> --output <temp-project>/dist-a --version 0.2.0-e2e-a --source-commit 523c980027ca5fc8caf297bf7a88b8681f43e737 --json
+$ /usr/bin/python3 -m devflow distribution build --root <repo> --output <temp-project>/dist-a --version 0.2.0-e2e-a --source-commit 965468a1657fa6e098b55d3c0b97d65849a6c144 --json
 (cwd <repo>) -> 0
 
-      "sha256": "79565a3dcbd899416192a43d6beef5965bdd675b84a32cd84f25423cc96047c4",
-      "size": 23799
+      "sha256": "afa3b760985c9c0ada138c8b0f8751e9d32426776e1ad55832440dbf411d5719",
+      "size": 25979
     },
     {
       "path": ".devflow/kit/devflow/installation_cli.py",
       "role": "tool",
-      "sha256": "be6edcf2da23350f1218cb8e4be66591bb64ca82c3a3cb91ce7dd997cfac65e7",
-      "size": 10325
+      "sha256": "f67932cf1a180be9434afe2bbacf73cf36fef102cc232650b80e95f8263339f1",
+      "size": 10562
     },
     {
       "path": ".devflow/kit/devflow/installation_contract.py",
@@ -123,22 +123,22 @@ $ /usr/bin/python3 -m devflow distribution build --root <repo> --output <temp-pr
   "output": "<temp-project>/dist-a",
   "root": "<temp-project>/dist-a",
   "schema": "devflow.distribution/v1",
-  "source_commit": "523c980027ca5fc8caf297bf7a88b8681f43e737",
+  "source_commit": "965468a1657fa6e098b55d3c0b97d65849a6c144",
   "version": "0.2.0-e2e-a"
 }
 
 ### build-b
-$ /usr/bin/python3 -m devflow distribution build --root <temp-project>/source-b --output <temp-project>/dist-b --version 0.2.0-e2e-b --source-commit 4c4f618980d998d795ec5b02d4b58cad0476a48a --json
+$ /usr/bin/python3 -m devflow distribution build --root <temp-project>/source-b --output <temp-project>/dist-b --version 0.2.0-e2e-b --source-commit fe18ba4bc56d7473560b91ed87394b6529c23eee --json
 (cwd <repo>) -> 0
 
-      "sha256": "79565a3dcbd899416192a43d6beef5965bdd675b84a32cd84f25423cc96047c4",
-      "size": 23799
+      "sha256": "afa3b760985c9c0ada138c8b0f8751e9d32426776e1ad55832440dbf411d5719",
+      "size": 25979
     },
     {
       "path": ".devflow/kit/devflow/installation_cli.py",
       "role": "tool",
-      "sha256": "be6edcf2da23350f1218cb8e4be66591bb64ca82c3a3cb91ce7dd997cfac65e7",
-      "size": 10325
+      "sha256": "f67932cf1a180be9434afe2bbacf73cf36fef102cc232650b80e95f8263339f1",
+      "size": 10562
     },
     {
       "path": ".devflow/kit/devflow/installation_contract.py",
@@ -252,12 +252,12 @@ $ /usr/bin/python3 -m devflow distribution build --root <temp-project>/source-b 
   "output": "<temp-project>/dist-b",
   "root": "<temp-project>/dist-b",
   "schema": "devflow.distribution/v1",
-  "source_commit": "4c4f618980d998d795ec5b02d4b58cad0476a48a",
+  "source_commit": "fe18ba4bc56d7473560b91ed87394b6529c23eee",
   "version": "0.2.0-e2e-b"
 }
 
 ### install-dry-run
-$ /usr/bin/python3 -m devflow install --project-root <temp-project>/project --source <temp-project>/dist-a --version 0.2.0-e2e-a --source-commit 523c980027ca5fc8caf297bf7a88b8681f43e737 --json
+$ /usr/bin/python3 -m devflow install --project-root <temp-project>/project --source <temp-project>/dist-a --version 0.2.0-e2e-a --source-commit 965468a1657fa6e098b55d3c0b97d65849a6c144 --json
 (cwd <repo>) -> 0
 ": 11171,
       "state": "absent"
@@ -391,13 +391,13 @@ $ /usr/bin/python3 -m devflow install --project-root <temp-project>/project --so
   "operation": "install",
   "outcome": "dry_run",
   "project_root": "<temp-project>/project",
-  "source_commit": "523c980027ca5fc8caf297bf7a88b8681f43e737",
+  "source_commit": "965468a1657fa6e098b55d3c0b97d65849a6c144",
   "version": "0.2.0-e2e-a",
   "writes_performed": false
 }
 
 ### install-apply
-$ /usr/bin/python3 -m devflow install --project-root <temp-project>/project --source <temp-project>/dist-a --version 0.2.0-e2e-a --source-commit 523c980027ca5fc8caf297bf7a88b8681f43e737 --apply --json
+$ /usr/bin/python3 -m devflow install --project-root <temp-project>/project --source <temp-project>/dist-a --version 0.2.0-e2e-a --source-commit 965468a1657fa6e098b55d3c0b97d65849a6c144 --apply --json
 (cwd <repo>) -> 0
  {
       "path": ".devflow/kit/devflow/installation_contract.py",
@@ -629,8 +629,8 @@ ath": ".devflow/kit/devflow/manifest.py",
   "local_consistency": "valid",
   "manifest": {
     "kit": {
-      "distribution_sha256": "f89a623c8f005a7ed9d0e93000353b656ab0300da3e13686b12293004992a042",
-      "source_commit": "523c980027ca5fc8caf297bf7a88b8681f43e737",
+      "distribution_sha256": "6afca1039a3ba17832fba37c41db05eb103a0e3e1192ff61c9d9aeb89cbe8557",
+      "source_commit": "965468a1657fa6e098b55d3c0b97d65849a6c144",
       "version": "0.2.0-e2e-a"
     },
     "state": "schema_valid"
@@ -697,7 +697,7 @@ $ /usr/bin/python3 <temp-project>/project/.devflow/bin/devflow.py init --templat
 }
 
 ### upgrade-dry-run
-$ /usr/bin/python3 <temp-project>/project/.devflow/bin/devflow.py upgrade --project-root <temp-project>/project --source <temp-project>/dist-b --version 0.2.0-e2e-b --source-commit 4c4f618980d998d795ec5b02d4b58cad0476a48a --prior-source <temp-project>/dist-a --json
+$ /usr/bin/python3 <temp-project>/project/.devflow/bin/devflow.py upgrade --project-root <temp-project>/project --source <temp-project>/dist-b --version 0.2.0-e2e-b --source-commit fe18ba4bc56d7473560b91ed87394b6529c23eee --prior-source <temp-project>/dist-a --json
 (cwd <temp-project>/project) -> 0
 : 12463
     },
@@ -828,13 +828,13 @@ $ /usr/bin/python3 <temp-project>/project/.devflow/bin/devflow.py upgrade --proj
   "operation": "upgrade",
   "outcome": "dry_run",
   "project_root": "<temp-project>/project",
-  "source_commit": "4c4f618980d998d795ec5b02d4b58cad0476a48a",
+  "source_commit": "fe18ba4bc56d7473560b91ed87394b6529c23eee",
   "to_version": "0.2.0-e2e-b",
   "writes_performed": false
 }
 
 ### upgrade-apply
-$ /usr/bin/python3 <temp-project>/project/.devflow/bin/devflow.py upgrade --project-root <temp-project>/project --source <temp-project>/dist-b --version 0.2.0-e2e-b --source-commit 4c4f618980d998d795ec5b02d4b58cad0476a48a --prior-source <temp-project>/dist-a --apply --json
+$ /usr/bin/python3 <temp-project>/project/.devflow/bin/devflow.py upgrade --project-root <temp-project>/project --source <temp-project>/dist-b --version 0.2.0-e2e-b --source-commit fe18ba4bc56d7473560b91ed87394b6529c23eee --prior-source <temp-project>/dist-a --apply --json
 (cwd <temp-project>/project) -> 0
 tate": "verified"
     },
@@ -1063,8 +1063,8 @@ te": "verified"
   "local_consistency": "valid",
   "manifest": {
     "kit": {
-      "distribution_sha256": "4e5112c39fb1a3210a24cdec517ff6c6b4fa5702d4db913d00216307d64790c2",
-      "source_commit": "4c4f618980d998d795ec5b02d4b58cad0476a48a",
+      "distribution_sha256": "2b6faf5f7c710d141ed75a73467abd98a3ae1e05ca0b4b0660ded5db1f638705",
+      "source_commit": "fe18ba4bc56d7473560b91ed87394b6529c23eee",
       "version": "0.2.0-e2e-b"
     },
     "state": "schema_valid"
@@ -1211,8 +1211,8 @@ te": "verified"
   "local_consistency": "valid",
   "manifest": {
     "kit": {
-      "distribution_sha256": "4e5112c39fb1a3210a24cdec517ff6c6b4fa5702d4db913d00216307d64790c2",
-      "source_commit": "4c4f618980d998d795ec5b02d4b58cad0476a48a",
+      "distribution_sha256": "2b6faf5f7c710d141ed75a73467abd98a3ae1e05ca0b4b0660ded5db1f638705",
+      "source_commit": "fe18ba4bc56d7473560b91ed87394b6529c23eee",
       "version": "0.2.0-e2e-b"
     },
     "state": "schema_valid"
@@ -1359,8 +1359,8 @@ tate": "verified"
   "local_consistency": "valid",
   "manifest": {
     "kit": {
-      "distribution_sha256": "4e5112c39fb1a3210a24cdec517ff6c6b4fa5702d4db913d00216307d64790c2",
-      "source_commit": "4c4f618980d998d795ec5b02d4b58cad0476a48a",
+      "distribution_sha256": "2b6faf5f7c710d141ed75a73467abd98a3ae1e05ca0b4b0660ded5db1f638705",
+      "source_commit": "fe18ba4bc56d7473560b91ed87394b6529c23eee",
       "version": "0.2.0-e2e-b"
     },
     "state": "schema_valid"
@@ -1542,7 +1542,7 @@ ool",
     }
   ],
   "project_root": "<temp-project>/clone",
-  "source_commit": "4c4f618980d998d795ec5b02d4b58cad0476a48a",
+  "source_commit": "fe18ba4bc56d7473560b91ed87394b6529c23eee",
   "version": "0.2.0-e2e-b",
   "writes_performed": false
 }
@@ -1678,24 +1678,24 @@ $ /usr/bin/python3 <temp-project>/clone/.devflow/bin/devflow.py uninstall --proj
     }
   ],
   "project_root": "<temp-project>/clone",
-  "source_commit": "4c4f618980d998d795ec5b02d4b58cad0476a48a",
+  "source_commit": "fe18ba4bc56d7473560b91ed87394b6529c23eee",
   "version": "0.2.0-e2e-b",
   "writes_performed": true
 }
 
 ### verify-a
-$ /usr/bin/python3 -m devflow distribution verify --root <temp-project>/dist-a --version 0.2.0-e2e-a --source-commit 523c980027ca5fc8caf297bf7a88b8681f43e737 --json
+$ /usr/bin/python3 -m devflow distribution verify --root <temp-project>/dist-a --version 0.2.0-e2e-a --source-commit 965468a1657fa6e098b55d3c0b97d65849a6c144 --json
 (cwd <repo>) -> 0
 vflow/installation_apply.py",
       "role": "tool",
-      "sha256": "79565a3dcbd899416192a43d6beef5965bdd675b84a32cd84f25423cc96047c4",
-      "size": 23799
+      "sha256": "afa3b760985c9c0ada138c8b0f8751e9d32426776e1ad55832440dbf411d5719",
+      "size": 25979
     },
     {
       "path": ".devflow/kit/devflow/installation_cli.py",
       "role": "tool",
-      "sha256": "be6edcf2da23350f1218cb8e4be66591bb64ca82c3a3cb91ce7dd997cfac65e7",
-      "size": 10325
+      "sha256": "f67932cf1a180be9434afe2bbacf73cf36fef102cc232650b80e95f8263339f1",
+      "size": 10562
     },
     {
       "path": ".devflow/kit/devflow/installation_contract.py",
@@ -1808,23 +1808,23 @@ vflow/installation_apply.py",
   ],
   "root": "<temp-project>/dist-a",
   "schema": "devflow.distribution/v1",
-  "source_commit": "523c980027ca5fc8caf297bf7a88b8681f43e737",
+  "source_commit": "965468a1657fa6e098b55d3c0b97d65849a6c144",
   "version": "0.2.0-e2e-a"
 }
 
 ### verify-b
-$ /usr/bin/python3 -m devflow distribution verify --root <temp-project>/dist-b --version 0.2.0-e2e-b --source-commit 4c4f618980d998d795ec5b02d4b58cad0476a48a --json
+$ /usr/bin/python3 -m devflow distribution verify --root <temp-project>/dist-b --version 0.2.0-e2e-b --source-commit fe18ba4bc56d7473560b91ed87394b6529c23eee --json
 (cwd <repo>) -> 0
 vflow/installation_apply.py",
       "role": "tool",
-      "sha256": "79565a3dcbd899416192a43d6beef5965bdd675b84a32cd84f25423cc96047c4",
-      "size": 23799
+      "sha256": "afa3b760985c9c0ada138c8b0f8751e9d32426776e1ad55832440dbf411d5719",
+      "size": 25979
     },
     {
       "path": ".devflow/kit/devflow/installation_cli.py",
       "role": "tool",
-      "sha256": "be6edcf2da23350f1218cb8e4be66591bb64ca82c3a3cb91ce7dd997cfac65e7",
-      "size": 10325
+      "sha256": "f67932cf1a180be9434afe2bbacf73cf36fef102cc232650b80e95f8263339f1",
+      "size": 10562
     },
     {
       "path": ".devflow/kit/devflow/installation_contract.py",
@@ -1937,7 +1937,7 @@ vflow/installation_apply.py",
   ],
   "root": "<temp-project>/dist-b",
   "schema": "devflow.distribution/v1",
-  "source_commit": "4c4f618980d998d795ec5b02d4b58cad0476a48a",
+  "source_commit": "fe18ba4bc56d7473560b91ed87394b6529c23eee",
   "version": "0.2.0-e2e-b"
 }
 

@@ -4,7 +4,7 @@ Status: **local and isolated filesystem evidence; no real user project, global h
 
 - Design review HEAD: `14e060cfd668d01797d60dacb388e4f54b67faed`
 - Design closeout commit: `18606d85fe000c67cdf6373c15c98bb7a97040be`
-- Implementation and P1–P8 safety commit: `523c980027ca5fc8caf297bf7a88b8681f43e737`
+- Implementation and P1–P8 safety commit: `965468a1657fa6e098b55d3c0b97d65849a6c144`
 - Environment: Linux/WSL2, Python 3.13.5, Git 2.47.3, `gh` 2.46.0, Claude Code 2.1.296
 - Python 3.10: **not available** on this host; no Python 3.10 execution is claimed.
 
@@ -34,12 +34,12 @@ The harness built two fixed local distributions from the canonical source (`0.2.
 
 Distributions used in the recorded run:
 
-- A: `f89a623c8f005a7ed9d0e93000353b656ab0300da3e13686b12293004992a042`
-- B: `4e5112c39fb1a3210a24cdec517ff6c6b4fa5702d4db913d00216307d64790c2`
+- A: `6afca1039a3ba17832fba37c41db05eb103a0e3e1192ff61c9d9aeb89cbe8557`
+- B: `2b6faf5f7c710d141ed75a73467abd98a3ae1e05ca0b4b0660ded5db1f638705`
 
 These are local fixed-build digests, not release signatures or publisher attestations.
 
-Final exact-commit host-probe distribution: `0.2.0-i5-final2`, digest `cecc09b7d85421563e10befcc4cd51ca6b694d34d7cd5544752215d1d600fabb`.
+Final exact-commit host-probe distribution: `0.2.0-i5-final3`, digest `24a49fa903ec7c998214aca6a108a786768cbb88644649863b19d793bd1c9e88`.
 
 ## Test coverage highlights
 
