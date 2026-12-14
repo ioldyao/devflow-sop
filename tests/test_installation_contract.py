@@ -16,6 +16,8 @@ from devflow.distribution import (
 )
 from devflow.errors import DevflowError
 from devflow.installation_contract import (
+    MAX_AGGREGATE_SIZE,
+    MAX_FILES,
     canonical_json_bytes,
     parse_json_bytes,
     validate_config_rel_path,
@@ -207,6 +209,31 @@ class DistributionTests(unittest.TestCase):
         source, commit = make_git_source(self.temp, "source-bad-path", mutate)
         with self.assertRaises(DevflowError):
             build_distribution(source, self.temp / "dist-bad-path", "0.0.7-test", commit)
+
+    def test_build_enforces_payload_caps_before_reading_blobs(self) -> None:
+        from unittest.mock import patch
+
+        from devflow import distribution as distribution_module
+
+        source, commit = make_git_source(self.temp, "source-caps")
+        calls: list[tuple] = []
+        original = distribution_module._git
+
+        def counting(*args, **kwargs):
+            if len(args) > 1 and args[1] == "cat-file":
+                calls.append(args)
+            return original(*args, **kwargs)
+
+        for attribute, limit, output in (
+            ("MAX_AGGREGATE_SIZE", 1024, self.temp / "dist-size-cap"),
+            ("MAX_FILES", 2, self.temp / "dist-count-cap"),
+        ):
+            calls.clear()
+            with patch.object(distribution_module, attribute, limit), patch("devflow.distribution._git", counting):
+                with self.assertRaises(DevflowError):
+                    build_distribution(source, output, "0.0.9-test", commit)
+            self.assertEqual(calls, [], attribute)
+            self.assertFalse(output.exists())
 
     def test_build_rejects_source_symlink(self) -> None:
         def mutate(source: Path) -> None:

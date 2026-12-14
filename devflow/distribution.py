@@ -118,7 +118,7 @@ def _resolve_git_source(root: Path, source_commit: str) -> list[tuple[str, bytes
             {"source_commit": source_commit, "head": head},
         )
     raw_tree = _git(root, "ls-tree", "-r", "-l", "-z", "--full-tree", source_commit)
-    entries: list[tuple[str, bytes]] = []
+    tree_entries: list[tuple[str, str]] = []
     seen: set[str] = set()
     total = 0
     for raw_entry in raw_tree.split(b"\0"):
@@ -147,11 +147,14 @@ def _resolve_git_source(root: Path, source_commit: str) -> list[tuple[str, bytes
         total += size
         if total > MAX_AGGREGATE_SIZE:
             raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source payload exceeds the aggregate size limit", {})
-        if len(entries) >= MAX_FILES:
+        if len(tree_entries) >= MAX_FILES:
             raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source payload has too many files", {})
         if installed in seen:
             raise DevflowError(INSTALL_PATH_UNSAFE, "two source paths map to one installed path", {"path": path})
         seen.add(installed)
+        tree_entries.append((installed, path))
+    entries: list[tuple[str, bytes]] = []
+    for installed, path in tree_entries:
         content = _git(root, "cat-file", "blob", "%s:%s" % (source_commit, path))
         entries.append((installed, content))
     return entries
