@@ -108,23 +108,28 @@ Read:
    current assignee. The tool commits only the selected paths, then commits the
    manifest separately. It must not push.
 6. **Remote push, when separately authorized.** Re-read the remote head and
-   compare it with the expected value. Push mode must find and validate the
-   manifest, custom locator, schema, and identity in the fixed source commit,
-   not merely in the worktree. Use the explicit push mode or remote mode with
-   the approved digest. After push, verify the actual remote head and that the
-   recorded checkpoint, documents, and evidence revisions are reachable from
-   that source. Push success alone is not a full recovery claim. Ordinary
-   fast-forward protection is not CAS; force and force-with-lease are
-   forbidden. Push configuration that could add tags, submodules, mirror refs,
-   other push URLs, or URL rewrites is refused or overridden; only the
-   authorized task ref is sent.
+   compare it with the expected value. The fetch target used for reads and the
+   actual push target must resolve to the same repository; otherwise stop.
+   Push mode must find and validate the manifest, custom locator, schema, and
+   identity in the fixed source commit, not merely in the worktree. Use the
+   explicit push mode or remote mode with the approved digest. After push,
+   verify the actual push target HEAD and that the recorded checkpoint,
+   documents, evidence revisions, and complete recovery context are reachable.
+   Push success alone is not a full recovery claim. Ordinary fast-forward
+   protection is not CAS; force and force-with-lease are forbidden. Push
+   configuration that could add tags, submodules, mirror refs, other push URLs,
+   or URL rewrites is refused or overridden; only the authorized task ref is
+   sent.
 7. **Manifest-only and handoff.** For an accepted handoff
    (`accept_pending_persistence`), require the current target assignee, target
    actor/agent/session, branch, checkpoint, current manifest handoff record,
    and explicit handoff authorization. Only manifest-only persistence is
    allowed; code staging and new checkpoints are refused. Persist through a
    manifest-only commit, distinguish `local_only` from `remote_confirmed`, and
-   do not start normal implementation automatically.
+   do not start normal implementation automatically. While the persisted
+   handoff commit is not contained in the remote task ref, normal code
+   checkpoints stop with `HANDOFF_PENDING`; only an authorized push may confirm
+   it.
 8. **Tracker update is separate.** If authorized, route the Issue snapshot
    through `devflow-task` with a fresh pre-read and conflict controls. Do not
    use `gh issue edit` directly; the `devflow-task` write contract owns the
@@ -159,6 +164,9 @@ Stop without writing when:
   or URL-rewritten destinations;
 - push mode lacks a committed manifest/locator at the fixed source commit, or
   the worktree manifest conflicts with that commit;
+- the fetch/read target and actual push target are not the same repository;
+- a persisted handoff is not yet confirmed on the remote task ref and the
+  requested operation is not an authorized remote save;
 - owner/handoff conflicts or a historical manifest would authorize a write;
 - the expected remote head changed, the outgoing digest is unapproved, or the
   push target is ambiguous;

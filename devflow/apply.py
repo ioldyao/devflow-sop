@@ -42,6 +42,7 @@ from .gitfacts import (
     object_type,
     path_at_commit,
     remote_head,
+    remote_push_url,
     symbolic_branch,
     validate_repo_relative_path,
     worktree_root,
@@ -435,7 +436,17 @@ def _recovery_evidence(
     issue_number: int,
 ) -> dict[str, Any]:
     if not isinstance(manifest, dict):
-        return {"all_reachable": False, "reason": "manifest_missing"}
+        return {"all_reachable": False, "reason": "manifest_missing", "recovery_context_complete": False}
+    recovery = manifest.get("recovery")
+    recovery_complete = bool(
+        isinstance(recovery, dict)
+        and {"completed", "remaining", "blockers", "next"} <= set(recovery)
+        and isinstance(recovery.get("completed"), list)
+        and isinstance(recovery.get("remaining"), list)
+        and isinstance(recovery.get("blockers"), list)
+        and isinstance(recovery.get("next"), str)
+        and recovery.get("next", "").strip()
+    )
     default_path = "%s/%d/manifest.json" % (docs_root.rstrip("/"), issue_number)
     manifest_entry = path_at_commit(repo, source_sha, manifest_path) if manifest_path else {}
     manifest_ok = bool(
@@ -504,6 +515,7 @@ def _recovery_evidence(
     )
     return {
         "all_reachable": all_reachable,
+        "recovery_context_complete": recovery_complete,
         "manifest": {"path": manifest_path, "reachable": manifest_ok},
         "locator": {"path": locator_path, "required": bool(manifest_path and manifest_path != default_path), "reachable": locator_ok},
         "checkpoint": {"sha": checkpoint_sha, "reachable": checkpoint_ok},
@@ -637,6 +649,11 @@ def _build_manifest(
 
 def _noop_plan(**kwargs: Any) -> dict[str, Any]:
     return build_checkpoint_plan(**kwargs)
+
+
+def _actual_push_head(root: Path, remote: str, branch: str) -> str | None:
+    """Read the HEAD of the actual push target, not a merely similar fetch URL."""
+    return remote_head(root, remote_push_url(root, remote), branch)
 
 
 def _write_and_commit_manifest(
@@ -788,7 +805,7 @@ def apply_checkpoint(
             raise
         current_branch = symbolic_branch(root)
         try:
-            observed = remote_head(root, remote, current_branch) if current_branch else None
+            observed = _actual_push_head(root, remote, current_branch) if current_branch else None
         except DevflowError:
             observed = None
         return _report(
@@ -808,6 +825,12 @@ def apply_checkpoint(
     manifest_path = plan["manifest"]["path"]
     head_before = plan["local_head"]
     owner_preflight = plan["owner"]
+    if owner_preflight.get("handoff_remote_state") in {"local_only", "unknown"} and mode != "push":
+        raise DevflowError(
+            HANDOFF_PENDING,
+            "persisted handoff is not confirmed on the remote; only an authorized push may continue",
+            {"handoff_remote_state": owner_preflight.get("handoff_remote_state"), "mode": mode},
+        )
     if owner_preflight.get("state") == "HANDOFF_PENDING_PERSISTENCE":
         if mode != "manifest_only":
             raise DevflowError(
@@ -845,7 +868,7 @@ def apply_checkpoint(
         except DevflowError as exc:
             current_branch = symbolic_branch(root)
             try:
-                observed = remote_head(root, remote, current_branch) if current_branch else None
+                observed = _actual_push_head(root, remote, current_branch) if current_branch else None
             except DevflowError:
                 observed = None
             return _report(
@@ -870,7 +893,7 @@ def apply_checkpoint(
                 "committed manifest path has Git filters/diff helpers/attributes",
                 manifest_side_effects,
             )
-        observed = remote_head(root, remote, branch)
+        observed = _actual_push_head(root, remote, branch)
         if observed != request.expected_remote_head:
             return _report(
                 request,
@@ -892,9 +915,21 @@ def apply_checkpoint(
             push_result = push_explicit(root, remote, head_before, branch)
         except DevflowError as exc:
             try:
-                observed_after = remote_head(root, remote, branch)
+                observed_after = _actual_push_head(root, remote, branch)
             except DevflowError:
                 observed_after = None
+            target_confirmed = observed_after == head_before
+            recovery = None
+            if target_confirmed:
+                recovery = _recovery_evidence(
+                    repo=root,
+                    manifest=committed_manifest,
+                    source_sha=head_before,
+                    manifest_path=committed["path"],
+                    locator_path=committed["locator"],
+                    docs_root=docs_root,
+                    issue_number=issue["number"],
+                )
             return _report(
                 request,
                 plan,
@@ -907,14 +942,26 @@ def apply_checkpoint(
                 checkpoint_sha=recorded_sha,
                 manifest_commit=manifest_commit,
                 push_source=head_before,
-                durable_boundary="local",
-                push_result={"status": "push_unknown", "source": head_before, "error_class": exc.code},
+                durable_boundary="remote" if target_confirmed else "local",
+                push_result={
+                    "status": "push_unknown",
+                    "source": head_before,
+                    "error_class": exc.code,
+                    "command_result": "unknown",
+                    "target_confirmed": target_confirmed,
+                },
                 actual_post_push_head=observed_after,
+                recovery_evidence=recovery,
+                manifest=committed_manifest,
                 error=exc,
             )
         try:
-            actual_post_push_head = remote_head(root, remote, branch)
+            actual_post_push_head = _actual_push_head(root, remote, branch)
         except DevflowError as exc:
+            push_result["target_confirmed"] = None
+            push_result["command_result"] = (
+                "succeeded" if push_result["status"] == "push_command_succeeded" else "unknown"
+            )
             return _report(
                 request,
                 plan,
@@ -938,6 +985,10 @@ def apply_checkpoint(
         else:
             outcome = "unknown"
             boundary = "local"
+        push_result["target_confirmed"] = actual_post_push_head == head_before
+        push_result["command_result"] = (
+            "succeeded" if push_result["status"] == "push_command_succeeded" else "unknown"
+        )
         recovery = _recovery_evidence(
             repo=root,
             manifest=committed_manifest,
@@ -1094,7 +1145,7 @@ def apply_checkpoint(
     durable_boundary = "local"
     if request.authorized_push:
         try:
-            observed = remote_head(root, remote, branch)
+            observed = _actual_push_head(root, remote, branch)
         except DevflowError as exc:
             return _report(
                 request,
@@ -1187,9 +1238,21 @@ def apply_checkpoint(
             push_result = push_explicit(root, remote, manifest_commit, branch)
         except DevflowError as exc:
             try:
-                observed_after = remote_head(root, remote, branch)
+                observed_after = _actual_push_head(root, remote, branch)
             except DevflowError:
                 observed_after = None
+            target_confirmed = observed_after == manifest_commit
+            recovery = None
+            if target_confirmed:
+                recovery = _recovery_evidence(
+                    repo=root,
+                    manifest=manifest_data,
+                    source_sha=manifest_commit,
+                    manifest_path=manifest_path,
+                    locator_path=locator_path,
+                    docs_root=docs_root,
+                    issue_number=issue["number"],
+                )
             return _report(
                 request,
                 plan,
@@ -1202,15 +1265,27 @@ def apply_checkpoint(
                 checkpoint_sha=checkpoint_sha,
                 manifest_commit=manifest_commit,
                 push_source=manifest_commit,
-                durable_boundary="local",
-                push_result={"status": "push_unknown", "source": manifest_commit, "error_class": exc.code},
+                durable_boundary="remote" if target_confirmed else "local",
+                push_result={
+                    "status": "push_unknown",
+                    "source": manifest_commit,
+                    "error_class": exc.code,
+                    "command_result": "unknown",
+                    "target_confirmed": target_confirmed,
+                },
                 actual_post_push_head=observed_after,
+                recovery_evidence=recovery,
+                manifest=manifest_data,
                 error=exc,
             )
         steps.append({"step": "push", "state": push_result["status"], "detail": push_result["error_class"]})
         try:
-            actual_post_push_head = remote_head(root, remote, branch)
+            actual_post_push_head = _actual_push_head(root, remote, branch)
         except DevflowError as exc:
+            push_result["target_confirmed"] = None
+            push_result["command_result"] = (
+                "succeeded" if push_result["status"] == "push_command_succeeded" else "unknown"
+            )
             return _report(
                 request,
                 plan,
@@ -1224,6 +1299,10 @@ def apply_checkpoint(
                 actual_post_push_head=None,
                 error=exc,
             )
+        push_result["target_confirmed"] = actual_post_push_head == manifest_commit
+        push_result["command_result"] = (
+            "succeeded" if push_result["status"] == "push_command_succeeded" else "unknown"
+        )
         if actual_post_push_head == manifest_commit:
             durable_boundary = "remote"
         elif push_result["status"] == "push_rejected":
@@ -1296,9 +1375,14 @@ def _report(
 ) -> dict[str, Any]:
     remote_durable = durable_boundary == "remote"
     artifacts_reachable = bool(recovery_evidence and recovery_evidence.get("all_reachable"))
+    recovery_context_complete = bool(
+        recovery_evidence and recovery_evidence.get("recovery_context_complete")
+    )
     blockers: list[str] = []
     if remote_durable and not artifacts_reachable:
         blockers.append(RECOVERY_ARTIFACTS_UNREACHABLE)
+    if remote_durable and not recovery_context_complete:
+        blockers.append("RECOVERY_CONTEXT_INSUFFICIENT")
     handoff = None
     if isinstance(manifest, dict) and isinstance(manifest.get("handoff"), dict):
         handoff_state = manifest["handoff"].get("state")
@@ -1369,7 +1453,10 @@ def _report(
         "claims": {
             "remote_checkpoint_durable": remote_durable,
             "recovery_artifacts_reachable": artifacts_reachable,
-            "remote_recovery": bool(remote_durable and artifacts_reachable),
+            "recovery_context_complete": recovery_context_complete,
+            "remote_recovery": bool(
+                remote_durable and artifacts_reachable and recovery_context_complete
+            ),
             "engineering_acceptance": False,
             "done": False,
         },

@@ -309,6 +309,7 @@ def _no_manifest_report(
         "claims": {
             "remote_checkpoint_recoverable": False,
             "recovery_artifacts_reachable": False,
+            "recovery_context_complete": False,
             "remote_recovery": False,
             "engineering_acceptance": False,
             "done": False,
@@ -790,7 +791,10 @@ def build_resume_report(
         "claims": {
             "remote_checkpoint_recoverable": checkpoint_recoverable,
             "recovery_artifacts_reachable": artifacts_reachable,
-            "remote_recovery": bool(artifacts_reachable and manifest_report.get("recovery_state") == "complete"),
+            "recovery_context_complete": manifest_report.get("recovery_state") == "complete",
+            "remote_recovery": bool(
+                artifacts_reachable and manifest_report.get("recovery_state") == "complete"
+            ),
             "engineering_acceptance": False,
             "done": False,
         },

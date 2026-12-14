@@ -17,9 +17,12 @@ remain authority.
 - Push mode validates the manifest and locator at the fixed source commit. A
   valid worktree manifest is not proof that the pushed source contains recovery
   state.
+- The remote used for reads and the actual push target must resolve to the same
+  repository. Pre/post HEAD reads use the fixed push target; repository A's
+  HEAD never proves repository B's write.
 - Remote checkpoint durability, reachability of referenced documents/evidence,
-  and confirmed remote recovery are separate claims. A successful push is not
-  by itself a full-recovery claim.
+  complete recovery context, and confirmed remote recovery are separate claims.
+  A successful push is not by itself a full-recovery claim.
 - Only the authorized task ref is pushed: no tags, submodule updates, mirror
   refs, additional push URLs, or URL-rewrite destinations.
 - Commit/push hooks and signing are project policy, not optional checkpoint
@@ -30,7 +33,9 @@ remain authority.
 - Ownership is a declaration/conflict check, not a lock. A first owner
   declaration needs the authenticated actor, a compatible assignee, and
   explicit authorization. Handoff persistence is a manifest-only operation
-  under explicit authorization; local and remote persistence are distinct.
+  under explicit authorization; branch/checkpoint and target agent/session
+  bindings are required when declared. A local-only persisted handoff does not
+  permit normal code work until its commit is confirmed on the remote.
 - Do not store live status/type/risk/labels/dependencies/milestone/PR/CI/board in
   the manifest.
 - On partial/unknown outcomes, report the durable boundary and stop. Never

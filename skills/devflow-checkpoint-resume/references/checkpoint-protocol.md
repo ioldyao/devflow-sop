@@ -28,7 +28,10 @@ not merge, review approval, engineering acceptance, or `Done`.
 6. Commit only the manifest (and locator when custom) separately. Push mode
    reads and validates the manifest and locator from the fixed source commit,
    not from the worktree; an untracked or modified worktree manifest blocks.
-7. Re-read the remote head and compare it with the expected value.
+7. Re-read the remote head and compare it with the expected value. The fetch
+   target used for reads and the actual push target must resolve to the same
+   repository; pre/post reads use that fixed push target, so repository A's
+   HEAD is never used as evidence for repository B.
 8. Compute the actual push range relative to the remote task ref (not merely the
    base history), authorize its digest, push with an explicit source and
    destination, and re-read the actual remote head. Only the approved task ref
@@ -36,7 +39,8 @@ not merge, review approval, engineering acceptance, or `Done`.
    rewrite destinations.
 9. A remote head match proves the checkpoint ref is durable; it does not by
    itself prove every referenced document/evidence revision is recoverable.
-   Report those levels separately.
+   Report those levels separately. Full remote recovery also requires a
+   complete recovery context.
 10. Update the Issue only with separate tracker authorization.
 
 ## Owner and handoff
@@ -45,8 +49,12 @@ A first owner declaration requires the authenticated actor, a compatible
 current assignee, and explicit owner-declaration authorization. An existing
 owner changes only through a validated, authorized handoff/takeover; an
 ordinary checkpoint cannot replace it. Pending handoff persistence is
-manifest-only: no code staging or new checkpoint. Report local and remote
-handoff persistence separately.
+manifest-only: no code staging or new checkpoint. The handoff must carry
+branch/checkpoint and target agent/session bindings when declared; missing
+bindings are conflicts, not skipped. A locally persisted handoff whose commit
+is not contained in the remote task ref does not permit normal code work; only
+an authorized push may confirm it. Report local and remote handoff persistence
+separately.
 
 ## Hooks and signing
 

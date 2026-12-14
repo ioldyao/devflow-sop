@@ -1,9 +1,10 @@
 # Issue #4 — Slice A/B local verification evidence
 
 Status: **LOCAL VERIFICATION — independent final review pending.**
-Date: 2026-12-14. Scope: R1–R10 and Q1–Q9 closure plus Slice B local/remote/
-manifest-only apply, controlled fetch, handoff persistence, failure injection,
-fresh clone, and the `devflow-checkpoint-resume` Skill.
+Date: 2026-12-14. Scope: R1–R10, Q1–Q9, and the final Q6/Q4/Q2/Q7
+supplements plus Slice B local/remote/manifest-only apply, controlled fetch,
+handoff persistence, failure injection, fresh clone, and the
+`devflow-checkpoint-resume` Skill.
 
 This record contains actual commands/results from the task branch
 `design/issue-4-durable-checkpoint-handoff-recovery`. It is not independent
@@ -17,7 +18,7 @@ $ python3 -m compileall -q devflow tests
 (exit 0)
 
 $ python3 -m unittest discover -s tests -v
-Ran 389 tests in 25.204s
+Ran 394 tests in 27.333s
 OK
 
 $ git diff --check
@@ -57,6 +58,15 @@ removed or skipped.
 | Q8 | Push reports recorded checkpoint SHA, actual manifest commit SHA, fixed push source SHA, and actual remote HEAD separately; the manifest commit is resolved from Git history and never substituted for the recorded checkpoint. |
 | Q9 | Commit and push no longer force-disable hooks/signing. Configured commit hooks, commit signing, pre-push hooks, or push signing stop with `GIT_SIDE_EFFECT`; no test or command bypasses project policy. |
 
+## Supplementary final-gate disposition
+
+| Area | Result |
+|---|---|
+| Q6 target identity | Plan/apply verify fetch and push targets belong to the same repository. Same GitHub repository with different auth protocols is allowed; local targets are compared by resolved path. A/B different repositories, including different HEADs, are refused before push. Pre/post HEAD reads use the actual push URL. |
+| Q4 remote handoff gate | A persisted handoff whose commit is not contained in the remote task ref reports `handoff_remote_state=local_only/unknown`; normal local/remote/manifest-only checkpoints stop with `HANDOFF_PENDING`. Only an explicitly authorized push may save it. After remote confirmation, the state becomes `confirmed` and normal work can continue. Missing branch/checkpoint/target agent/session bindings are conflicts, not skipped. |
+| Q2 recovery context | `remote_recovery` now requires remote durability, artifact reachability, and a complete recovery context. A valid manifest with absent/incomplete recovery remains historical evidence but cannot claim full task recovery. |
+| Q7 target-confirmed exception | If the push command raises/times out but the actual push target already contains the source SHA, the report preserves the command result as unknown while recording the target-confirmed remote durability. No reliable read leaves the result unknown; no retry. |
+
 ## Local scenario covered
 
 1. Worktree A applies a local checkpoint (selected code commit + separate
@@ -91,6 +101,17 @@ removed or skipped.
     state; checkpoint, manifest, push-source, and remote HEAD are separate.
 11. Q9: executable commit/pre-push hooks and commit signing stop with
     `GIT_SIDE_EFFECT`; no bypass flag is used.
+12. Final Q6: fetch and push targets that are different local repositories are
+    refused even when both are readable; same repository in path/`file://` form
+    is accepted and the actual push URL is read before and after push.
+13. Final Q4: after local-only handoff persistence, a normal code checkpoint
+    stops with `HANDOFF_PENDING`; after the handoff commit is pushed, the plan
+    reports `handoff_remote_state=confirmed`; missing branch/checkpoint/target
+    binding is `HANDOFF_CONFLICT`.
+14. Final Q2/Q7: a pushed manifest without a complete recovery context reports
+    `remote_checkpoint_durable=true` but `recovery_context_complete=false` and
+    `remote_recovery=false`; a push exception with the actual push target
+    already at the source SHA preserves command-unknown/target-confirmed facts.
 
 ## Deliberately not executed
 

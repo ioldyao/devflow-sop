@@ -107,4 +107,17 @@ The Q1–Q9 review findings are closed without a schema or architecture change:
    separate.
 9. Configured hooks/signing are respected or the operation is refused.
 
+Final-gate supplements:
+
+- fetch/read and push targets must resolve to the same repository; pre/post
+  HEAD reads use the actual push target;
+- a local-only persisted handoff blocks normal code checkpoints until its
+  commit is confirmed on the remote; only an authorized push may save it;
+- full remote recovery requires a complete recovery context, not only durable
+  refs/artifacts;
+- a push exception with the actual target already at the source SHA records
+  target-confirmed durability while leaving the command result unknown;
+- missing handoff branch/checkpoint/target agent/session bindings are conflicts,
+  not skipped.
+
 Local evidence is in [`slice-b-local-tests.md`](../evidence/issue-4/slice-b-local-tests.md).

@@ -13,7 +13,9 @@ Report the durable boundary explicitly. Never claim a transaction.
 | Push response unknown, post-read matches | remote | confirmed durable checkpoint |
 | Push response unknown, post-read does not confirm | local/unknown | `unknown`; no recovery claim |
 | Push succeeds, post-read fails | local/unknown | keep push result; remote state unknown |
+| Push exception/timeout, actual target at source | remote/command-unknown | record target-confirmed write; command result remains unknown |
 | Push succeeds, artifacts unreachable | remote | checkpoint durable; no full-recovery claim |
+| Push succeeds, recovery context incomplete | remote | checkpoint durable; no full task-recovery claim |
 | Push succeeds, Issue update fails/unknown | remote | report `ISSUE_DRIFT`; Git remains recoverable |
 | Handoff persistence fails | prior local | pending state remains; retry with authorization |
 

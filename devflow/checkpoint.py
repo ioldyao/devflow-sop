@@ -12,6 +12,7 @@ import json
 import re
 from pathlib import Path
 from typing import Any, Sequence
+from urllib.parse import urlparse
 
 from .errors import (
     CAPABILITY_MISSING,
@@ -244,6 +245,59 @@ def _outgoing_evidence(
     }
 
 
+def _local_target_path(url: str) -> Path | None:
+    parsed = urlparse(url)
+    if parsed.scheme == "file":
+        return Path(parsed.path).resolve()
+    if parsed.scheme == "" and (url.startswith(("/", "./", "../", "."))):
+        return Path(url).resolve()
+    return None
+
+
+def _assert_same_read_write_target(
+    fetch_identity: dict[str, Any],
+    push_identity: dict[str, Any],
+    fetch_urls: list[str],
+    push_urls: list[str],
+) -> dict[str, Any]:
+    """The read target used for remote HEAD must be the write target.
+
+    Same GitHub repository with different auth protocols is allowed. Local
+    remotes are compared by resolved filesystem path. Ambiguous or different
+    targets are refused rather than using one repository's HEAD as evidence for
+    another repository's push.
+    """
+    if len(fetch_urls) != 1 or len(push_urls) != 1:
+        raise DevflowError(
+            IDENTITY_MISMATCH,
+            "fetch and push targets must each be unambiguous",
+            {"fetch_urls": fetch_urls, "push_urls": push_urls},
+        )
+    if fetch_identity.get("identity_verified") and push_identity.get("identity_verified"):
+        if fetch_identity.get("full_name", "").casefold() != push_identity.get("full_name", "").casefold():
+            raise DevflowError(
+                IDENTITY_MISMATCH,
+                "fetch and push remotes resolve to different repositories",
+                {"fetch": fetch_identity.get("full_name"), "push": push_identity.get("full_name")},
+            )
+        return {"same_target": True, "kind": "github", "identity": push_identity.get("full_name")}
+    fetch_path = _local_target_path(fetch_urls[0])
+    push_path = _local_target_path(push_urls[0])
+    if fetch_path is None or push_path is None:
+        raise DevflowError(
+            IDENTITY_MISMATCH,
+            "fetch/push target identity cannot be verified for remote HEAD evidence",
+            {"fetch": fetch_identity.get("kind"), "push": push_identity.get("kind")},
+        )
+    if fetch_path != push_path:
+        raise DevflowError(
+            IDENTITY_MISMATCH,
+            "fetch and push local remotes are different repositories",
+            {"fetch": str(fetch_path), "push": str(push_path)},
+        )
+    return {"same_target": True, "kind": "local", "identity": str(push_path)}
+
+
 def build_checkpoint_plan(
     *,
     repo: str | Path,
@@ -313,6 +367,12 @@ def build_checkpoint_plan(
         root, remote, expected_name, push=True, allow_local_remote=allow_local_remote
     )
     urls = remote_urls(root, remote)
+    same_target = _assert_same_read_write_target(
+        fetch_identity,
+        push_identity,
+        urls["fetch_urls"],
+        urls["push_urls"],
+    )
 
     base_branch = repository.get("integration_branch")
     if not isinstance(base_branch, str) or not base_branch:
@@ -420,6 +480,21 @@ def build_checkpoint_plan(
         checkpoint_sha=(manifest or {}).get("checkpoint", {}).get("recorded_sha", head),
         handoff_authorized=handoff_authorized,
     )
+    handoff = (manifest or {}).get("handoff") if isinstance((manifest or {}).get("handoff"), dict) else {}
+    handoff_remote_state = None
+    if handoff.get("state") == "persisted":
+        if observed_head is None:
+            handoff_remote_state = "unknown"
+        elif head == observed_head or is_ancestor(root, head, observed_head):
+            handoff_remote_state = "confirmed"
+        else:
+            handoff_remote_state = "local_only"
+        owner["handoff_remote_state"] = handoff_remote_state
+        if handoff_remote_state != "confirmed":
+            owner["can_continue_without_handoff"] = False
+            owner["reasons"].append(
+                "persisted handoff is not confirmed on the remote task ref"
+            )
     if owner["state"] in OWNER_BLOCKING_STATES or (
         owner["state"] == "HANDOFF_PENDING_PERSISTENCE" and not owner["can_continue_without_handoff"]
     ):
@@ -446,6 +521,8 @@ def build_checkpoint_plan(
         missing_authorizations.append("approve outgoing commit range digest")
     if authorized_push and dirty_selected and not authorized_commit:
         missing_authorizations.append("commit selected paths before push")
+    if owner.get("handoff_remote_state") in {"local_only", "unknown"}:
+        missing_authorizations.append("push the persisted handoff commit and confirm the remote target")
     if not authorized_tracker:
         missing_authorizations.append("Issue snapshot update (optional separate step)")
 
@@ -470,6 +547,7 @@ def build_checkpoint_plan(
             "push_identity": push_identity,
             "fetch_urls": urls["fetch_urls"],
             "push_urls": urls["push_urls"],
+            "same_read_write_target": same_target,
             **expected,
             "actual_remote_head_at_plan": observed_head,
             "actual_post_push_head": None,

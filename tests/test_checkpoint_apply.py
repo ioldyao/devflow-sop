@@ -400,6 +400,8 @@ class CheckpointApplyTests(ApplyFixture):
             "to_actor": "owner",
             "to_agent": "agent-b",
             "to_session": "session-b",
+            "branch": "devflow/4-task",
+            "checkpoint_sha": local["checkpoint_sha"],
             "state": "accept_pending_persistence",
             "requested_at": local["checkpoint_sha"] and "2026-12-14T00:00:00Z",
         }
@@ -558,6 +560,8 @@ class SafetyContractTests(ApplyFixture):
             "to_actor": "owner",
             "to_agent": "agent-b",
             "to_session": "session-b",
+            "branch": "devflow/4-task",
+            "checkpoint_sha": local["checkpoint_sha"],
             "state": "accept_pending_persistence",
             "requested_at": "2026-12-14T00:00:00Z",
         }
@@ -571,6 +575,21 @@ class SafetyContractTests(ApplyFixture):
         self.git("commit", "-m", "pending handoff", cwd=self.work)
         self.git("push", cwd=self.work)
         return {"handoff": handoff, "checkpoint_sha": local["checkpoint_sha"]}
+
+    def test_push_without_complete_recovery_context_does_not_claim_recovery(self):
+        manifest_path = self.work / "docs/devflow/tasks/4/manifest.json"
+        manifest_path.parent.mkdir(parents=True, exist_ok=True)
+        manifest = json.loads(self.valid_manifest_text(self.git("rev-parse", "HEAD", cwd=self.work)))
+        manifest.pop("recovery")
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        self.git("add", "docs/devflow/tasks/4/manifest.json", cwd=self.work)
+        self.git("commit", "-m", "manifest without recovery", cwd=self.work)
+        report = self.push_report()
+        self.assertEqual(report["durable_boundary"], "remote")
+        self.assertTrue(report["claims"]["remote_checkpoint_durable"])
+        self.assertFalse(report["claims"]["recovery_context_complete"])
+        self.assertFalse(report["claims"]["remote_recovery"])
+        self.assertIn("RECOVERY_CONTEXT_INSUFFICIENT", report["blockers"])
 
     def test_push_does_not_claim_recovery_for_unreachable_document(self):
         self.git("checkout", "-b", "spec-only", cwd=self.work)
@@ -709,6 +728,17 @@ class SafetyContractTests(ApplyFixture):
         )
         self.assertEqual(local["handoff"]["persistence"], "local_only")
         self.assertFalse(local["handoff"]["complete"])
+        (self.work / "src/a.py").write_text("value = 3\n", encoding="utf-8")
+        with self.assertRaises(DevflowError) as caught:
+            self.apply(
+                mode="local",
+                selected_paths=["src/a.py"],
+                actor="owner",
+                agent="agent-b",
+                session="session-b",
+                handoff_authorized=True,
+            )
+        self.assertEqual(caught.exception.code, HANDOFF_PENDING)
         expected = self.git("ls-remote", "origin", "refs/heads/devflow/4-task").split()[0]
         digest = self.plan(actor="owner", agent="agent-b", session="session-b")["outgoing"]["push"]["digest"]
         pushed = self.apply(
@@ -725,6 +755,8 @@ class SafetyContractTests(ApplyFixture):
         self.assertEqual(pushed["durable_boundary"], "remote")
         self.assertEqual(pushed["handoff"]["persistence"], "remote_confirmed")
         self.assertTrue(pushed["handoff"]["complete"])
+        confirmed_plan = self.plan(actor="owner", agent="agent-b", session="session-b")
+        self.assertEqual(confirmed_plan["owner"]["handoff_remote_state"], "confirmed")
 
     def test_injected_handoff_record_is_refused(self):
         pending = self.pending_handoff()
@@ -823,22 +855,42 @@ class SafetyContractTests(ApplyFixture):
             push_explicit(self.work, "origin", sha, "devflow/4-task")
         self.assertEqual(caught.exception.code, GIT_SIDE_EFFECT)
 
-    def test_actual_pushurl_is_the_only_destination(self):
-        second = self.root / "push-target.git"
-        self.git("init", "--bare", str(second), cwd=self.root)
-        self.git("remote", "set-url", "--push", "origin", str(second), cwd=self.work)
+    def test_actual_pushurl_is_used_for_the_same_repository(self):
+        self.git("remote", "set-url", "--push", "origin", "file://" + str(self.bare), cwd=self.work)
         (self.work / "src/b.py").write_text("value = 2\n", encoding="utf-8")
         source = self.commit("pushurl source")
         result = push_explicit(self.work, "origin", source, "devflow/4-task")
         self.assertEqual(result["status"], "push_command_succeeded")
         self.assertEqual(
-            self.git("ls-remote", str(second), "refs/heads/devflow/4-task", cwd=self.work).split()[0],
-            source,
-        )
-        self.assertNotEqual(
             self.git("ls-remote", str(self.bare), "refs/heads/devflow/4-task", cwd=self.work).split()[0],
             source,
         )
+
+    def test_different_fetch_and_push_repositories_are_refused(self):
+        second = self.root / "other-target.git"
+        self.git("init", "--bare", str(second), cwd=self.root)
+        self.git("commit", "--allow-empty", "-m", "other target head", cwd=self.work)
+        self.git("push", str(second), "HEAD:refs/heads/devflow/4-task", cwd=self.work)
+        self.git("remote", "set-url", "--push", "origin", str(second), cwd=self.work)
+        expected = self.git("ls-remote", "origin", "refs/heads/devflow/4-task").split()[0]
+        report = self.apply(
+            mode="push",
+            selected_paths=[],
+            authorized_commit=False,
+            authorized_push=True,
+            expected_remote_head=expected,
+            approved_outgoing_digest="0" * 64,
+        )
+        self.assertEqual(report["outcome"], "confirmed_failure")
+        self.assertEqual(report["error"]["code"], "IDENTITY_MISMATCH")
+
+    def test_same_repository_in_different_local_url_form_is_allowed(self):
+        local = self.apply()
+        self.git("remote", "set-url", "--push", "origin", "file://" + str(self.bare), cwd=self.work)
+        report = self.push_report()
+        self.assertEqual(report["outcome"], "confirmed_success")
+        self.assertEqual(report["durable_boundary"], "remote")
+        self.assertEqual(report["remote"]["actual_post_push_head"], local["manifest_commit"])
 
     def test_url_rewrite_configuration_is_refused(self):
         self.git("config", "url.example.insteadOf", "https://example.invalid/", cwd=self.work)
@@ -877,6 +929,31 @@ class SafetyContractTests(ApplyFixture):
 
 
 class DurableBoundaryTests(ApplyFixture):
+    def test_push_exception_with_confirmed_target_preserves_remote_fact(self):
+        local = self.apply()
+        expected = self.git("ls-remote", "origin", "refs/heads/devflow/4-task").split()[0]
+        digest = self.plan()["outgoing"]["push"]["digest"]
+        real_push = apply_module.push_explicit
+
+        def push_then_timeout(*args, **kwargs):
+            real_push(*args, **kwargs)
+            raise DevflowError(OFFLINE, "timed out after push")
+
+        with patch("devflow.apply.push_explicit", side_effect=push_then_timeout):
+            report = self.apply(
+                mode="push",
+                selected_paths=[],
+                authorized_commit=False,
+                authorized_push=True,
+                expected_remote_head=expected,
+                approved_outgoing_digest=digest,
+            )
+        self.assertEqual(report["outcome"], "unknown")
+        self.assertEqual(report["durable_boundary"], "remote")
+        self.assertTrue(report["remote"]["push"]["target_confirmed"])
+        self.assertTrue(report["claims"]["remote_checkpoint_durable"])
+        self.assertEqual(report["manifest_commit"], local["manifest_commit"])
+
     def test_staging_failure_preserves_no_commit_claim(self):
         with patch("devflow.apply.stage_literals", side_effect=DevflowError("STAGE_FAILED", "failed")):
             report = self.apply()

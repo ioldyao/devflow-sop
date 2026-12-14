@@ -333,6 +333,19 @@ def remote_urls(repo: str | Path, remote: str) -> dict[str, list[str]]:
     }
 
 
+def remote_push_url(repo: str | Path, remote: str) -> str:
+    """Return the single actual push URL without exposing it in reports."""
+    if not remote or remote.startswith("-"):
+        raise DevflowError(IDENTITY_MISMATCH, "invalid remote name", {})
+    result = _run_git(repo, ["remote", "get-url", "--push", remote], check=False)
+    if result.returncode:
+        raise DevflowError(IDENTITY_MISMATCH, "remote push URL is unreadable", {"remote": remote})
+    value = _decode(result.stdout, "push_url").strip()
+    if not value or "\n" in value:
+        raise DevflowError(IDENTITY_MISMATCH, "remote push URL is empty or ambiguous", {"remote": remote})
+    return value
+
+
 def _url_identity(url: str) -> tuple[str | None, str | None, str | None]:
     host, owner, name = parse_remote_url(url)
     if owner and name:

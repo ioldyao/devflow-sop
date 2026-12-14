@@ -93,12 +93,30 @@ def owner_status(
             elif target_session and session != target_session:
                 state = "HANDOFF_CONFLICT"
                 reasons.append("handoff target session does not match the current session")
-            elif handoff.get("branch") and handoff["branch"] != branch:
+            elif not handoff.get("branch"):
+                state = "HANDOFF_CONFLICT"
+                reasons.append("handoff branch binding is missing")
+            elif handoff["branch"] != branch:
                 state = "HANDOFF_CONFLICT"
                 reasons.append("handoff branch does not match the current task branch")
-            elif handoff.get("checkpoint_sha") and handoff["checkpoint_sha"] != checkpoint_sha:
+            elif not handoff.get("checkpoint_sha"):
+                state = "HANDOFF_CONFLICT"
+                reasons.append("handoff checkpoint binding is missing")
+            elif handoff["checkpoint_sha"] != checkpoint_sha:
                 state = "HANDOFF_CONFLICT"
                 reasons.append("handoff checkpoint does not match the current checkpoint")
+            elif target_agent is None and (agent is not None or owner_agent is not None):
+                state = "HANDOFF_CONFLICT"
+                reasons.append("handoff target agent binding is missing")
+            elif target_agent and agent != target_agent:
+                state = "HANDOFF_CONFLICT"
+                reasons.append("handoff target agent does not match the current agent")
+            elif target_session is None and (session is not None or owner_session is not None):
+                state = "HANDOFF_CONFLICT"
+                reasons.append("handoff target session binding is missing")
+            elif target_session and session != target_session:
+                state = "HANDOFF_CONFLICT"
+                reasons.append("handoff target session does not match the current session")
             elif not handoff_authorized:
                 reasons.append("explicit handoff/takeover authorization is missing")
             else:
