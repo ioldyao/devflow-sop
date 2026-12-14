@@ -1,0 +1,33 @@
+{
+  "base": "<temp-project>",
+  "dist_a": {
+    "version": "0.2.0-e2e-a",
+    "digest": "6afca1039a3ba17832fba37c41db05eb103a0e3e1192ff61c9d9aeb89cbe8557"
+  },
+  "dist_b": {
+    "version": "0.2.0-e2e-b",
+    "digest": "2b6faf5f7c710d141ed75a73467abd98a3ae1e05ca0b4b0660ded5db1f638705"
+  },
+  "install": "confirmed_success",
+  "doctor_a": {
+    "local_consistency": "valid",
+    "skills_missing": []
+  },
+  "init_template": {
+    "initialized": false,
+    "template_created": true
+  },
+  "upgrade": "confirmed_success",
+  "doctor_b": {
+    "local_consistency": "valid",
+    "version": "0.2.0-e2e-b"
+  },
+  "nested_launcher": "<temp-project>/project",
+  "fresh_clone": "valid",
+  "uninstall": {
+    "outcome": "partial_success",
+    "user_file_preserved": true,
+    "manifest_preserved": true
+  },
+  "pycache_dirs": []
+}

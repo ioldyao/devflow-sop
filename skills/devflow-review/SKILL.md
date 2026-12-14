@@ -155,3 +155,7 @@ review edit.
   [spec](../_shared/references/spec-contract.md).
 - Local: [review checklist](references/review-checklist.md),
   [finding dispositions](references/finding-dispositions.md).
+
+## Tool invocation
+
+See [the shared invocation contract](../_shared/references/tool-invocation.md). In an installed project use `python3 .devflow/bin/devflow.py`; in the canonical devflow-sop source checkout use `python3 -m devflow` with the same arguments.

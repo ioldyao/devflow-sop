@@ -2,7 +2,7 @@
 
 An independent, GitHub-first software engineering workflow kit for AI coding agents.
 
-**Status: v0.2 overall design approved (2026-12-13). Issue #2 Slice A read-only and Slice B authorized lifecycle are implemented and merged to `main`; D10 real-platform main paths were executed in disposable private repositories. Issue #3 native Skill contracts and implementation are complete and locally verified; final integration status is recorded in Issue #3 and PR #9. Real-host/GitHub E2E, installation, full A01–A28 acceptance, host compatibility, checkpoints/manifests, and the remaining phases are not complete. Issue #2 integration is recorded at merge `f29adf5`; Issue #3 is tracked in its Issue.**
+**Status: v0.2 overall design approved (2026-12-13). Issue #2 Slice A read-only and Slice B authorized lifecycle are implemented and merged to `main`; D10 real-platform main paths were executed in disposable private repositories. Issue #3 native Skill contracts and implementation are complete and locally verified; final integration status is recorded in Issue #3 and PR #9. Issue #4 checkpoint/handoff/recovery is merged. Issue #5 project-local installation is implemented and locally verified; Claude Code host E2E, release distribution, full A01–A28 acceptance, and the remaining phases are not complete. Issue #2 integration is recorded at merge `f29adf5`; Issue #3 is tracked in its Issue.**
 
 [简体中文](README.zh-CN.md) · [Product requirements](docs/specs/product-requirements.md) · [Architecture](docs/architecture/overview.md) · [Acceptance](docs/validation/acceptance.md) · [Roadmap](docs/roadmap.md) · [Decisions](docs/decisions/v0.2-decision-proposals.md) · [Research](docs/research/github-native-capabilities.md) · [Issues](https://github.com/ioldyao/devflow-sop/issues)
 
@@ -22,7 +22,15 @@ The core must operate without Superpowers, PRP, gstack, memory plugins, or a per
 
 ## Getting started
 
-Installation is not implemented. The deterministic tools can be run from this repository with Python 3.10+ and authenticated `gh`; there is no installable release and no verified host compatibility.
+Project-local installation is implemented and locally verified; there is no release artifact or verified Claude Code host compatibility yet. Build a fixed distribution from this source, preview/install it into a project, initialize policy separately, and run Doctor. See [Project-local installation](docs/installation.md).
+
+```bash
+python3 -m devflow distribution build --root . --output /tmp/devflow-dist --version 0.2.0 --source-commit <full-commit>
+python3 -m devflow install --project-root /path/to/project --source /tmp/devflow-dist --version 0.2.0 --source-commit <full-commit>
+python3 /path/to/project/.devflow/bin/devflow.py doctor
+```
+
+Installation does not create `.devflow/config.json`; use explicit `init --template` or configured `init`. It does not modify global host settings, plugins, or Git history. The build requires `--source-commit` to equal the checked-out Git `HEAD` and reads that commit tree, not uncommitted working-tree changes. Python 3.10+ is required; this environment executed the suite on Python 3.13.5, and Python 3.10 execution is not claimed.
 
 Issue #2 provides:
 
@@ -41,7 +49,7 @@ Support levels:
 
 1. **Real-platform main path verified:** native status, Compatible labels, type, risk labels, labels, dependencies/sub-issues, parent/child, snapshot, label setup, Duplicate reference, and refusal/conflict paths.
 2. **Implemented and locally verified, live write unverified:** native Issue Fields/risk-field writes, multi-account owner/takeover, read-only/triage/App/Actions credentials, deliberate unknown-create/partial-failure/concurrency, Windows-native, and Python 3.10.
-3. **Not implemented or optional:** Projects/Status sync, installer, Task Manifest, checkpoints, real-host/board/plugin E2E acceptance, and other hosts.
+3. **Not implemented or optional:** Projects/Status sync, release distribution, real-host/board/plugin E2E acceptance, and other hosts.
 
 For risk, the real-verified combination is `native_status` + risk labels. Native Fields remains implemented but its live write is unverified; it is not silently recommended or migrated. No account-level Issue Fields are created.
 

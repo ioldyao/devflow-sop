@@ -70,6 +70,7 @@ CANONICAL_REFERENCES = [
     "evidence-contract.md",
     "progress-maintenance.md",
     "spec-contract.md",
+    "tool-invocation.md",
 ]
 COPIED_TABLE_MARKERS = [
     "| Level | Definition | Minimum contract |",
@@ -198,6 +199,15 @@ class SkillContractTests(unittest.TestCase):
             with self.subTest(skill=name):
                 for ref in CANONICAL_REFERENCES:
                     self.assertIn("../_shared/references/" + ref, text)
+
+    def test_all_skills_use_tool_invocation_contract(self) -> None:
+        for name in ALL_SKILLS:
+            text = skill_text(name)
+            with self.subTest(skill=name):
+                self.assertIn("## Tool invocation", text)
+                self.assertIn("../_shared/references/tool-invocation.md", text)
+                self.assertIn(".devflow/bin/devflow.py", text)
+                self.assertNotIn("python3 -m devflow", text.split("## Tool invocation")[0])
 
     def test_no_copied_canonical_tables(self) -> None:
         for name in NEW_SKILLS:

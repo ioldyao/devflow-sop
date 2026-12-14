@@ -212,3 +212,7 @@ status, remaining follow-ups, next action. Route the write through
   [progress](../_shared/references/progress-maintenance.md),
   [spec](../_shared/references/spec-contract.md).
 - Local: [delivery modes](references/delivery-modes.md).
+
+## Tool invocation
+
+See [the shared invocation contract](../_shared/references/tool-invocation.md). In an installed project use `python3 .devflow/bin/devflow.py`; in the canonical devflow-sop source checkout use `python3 -m devflow` with the same arguments.

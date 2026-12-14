@@ -166,3 +166,7 @@ write on every edit.
   [change note](references/change-note-template.md),
   [decomposition](references/decomposition.md),
   [spec drift](references/spec-drift.md).
+
+## Tool invocation
+
+See [the shared invocation contract](../_shared/references/tool-invocation.md). In an installed project use `python3 .devflow/bin/devflow.py`; in the canonical devflow-sop source checkout use `python3 -m devflow` with the same arguments.

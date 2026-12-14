@@ -185,3 +185,7 @@ ad-hoc `gh issue edit`/`gh issue close`. Do not write on every command.
 - Local: [investigation](references/investigation.md),
   [TDD and debugging](references/tdd-and-debugging.md),
   [plan execution](references/plan-execution.md).
+
+## Tool invocation
+
+See [the shared invocation contract](../_shared/references/tool-invocation.md). In an installed project use `python3 .devflow/bin/devflow.py`; in the canonical devflow-sop source checkout use `python3 -m devflow` with the same arguments.

@@ -35,8 +35,8 @@ stage Skill may decide that an update is needed, but it does not use an
 arbitrary `gh issue edit`/`gh issue close` command. For example:
 
 ```bash
-python3 -m devflow status --config <path> --issue <number> --json
-python3 -m devflow issue update --config <path> --issue <number> \
+python3 .devflow/bin/devflow.py status --config <path> --issue <number> --json
+python3 .devflow/bin/devflow.py issue update --config <path> --issue <number> \
   --snapshot-file <path> --expect-updated-at <timestamp> \
   --authorize --json
 ```

@@ -30,6 +30,7 @@ from .errors import (
 )
 from .gitfacts import remote_head, resolve_ref
 from .identity import resolve_identity
+from .installation_cli import add_installation_parsers, run_installation_command
 from .issues import CreateRequest, UpdateRequest, create_issue, read_issue, update_issue
 from .labels import ensure_labels, preview_labels
 from .lifecycle import parse_snapshot_section
@@ -189,6 +190,8 @@ def _parser() -> argparse.ArgumentParser:
         help="create: acknowledge known duplicate candidates after review",
     )
     issue_parser.add_argument("--authorize", action="store_true", help="explicitly authorize this write")
+
+    add_installation_parsers(sub)
 
     return parser
 
@@ -672,6 +675,21 @@ def _issue_request(args: argparse.Namespace) -> tuple[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    if args.command in {"distribution", "install", "init", "doctor", "upgrade", "uninstall"}:
+        try:
+            result = run_installation_command(args)
+            return int(result or 0)
+        except DevflowError as exc:
+            report = {"error": exc.to_dict(), "outcome": "confirmed_failure"}
+            print(json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False))
+            return 2
+        except OSError as exc:
+            report = {
+                "error": {"code": "PATH_INVALID", "message": "project path is unavailable", "detail": {"reason": str(exc)}},
+                "outcome": "confirmed_failure",
+            }
+            print(json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False))
+            return 2
     config_path = config_path_for_root(args.repo_root, args.config)
     try:
         if args.command == "manifest":
