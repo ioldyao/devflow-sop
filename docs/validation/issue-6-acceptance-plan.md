@@ -1,6 +1,6 @@
 # Issue #6 acceptance plan and A01–A28 evidence matrix
 
-Status: executed supplemental acceptance run, pending independent final acceptance review.
+Status: supplemental acceptance run complete; final acceptance/release decision remains separate.
 Date: 2026-12-14.
 Branch: `issue-6-acceptance` (base `d671966015111131be481cbe1b2da45ed7555eb3`).
 Final source/distribution commit: `114bc8a2903c0655f57613aaf7e51f9c797f321a`.
@@ -58,10 +58,14 @@ not hidden.
 
 ## 3. V1–V6 disposition
 
-- **V1 (A27):** active board is still not available/observed. A27 is **partial**,
-  not passed. The tool honestly reports native lifecycle + compatible task list,
-  `board_available: unknown`, `board_verified: false`; it does not call the
-  Issues list a board.
+- **V1 (A27):** the API probe still reports `board_available: unknown` /
+  `board_verified: false`, but the user's final human-UI observation confirms a
+  native Repository Saved View `DevFlow Board` (`is:issue`, Board, Column by
+  Status; Backlog 0, Todo 1 (#3), In progress 0, In review 1 (#14), Done 7).
+  The human-UI evidence sets `board_available: true` and `board_verified: true`
+  for the core status display linkage. A27 remains **partial** because API
+  auto-discovery, Board drag write-back, Projects sync/A25 and the alternate
+  no-board/missing-native-status setups were not verified.
 - **V2 (A05):** real remote checkpoints were paired with deterministic
   post-push tracker-failure tests (`test_tracker_failure_after_remote_checkpoint_is_reported_not_erased`).
   No live GitHub 403/timeout was injected; A05 is passed for the checkpoint
@@ -102,8 +106,13 @@ not hidden.
   Revision 4 review: reviewability PASS / approval-BLOCK with one Important
   rollback-divergence contradiction and minor clarifications. No implementation,
   PR or merge; human gate pending.
-- **Board:** not activated/verified; blocked by UI-only repository board and
-  missing `read:project`; no board URL, columns or screenshot was invented.
+- **Board:** final human-UI observation (separate from API facts) confirms the
+  native Repository Saved View `DevFlow Board`: Filter `is:issue`, Board, Column
+  by Status; Backlog 0, Todo 1 (#3), In progress 0, In review 1 (#14), Done 7.
+  `board_available: true` / `board_verified: true` for the core status display
+  linkage; CLI #14 `In progress → In review` was read back by GitHub API and
+  observed in the refreshed In review column. API auto-discovery, drag
+  write-back, Board URL, Projects sync/A25 and divergence remain unverified.
 - **Coexistence:** clean baseline showed only project Skills;
   installed-but-disabled Superpowers was absent; an enabled isolated copy showed
   both families without takeover or duplicate primary workflow.
@@ -117,7 +126,7 @@ MVP; **not claimed** = no claim. Final statuses require independent review.
 
 | ID | Required evidence | Actual execution and evidence | Verdict | Limitations / cleanup |
 |---|---|---|---|---|
-| A01 | Kit installs; Feature and Bug complete through native flow; active board observed; Issue closes | Final `0.3.0-i6c` installed; clean-host Feature #8 and Bug #10 complete; Issues #1/#2/#8/#10 closed Done; board still unobserved | **partial** | Active board not verified; full native-board path not executed |
+| A01 | Kit installs; Feature and Bug complete through native flow; active board observed; Issue closes | Final `0.3.0-i6c` installed; clean-host Feature #8 and Bug #10 complete; Issues #1/#2/#8/#10 closed Done; final human-UI observation confirms the native Repository Saved View board with correct status columns (#14 In review, #3 Todo) | **passed** | Board evidence is human-UI, not API-discovered; drag write-back not required by A01 and not tested |
 | A02 | Duplicate, blocked, unclear, ready classified; audit makes no writes | Read-only audits #1–#5; #5 Duplicate; #4 Not planned; blocked-by #3 re-audit after #1 closed shows no open blocker and no auto-start; pre/post `updated_at`/body hash unchanged | **passed** | Semantic readiness remains Agent judgment |
 | A03 | Design revision/approval updated; stale review/validation/CI invalidated; status corrected | Issue #11 plan v1 `8495b91`→plan v2 `af824ca`, old plan superseded, v1 validation invalidated, status In review→In progress, snapshot updated, fresh validation at final head | **partial** | No review/CI existed for v1, so that invalidation leg was not live; no native review approval |
 | A04 | Lightweight avoids paperwork; Standard concise plan; High-risk design/rollback/review/human approval | Bug #10 Lightweight no design; Feature #8/#11 Standard plans; High-risk #3 design+rollback+independent review stopped at human gate | **partial** | High-risk design is not approved and no high-risk implementation/merge |
@@ -125,7 +134,7 @@ MVP; **not claimed** = no claim. Final statuses require independent review.
 | A06 | Separate clone + fresh agent recover branch, manifest, issue snapshot, docs, status, remaining work; continue | Fresh Agent B cloned Issue #11, resumed remote checkpoint, recovered plan v1/manifest, accepted authorized handoff, wrote plan v2, completed code/tests; separate fresh verifier at `92da0b1` | **passed** | Same-machine scope only; physical cross-machine not claimed |
 | A07 | Two writers; push rejection/conflict detection; no data loss; residual race reported | Real local two-writer non-fast-forward rejection; product push-rejection test; owner `SESSION_CHANGED` conflict; PR #7 main-advance conflict caught and re-reviewed | **partial** | No simultaneous GitHub metadata writers/Metadata CAS test |
 | A08 | Exact-revision review/checks; stale blocked; separate merge authorization; High-risk approval; merge verified | #6/#7/#9/#12/#13 exact-HEAD reviews/CI/merges; #6/#13 have retained Issue review records, #7/#9/#12 are self-attested with no reviewer-authored artifact; #11 review PASS and merge `5b06870...` | **partial** | High-risk approval/merge unexecuted; review-retention gap for three fixture PRs |
-| A09 | Distinguish lifecycle/task-list/board availability; compatible mode not a board; optional Projects sync | API: lifecycle/task-list true, board unknown/unverified, Projects denied. Human UI: native Issues Saved View `DevFlow Board`, Board Preview, Column by Status, Backlog/Todo/In progress/In review/Done; not Projects. Bidirectional drag/CLI sync still unverified; test Issue #14 prepared | **partial** | Human observation recorded separately from API; Board URL and two-way movement pending; no `read:project` |
+| A09 | Distinguish lifecycle/task-list/board availability; compatible mode not a board; optional Projects sync | API: lifecycle/task-list true, board unknown/unverified, Projects denied. Human UI: Repository Saved View `DevFlow Board` (is:issue, Board, Column by Status; #14 In review, #3 Todo, Done 7); `board_available: true` / `board_verified: true` for display linkage; CLI #14 update → API read-back → Board column verified | **partial** | Drag→native status write-back, API auto-discovery, Board URL, Projects sync/A25 and divergence injection unverified; no `read:project` |
 | A10 | Clean-host baseline; installed-but-disabled coexistence; provider later; one workflow | Isolated clean host listed only project Skills; disabled Superpowers absent; enabled copy showed both; status/design routing stayed on devflow without writes | **partial** | Case 3 provider invocation post-MVP; clean host used for Feature/Bug but not every coexistence phrasing |
 | A11 | Dry run, conflicts, preservation, pin, idempotency, upgrade, uninstall, Installation Manifest | Issue #5 installer evidence reused; final `0.3.0-i6c` build/install/upgrade in fresh clones; 481 tests pass | **passed** | Uninstall not re-run live in this fixture; installer code unchanged |
 | A12 | Failure after push, missing artifact, revoked auth, offline; durable boundary; safe reconcile | Deterministic tracker-failure/auth/offline classification tests pass; live stale/drift/owner-conflict reports observed | **partial** | No live GitHub 403/timeout/revoked-auth/offline injection |
@@ -143,11 +152,12 @@ MVP; **not claimed** = no claim. Final statuses require independent review.
 | A24 | Read-only status makes no writes | `status --issue 4` on problematic Issue; pre/post updatedAt/body hash unchanged | **passed** | One representative live Issue |
 | A25 | Projects Status sync options | Projects unavailable (missing `read:project`) | **blocked** | No scope expansion |
 | A26 | Task vs Installation Manifest separation | Live `.devflow/installation.json` (version/source/owned hashes) and `docs/devflow/tasks/11/manifest.json` (identity/owner/checkpoint/docs/recovery); resume distinguishes checkpoint vs remote HEAD | **passed** | No live stale-live-HEAD adversarial manifest beyond normal evidence |
-| A27 | Active board tier actually enabled/observed | Human UI observed native Issues Saved View Board (`DevFlow Board`, shared, is:issue, Board, Column by Status; Backlog/Todo/In progress/In review/Done); API still reports board unknown/unverified; no Projects | **partial** | Human observation is not API-discovered; Board URL and bidirectional sync unverified; must not be marked passed |
+| A27 | Active board tier actually enabled/observed | Final human UI confirms the native Repository Saved View `DevFlow Board` is enabled/observed (is:issue, Board, Column by Status; Backlog 0, Todo 1 (#3), In progress 0, In review 1 (#14), Done 7); API still reports unknown/unverified; no Projects | **partial** | Active native tier claim is observed; API auto-discovery, Board URL, drag write-back, Projects sync and no-board/missing-native-status setups remain unverified |
 | A28 | Fact semantics | Status/host reports distinguish Done, PR merged, CI green, review unverified, validation not evaluated; explicitly “not engineering acceptance” | **passed** | Fixture-scoped API facts |
 
-Proposed totals: **8 passed**, **17 partial**, **1 blocked**, **1 unexecuted**,
-**1 post-MVP**. No all-green claim.
+Proposed totals: **9 passed**, **16 partial**, **1 blocked**, **1 unexecuted**,
+**1 post-MVP**. No all-green claim. A01 moves partial→passed on the final Board
+observation; A09/A27 remain partial.
 
 ## 6. Failure and safety mapping
 
@@ -184,6 +194,12 @@ Findings applied here without changing the reviewed PR head retroactively:
   because no retained transcript/new live conflict fixture exists.
 - Branch kit pins: #1/#2 and older checkpoints remain on `0.3.0-i6`; only main
   and supplemental/current branches use `0.3.0-i6c`.
+- Post-review Board evidence: the final human-UI observation (Repository Saved
+  View `DevFlow Board`; #14 In review, #3 Todo, Done 7) was added after the
+  `c5032b7` review. It is docs-only, sets `board_available: true` /
+  `board_verified: true` for display linkage, moves A01 to passed, and leaves
+  A09/A27 partial. It does not change the "do not approve formal
+  release/acceptance" verdict.
 
 ## 8. Cleanup and retention
 

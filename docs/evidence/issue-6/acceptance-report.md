@@ -162,16 +162,29 @@ repository_board: unknown ("repository boards are UI-created and not API-discove
 
 Human UI observation (separate from API facts): the fixture's GitHub Issues UI
 has a Shared Saved View `DevFlow Board` with Visibility Shared, Filter `is:issue`,
-Layout Board, Column by Status; columns Backlog, Todo, In progress, In review,
-Done. High-risk Issue #3 sits in Todo and was not moved; Done shows 7 tasks. This
-is a native repository Issues Board Preview, not a GitHub Project. No Project,
-`read:project` scope, or account/org resource was created. See
-`board-observation.md`.
+Layout Board, Column by Status. After the CLI update and a user refresh, the
+observed columns/counts were: Backlog **0**, Todo **1** (High-risk Issue #3, not
+moved), In progress **0**, In review **1** (Issue #14), Done **7**. This is a
+native repository Issues Board Preview (Repository Saved View), not a GitHub
+Project. No Project, `read:project` scope, or account/org resource was created.
+The human-UI evidence provides **`board_available: true`** and
+**`board_verified: true` for the core status display linkage scope**; the API
+probe still reports `unknown`/`false`, so API auto-discovery remains unverified.
+See `board-observation.md`.
 
-Still unverified: saved Board URL; drag→native status read-back; CLI/API
-status update→card movement; no dual Project Status. A low-risk test Issue #14
-was created for the bidirectional check, with native `Todo` baseline read by the
-CLI. A09 and A27 remain **partial**, not passed.
+Verified display linkage: Issue #14 was changed from `In progress` to `In review`
+by one authorized CLI update (exit 0, `confirmed_success`; pre
+`updated_at=2026-12-14T12:15:18Z`, post `2026-12-14T12:16:50Z`), GitHub API
+independently read `In review`, and the refreshed Board showed Issue #14 in the
+**In review** column. The earlier `Todo → In progress` step was an Issue-detail-
+page edit, not a Board drag.
+
+Still unverified: saved Board URL; drag→native status read-back; API
+auto-discovery of the repository board; Projects Status sync (A25, blocked);
+divergence injection; A27 no-board/missing-native-status/Projects-without-sync
+setups. A09 and A27 remain **partial**, not passed. A01's board-observation
+requirement is now met, so its proposed verdict moves to **passed** with the
+manual-UI/API-discovery limitation.
 
 ## 10. Claude Code Skill discovery/activation
 
@@ -242,9 +255,14 @@ Remaining UX observations:
 
 ## 14. What remains blocked or not claimed
 
-- Native Board: human UI observation exists (`DevFlow Board` Saved View, Board
-  Preview, Column by Status), but Board URL and bidirectional drag/CLI sync are
-  unverified. A09/A27 remain partial; no Project Status or dual entry.
+- Native Board: the Repository Saved View `DevFlow Board` was observed after the
+  CLI update: Backlog 0, Todo 1 (High-risk #3), In progress 0, In review 1
+  (Issue #14), Done 7. `board_available: true` and `board_verified: true` hold
+  for the **core status display linkage** (human UI evidence; API discovery
+  remains unknown). CLI #14 `In progress → In review` → GitHub API read-back →
+  refreshed Board column was verified. Board drag write-back, saved Board URL,
+  API auto-discovery, Projects sync/A25, divergence injection and A27 alternate
+  setups remain unverified. A09/A27 stay partial; no Project Status or dual entry.
 - High-risk Issue #3 — real human approval pending; revision 4
   `d6c0479...` is reviewability PASS / approval BLOCK with one Important
   rollback-divergence contradiction and minor lock/record/empty-v2 clarifications.
@@ -271,10 +289,17 @@ Feature #8 and Bug #10; fresh-agent continuation #11 with actual remaining
 implementation and delivery; deterministic A05/A07/A12/A17/A26/A28 checks;
 read-only audit/status behavior; push/snapshot UX fixes.
 
-Still incomplete/blocked: active board (A09/A25; A27 partial), High-risk human
-approval and revision 4 approval-readiness (A04/A08/A23), retained review records
-for #7/#9/#12, A19/A21 live evidence, public-repo safety, additional hosts,
-native automation/field mode, physical cross-machine recovery.
+Still incomplete/blocked: Board drag write-back, API board auto-discovery and
+Projects sync (A09/A25; A27 partial); High-risk human approval and revision 4
+approval-readiness (A04/A08/A23); retained review records for #7/#9/#12; A19/A21
+live evidence; public-repo safety; additional hosts; native automation/field
+mode; physical cross-machine recovery.
+
+Final Board evidence (2026-12-14) was added after the independent review at
+`c5032b7`; it is docs-only and does not change the product payload or the
+**do not approve formal release/acceptance** verdict. The human UI confirms the
+core status display linkage; drag write-back, API auto-discovery and Projects
+sync remain unverified.
 
 **Candidate Preview (not a Release):**
 
@@ -289,8 +314,8 @@ PR #12 head `c5032b7` is docs-only relative to `114bc8a`; building from it would
 bind a different source commit/digest even though runtime payload is unchanged.
 Use the verified `114bc8a` artifact unless a new build is independently verified.
 
-Release/tag/Marketplace, Issue #6 merge/close, board activation, High-risk
-approval and the Fluxeme trial remain separate human decisions.
+Release/tag/Marketplace, Issue #6 closure, Board drag/API/Projects completion,
+High-risk approval and the Fluxeme trial remain separate human decisions.
 
 ## 16. Exact revisions and retained resources
 
