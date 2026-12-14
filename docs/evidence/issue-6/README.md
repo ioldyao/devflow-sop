@@ -10,6 +10,7 @@ Date: 2026-12-14.
 - [A03 design-change evidence](a03-design-change.md)
 - [A07 two-writer conflict evidence](a07-two-writer.md)
 - [A12 failure-boundary evidence](a12-failure-boundary.md)
+- [Independent review record retention](review-records.md)
 
 Key identifiers:
 
@@ -20,7 +21,7 @@ Key identifiers:
   `6bedbf5d97dd05ddba0bee9ab5292b591613abcc85d548578998940e9762e7ba`.
 - Clean-host Feature #8 / PR #9 merge `9ff2f8c...`; clean-host Bug #10 / PR #12
   merge `adcda5b6...`; fresh-agent continuation #11 / PR #13 merge
-  `5b06870...`; High-risk design revision 3 `4ca8b02...`, no merge and human
+  `5b06870...`; High-risk design revision 4 `d6c0479...`, no merge and human
   approval still pending.
 - No public test repository, account/org setting, global host config, plugin,
   release, Issue #6 PR merge or Issue #6 close was performed.

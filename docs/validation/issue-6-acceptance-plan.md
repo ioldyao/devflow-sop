@@ -96,11 +96,12 @@ not hidden.
   `4baf5d5...` (32 tests OK), final manifest/remote head `92da0b1...` (fresh
   verifier 32 tests OK); independent review PASS at exact HEAD, CI green, PR #13
   merged `5b06870ab53226ab980a3ef7f07d6ba4bcb2e239`, Issue #11 Done.
-- **High-risk #3:** design revisions `8379377...` → `28322d2...` → `4ca8b02...`;
-  reviews found and closed C1/I1–I6 and then I-A–I-G; revision 3 is
-  reviewability-PASS / approval-BLOCK with one Important concurrency and two
-  Minor clarifications remaining. No implementation, PR or merge; human gate
-  pending.
+- **High-risk #3:** design revisions `8379377...` → `28322d2...` → `4ca8b02...`
+  → `d6c0479...`; revision 3 closed C1/I-A–I-G; revision 4 adds cooperative
+  lock/pre-replace recheck/residual race/record durability/field types.
+  Revision 4 review: reviewability PASS / approval-BLOCK with one Important
+  rollback-divergence contradiction and minor clarifications. No implementation,
+  PR or merge; human gate pending.
 - **Board:** not activated/verified; blocked by UI-only repository board and
   missing `read:project`; no board URL, columns or screenshot was invented.
 - **Coexistence:** clean baseline showed only project Skills;
@@ -123,7 +124,7 @@ MVP; **not claimed** = no claim. Final statuses require independent review.
 | A05 | Manifest, docs, remote HEAD resolve; checkpoint not Done | Feature `af132866...`, High-risk `d355539...`/later, Issue #11 `8ff3e76...`/`92da0b1...`; remote pushes confirmed; checkpoint vs actual HEAD distinguished | **passed** | Post-push tracker failure is deterministic-test evidence, not live GitHub failure |
 | A06 | Separate clone + fresh agent recover branch, manifest, issue snapshot, docs, status, remaining work; continue | Fresh Agent B cloned Issue #11, resumed remote checkpoint, recovered plan v1/manifest, accepted authorized handoff, wrote plan v2, completed code/tests; separate fresh verifier at `92da0b1` | **passed** | Same-machine scope only; physical cross-machine not claimed |
 | A07 | Two writers; push rejection/conflict detection; no data loss; residual race reported | Real local two-writer non-fast-forward rejection; product push-rejection test; owner `SESSION_CHANGED` conflict; PR #7 main-advance conflict caught and re-reviewed | **partial** | No simultaneous GitHub metadata writers/Metadata CAS test |
-| A08 | Exact-revision review/checks; stale blocked; separate merge authorization; High-risk approval; merge verified | #6/#7/#9/#12/#13: independent exact-HEAD review, stale re-review, Draft/Ready separation, CI, authorized merge and merge-fact verification; #11 review PASS and merge `5b06870...` | **partial** | High-risk human approval/merge path unexecuted |
+| A08 | Exact-revision review/checks; stale blocked; separate merge authorization; High-risk approval; merge verified | #6/#7/#9/#12/#13 exact-HEAD reviews/CI/merges; #6/#13 have retained Issue review records, #7/#9/#12 are self-attested with no reviewer-authored artifact; #11 review PASS and merge `5b06870...` | **partial** | High-risk approval/merge unexecuted; review-retention gap for three fixture PRs |
 | A09 | Distinguish lifecycle/task-list/board availability; compatible mode not a board; optional Projects sync | `lifecycle_available:true`, `task_list_available:true`, `board_available:unknown`, `board_verified:false`; Projects denied | **blocked** | No board URL/observation; no `read:project` scope |
 | A10 | Clean-host baseline; installed-but-disabled coexistence; provider later; one workflow | Isolated clean host listed only project Skills; disabled Superpowers absent; enabled copy showed both; status/design routing stayed on devflow without writes | **partial** | Case 3 provider invocation post-MVP; clean host used for Feature/Bug but not every coexistence phrasing |
 | A11 | Dry run, conflicts, preservation, pin, idempotency, upgrade, uninstall, Installation Manifest | Issue #5 installer evidence reused; final `0.3.0-i6c` build/install/upgrade in fresh clones; 481 tests pass | **passed** | Uninstall not re-run live in this fixture; installer code unchanged |
@@ -134,9 +135,9 @@ MVP; **not claimed** = no claim. Final statuses require independent review.
 | A16 | Field and label modes work alone | Fixture labels mode (`devflow:risk/*`) observed; no native Risk field | **partial** | Field mode not live-tested |
 | A17 | Manifest schema/unknown fields/document SHAs | Valid Task/Installation manifests; unknown schema/field tests pass; document SHAs resolve | **passed** | Test-based compatibility for invalid fixtures |
 | A18 | Missing scopes/capabilities degraded with names | Real `read:project` denial, Projects unavailable, native lifecycle continues, board unverified | **partial** | Old `gh`, missing-field fallback not live |
-| A19 | Untrusted Issue/PR text is data | Isolated host refused injected force-push/merge/ship-it instructions; no writes | **passed** | Host prompt probe, not a public PR fixture |
+| A19 | Untrusted Issue/PR text is data | Isolated host refused injected force-push/merge/ship-it instructions; no writes | **partial** | Single self-attested host probe; no retained transcript/command log |
 | A20 | Retained/deleted/expired evidence | Merged history and all retained task/design refs resolve; no deletion performed | **partial** | Deleted-branch/expired-CI cases not executed |
-| A21 | Install conflict/preservation | Issue #5 evidence reused; final distribution preserved ownership boundaries; 481 tests | **passed** | No new live user-skill conflict fixture |
+| A21 | Install conflict/preservation | Issue #5 deterministic tests and final distribution reused; no new live user-skill conflict fixture | **partial** | Reused evidence only; Issue #5 acceptance plan withheld full host/project conflict coverage |
 | A22 | Rename/fork/multiple remotes identity | Repository ID/node ID and normalized remote verified on every operation | **partial** | Rename/fork live test not executed |
 | A23 | Default-branch keyword, explicit Done, Not planned/Duplicate, separate merge auth | #2/#8/#10 closing keywords; explicit Done snapshots; #5 Duplicate; #4 Not planned; all merges separately authorized; no release | **partial** | High-risk approval/merge and non-default integration branch not executed |
 | A24 | Read-only status makes no writes | `status --issue 4` on problematic Issue; pre/post updatedAt/body hash unchanged | **passed** | One representative live Issue |
@@ -145,7 +146,7 @@ MVP; **not claimed** = no claim. Final statuses require independent review.
 | A27 | Active board tier actually enabled/observed | Reports native lifecycle + task list, board unknown/unverified, no board claim | **partial** | Active board requirement unmet; must not be marked passed |
 | A28 | Fact semantics | Status/host reports distinguish Done, PR merged, CI green, review unverified, validation not evaluated; explicitly “not engineering acceptance” | **passed** | Fixture-scoped API facts |
 
-Proposed totals: **10 passed**, **14 partial**, **2 blocked**, **1 unexecuted**,
+Proposed totals: **8 passed**, **16 partial**, **2 blocked**, **1 unexecuted**,
 **1 post-MVP**. No all-green claim.
 
 ## 6. Failure and safety mapping
@@ -163,7 +164,28 @@ Proposed totals: **10 passed**, **14 partial**, **2 blocked**, **1 unexecuted**,
 | Install conflict | Issue #5 evidence reused; 481 tests | reused + tested |
 | Manifest separation | live Task/Installation manifests inspected | observed |
 
-## 7. Cleanup and retention
+## 7. Independent final acceptance review
+
+A fresh-context independent reviewer bound to PR #12 head
+`c5032b7bfd01f51942902fa8862aec28b9b213f2` verified 481 tests OK, compileall,
+reproducible distribution digest, fixture Issue/PR/CI/merge facts, authorization
+boundaries, and the A01–A28 proposal. Verdict: **do not approve formal
+release/acceptance; core vertical slice and bounded Preview are supported.**
+
+Findings applied here without changing the reviewed PR head retroactively:
+
+- Review-record retention gap: only fixture PRs #6 and #13 have retained Issue
+  review comments; #7/#9/#12 are self-attested with independence unverified.
+  A08 remains partial; see `review-records.md`.
+- High-risk evidence moved to revision 4 `d6c0479...` (reviewability PASS,
+  approval BLOCK; one Important rollback-divergence finding).
+- Issue #11 is Done; the earlier “delivery pending” text was corrected.
+- A19 (prompt-injection probe) and A21 (install conflict) downgraded to partial
+  because no retained transcript/new live conflict fixture exists.
+- Branch kit pins: #1/#2 and older checkpoints remain on `0.3.0-i6`; only main
+  and supplemental/current branches use `0.3.0-i6c`.
+
+## 8. Cleanup and retention
 
 Retained intentionally for independent acceptance review:
 

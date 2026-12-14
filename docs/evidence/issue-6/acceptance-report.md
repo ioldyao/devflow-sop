@@ -109,24 +109,28 @@ Retained from the first round:
 
 ## 7. High-risk design/compatibility — Issue #3
 
-- Revision 1 `8379377...`: independent review reviewability PASS / approval
-  BLOCK; C1 backup durability and I1–I6.
-- Revision 2 `28322d2...`: C1 and most findings addressed; review found I-A–I-G
-  (outgoing validation, valid-empty vs corrupt, symlink precheck order, rollback
-  salvage/record, conditional backup, legacy fields, stale-main baseline).
-- Revision 3 `4ca8b025e2fa8068643942fa24304d24cf4263d7`: addresses C1 and
-  I-A–I-G. Manifest/checkpoint `0f0e67e...`/`ccad3845...` (earlier
-  `d34048b...`); remote push confirmed.
-- Revision 3 independent review: **reviewability PASS, approval BLOCK** — no
-  Critical; one Important (backup/target consistency under concurrent/external
-  modification) and two Minor (operation-record durability, field types).
+- Revision 1 `8379377...`: reviewability PASS / approval BLOCK; C1 and I1–I6.
+- Revision 2 `28322d2...`: C1 and most findings addressed; review found I-A–I-G.
+- Revision 3 `4ca8b02...`: addressed C1/I-A–I-G; review found one Important
+  concurrency finding and two Minor clarifications.
+- Revision 4 `d6c0479336a482fe86a512b6e8a459051da86561`: adds cooperative
+  migration lock, single input digest, pre-replace target identity/digest recheck,
+  conflict stop, explicit residual recheck-to-replace race, operation-record
+  precondition/durability, and task field types.
+  Manifest/checkpoint `11389733...`/`6fd39413...`; remote push confirmed.
+- Revision 4 independent review: **reviewability PASS, approval BLOCK** — no
+  Critical; one Important (rollback divergence check conflicts with the promised
+  lossy post-migration salvage path) and minor findings (stale-lock metadata,
+  record/salvage naming collisions, empty-v2 schema example, lock scope in
+  `save()`, unsupported existing target). The residual non-cooperating-writer
+  race is explicitly disclosed, not eliminated.
 - No source implementation, no PR, no merge, no shared-data migration.
 - **Blocked at the real human approval gate.** Exact file:
   `docs/devflow/tasks/3/design.md`; exact revision
-  `4ca8b025e2fa8068643942fa24304d24cf4263d7`; review verdict described above;
-  rollback is the design's mandatory v1 backup/salvage procedure. A human must
-  decide whether to accept the remaining findings or request a revision 4, then
-  give explicit approval. No high-risk merge E2E is claimed.
+  `d6c0479336a482fe86a512b6e8a459051da86561`; review verdict above; rollback is
+  the design's mandatory migration lock + verified v1 backup/salvage procedure.
+  A human must accept or resolve the remaining Important finding and then give
+  explicit approval; no high-risk merge E2E is claimed.
 
 ## 8. Fresh-clone/stale-pointer recovery evidence
 
@@ -238,8 +242,9 @@ Remaining UX observations:
 
 - Active repository board/Projects sync (A09/A25; A27 partial) — human UI action
   and/or scope decision required.
-- High-risk Issue #3 — real human approval pending; revision 3 still has one
-  Important concurrency finding and two minor clarifications.
+- High-risk Issue #3 — real human approval pending; revision 4
+  `d6c0479...` is reviewability PASS / approval BLOCK with one Important
+  rollback-divergence contradiction and minor lock/record/empty-v2 clarifications.
 - Issue #11 delivery is complete: PR #13 merged `5b06870...`, Issue #11 Done.
   Its manifest validation record is checkpoint-bound at `4baf5d5`; exact-HEAD
   validation is CI/review at `92da0b1`, as recorded above.
@@ -248,21 +253,41 @@ Remaining UX observations:
   mode live tests, or physical cross-machine recovery.
 - No release/tag/Marketplace, no merge/close of Issue #6 PR, no fixture deletion.
 
-## 15. Release recommendation
+## 15. Release / Preview recommendation and independent final verdict
 
-**Do not release yet.** The clean-host Feature/Bug vertical slice, real
-independent exact-HEAD reviews, CI, authorized merges, and same-machine
-fresh-agent continuation are demonstrated. The remaining board activation,
-High-risk human approval, Issue #11 delivery, and several partial A scenarios are
-material to the MVP acceptance decision. Recommended next steps:
+Independent final acceptance review of PR #12 at `c5032b7...` returned:
+**do not approve formal release/acceptance**; the core vertical slice and the
+reproducible fixed distribution are real, and the evidence supports a bounded
+Preview/dev trial. Findings applied in this record: review-retention gap for
+fixture PRs #7/#9/#12 (self-attested, no reviewer-authored artifact), stale
+High-risk revision state, corrected Issue #11 contradiction, A19/A21 downgraded
+to partial, and explicit branch kit-pin limits.
 
-1. Human board activation/observation or an explicit product decision to accept
-   the compatible task-list tier for MVP.
-2. Human decision on Issue #3 (accept remaining findings or request revision 4);
-   no High-risk implementation before approval.
-3. Finish Issue #11 review/PR/CI and authorized merge under its separate gate.
-4. Independent final acceptance review confirms proposed A01–A28 verdicts.
-5. Release/tag/Marketplace remain separate, unauthorized decisions.
+Core demonstrated: fixed distribution build/digest; install/upgrade; clean-host
+Feature #8 and Bug #10; fresh-agent continuation #11 with actual remaining
+implementation and delivery; deterministic A05/A07/A12/A17/A26/A28 checks;
+read-only audit/status behavior; push/snapshot UX fixes.
+
+Still incomplete/blocked: active board (A09/A25; A27 partial), High-risk human
+approval and revision 4 approval-readiness (A04/A08/A23), retained review records
+for #7/#9/#12, A19/A21 live evidence, public-repo safety, additional hosts,
+native automation/field mode, physical cross-machine recovery.
+
+**Candidate Preview (not a Release):**
+
+- Source revision: `114bc8a2903c0655f57613aaf7e51f9c797f321a`
+- Version: `0.3.0-i6c`
+- SHA-256: `6bedbf5d97dd05ddba0bee9ab5292b591613abcc85d548578998940e9762e7ba`
+- Build command: `python3 -m devflow distribution build --root <checkout at 114bc8a> --output <dir> --version 0.3.0-i6c --source-commit 114bc8a2903c0655f57613aaf7e51f9c797f321a`
+- Install for a disposable project only with an explicit verified source/digest;
+  do not install into Fluxeme from this session.
+
+PR #12 head `c5032b7` is docs-only relative to `114bc8a`; building from it would
+bind a different source commit/digest even though runtime payload is unchanged.
+Use the verified `114bc8a` artifact unless a new build is independently verified.
+
+Release/tag/Marketplace, Issue #6 merge/close, board activation, High-risk
+approval and the Fluxeme trial remain separate human decisions.
 
 ## 16. Exact revisions and retained resources
 
@@ -276,7 +301,10 @@ material to the MVP acceptance decision. Recommended next steps:
 - Continuation #11: plan v1 `8495b91...`, Agent A manifest `6b19866...`,
   handoff `8ff3e76...`, plan v2 `af824ca...`, integration `4baf5d5...`, final
   manifest `92da0b1...`, PR #13 merge `5b06870...`; Issue Done.
-- High-risk #3: `8379377...` → `28322d2...` → `4ca8b02...`; manifest
-  `0f0e67e6...`; no merge.
+- High-risk #3: `8379377...` → `28322d2...` → `4ca8b02...` → `d6c0479...`;
+  checkpoint `6fd3941...`, manifest `11389733...`; no merge.
+- Branch kit pins: `main` and branches #8/#10/#11/current design head use
+  `0.3.0-i6c`; branches #1/#2 and older design checkpoints remain on the pinned
+  `0.3.0-i6`. Do not generalize i6c to every historical branch.
 - Retained fixture: id `1495991117`, node `R_kgDOWSsDTQ`; Issues #1–#5, #8, #10,
   #11; PRs #6, #7, #9, #12, #13; task/design branches and labels; nothing deleted.

@@ -44,6 +44,21 @@ blocked at the human approval gate.
 - The High-risk Issue #3 branch has no PR and no merge; its design review
   returned approval-BLOCK and the human approval gate remains pending.
 
+## Review evidence retention
+
+Retained review records:
+
+- PR #6: Issue #1 review comment at 08:22:00Z, before the 08:22:38Z merge.
+- PR #13: Issue #11 review/disposition comment at 11:07:14Z, before the
+  11:09:13Z merge.
+
+For PRs #7, #9 and #12 an independent-context review was reported in the
+execution session, but no reviewer-authored GitHub review/comment or transcript
+is retained. Those review claims are **self-attested with independence
+unverified**. CI, exact HEAD, merge commit and Issue close are still independently
+verifiable. This limitation is why A08 remains partial; see
+`review-records.md`.
+
 ## Limitation
 
 The fixture has no branch protection or required-check configuration. CI green
