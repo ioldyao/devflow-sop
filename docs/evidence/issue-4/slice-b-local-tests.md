@@ -19,7 +19,23 @@ acceptance.
 | Q1–Q9 closure | `0b94a2d` | **389 tests, OK** in 25.204s |
 | Final supplements | `5dec10c` | **394 tests, OK** in 27.333s |
 | Independent-review fix | `029c6e9` | **394 tests, OK** in 29.162s |
-| Final exact-handoff verification fix | final reviewed commit | **395 tests, OK** in 30.549s |
+| Final exact-handoff verification fix | `ad510f2` | **395 tests, OK** in 30.549s |
+
+## Independent review records
+
+- Original external ChatGPT review binding: `0b94a2d7e5cd70fae684dc01a1740aab379070a9`.
+- First fresh-context targeted review bound to `5dec10c`: BLOCK (P1: later
+  local checkpoints falsely re-blocked after a confirmed handoff); fixed in
+  `029c6e9`.
+- Second fresh-context targeted review bound to `029c6e9`: BLOCK (chained
+  handoff: remote H1 persisted could confirm local-only H2); fixed in
+  `ad510f2`.
+- Final fresh-context targeted review bound to
+  `ad510f2d986c3c4dce6ecd6fa1a10284b9a17325`: **PASS**. It ran the focused
+  SafetyContract tests (28 passed) and found no new safety/identity defect.
+- The 395-test run above was executed at/for the `ad510f2` substantive tree.
+  This evidence-only file change does not claim tests were run at the final
+  documentation commit.
 
 Earlier results are retained as historical evidence and are not restated as the
 current run.
