@@ -227,7 +227,7 @@ Implementing commit evidence is recorded under [`../evidence/issue-5/`](../evide
 
 | Layer | Result |
 |---|---|
-| Compileall + full unittest | 448 tests, `OK`, Python 3.13.5 |
+| Compileall + full unittest | 464 tests, `OK`, Python 3.13.5 |
 | Distribution build/verify | Two fixed local distributions; hash/path/role verification passed |
 | Install dry-run/apply | Dry-run created nothing; apply `confirmed_success`; 69 files verified |
 | Launcher | Installed launcher ran from root, nested directory, explicit other target; no `PYTHONPATH` |
@@ -263,5 +263,10 @@ A01–A28 statuses remain unchanged.
 | P-12 | Resume with attempted/unknown entry | Blocked; evidence preserved |
 | P-13 | Partial failure after several operations | Report retains applied, unknown, and not-attempted paths |
 | P-14 | Uninstall with unlisted directory | Unlisted directory and user files remain |
+| P-15 | Journal-only completion for install | All payload/manifest state re-verified; journal cleared; no rewrite |
+| P-16 | Install interrupted after `distribution.json` | Safe continuation only for a byte-identical target inventory; journal/pin/pre-state checks pass |
+| P-17 | Journal claims metadata or duplicates a path | `INSTALL_JOURNAL_INVALID`; no payload or manifest write |
+| P-18 | Journal changed between planned and completion writes | Operation stops; changed journal bytes are not overwritten |
+| P-19 | Source path with unsafe component | Build refuses before payload extraction |
 
 These are local deterministic checks; they do not change A01–A28.

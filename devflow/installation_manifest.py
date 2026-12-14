@@ -14,6 +14,7 @@ from .errors import (
     INSTALL_SCHEMA_UNSUPPORTED,
     DevflowError,
 )
+from .installation_fs import safe_join
 from .installation_contract import (
     DISTRIBUTION_PATH,
     INSTALL_SCHEMA,
@@ -135,7 +136,11 @@ def verify_installed_files(root: str | Path, manifest: dict[str, Any]) -> list[d
     project_root = Path(root)
     results: list[dict[str, Any]] = []
     for record in manifest["files"]:
-        path = project_root / record["path"]
+        try:
+            path = safe_join(project_root, record["path"])
+        except DevflowError as exc:
+            results.append({**record, "state": "unsafe_type", "error": getattr(exc, "code", "unsafe_path")})
+            continue
         try:
             stat = path.lstat()
         except OSError:

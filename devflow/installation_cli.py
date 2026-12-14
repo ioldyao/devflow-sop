@@ -96,11 +96,18 @@ def _emit(report: dict[str, Any], as_json: bool) -> None:
         print(json.dumps(public, indent=2, sort_keys=True, ensure_ascii=False))
 
 
-def _read_prior(args: argparse.Namespace) -> dict[str, Any]:
+def _read_prior(args: argparse.Namespace, project_root: Path) -> dict[str, Any]:
+    local_inventory = safe_metadata_join(project_root, ".devflow/distribution.json")
     if getattr(args, "prior_source", None):
         source = Path(args.prior_source).resolve(strict=True)
-        return verify_distribution(source)["inventory"]
-    return load_prior_inventory(args.prior_inventory)
+        inventory = verify_distribution(source)["inventory"]
+        candidate = (source / ".devflow" / "distribution.json").resolve()
+        scope = "project_local" if candidate == local_inventory.resolve() else "independent"
+        return {"inventory": inventory, "baseline_scope": scope, "baseline_path": str(source)}
+    path = Path(args.prior_inventory).resolve(strict=True)
+    inventory = load_prior_inventory(path)
+    scope = "project_local" if path == local_inventory.resolve() else "independent"
+    return {"inventory": inventory, "baseline_scope": scope, "baseline_path": str(path)}
 
 
 def _dist(args: argparse.Namespace) -> dict[str, Any]:
@@ -144,7 +151,7 @@ def run_installation_command(args: argparse.Namespace) -> int | None:
         distribution = _dist(args)
         existing = _load_existing(root)
         plan = plan_install(root, distribution, existing)
-        if args.apply and not plan["conflicts"]:
+        if args.apply and (args.resume_journal or not plan["conflicts"]):
             report = apply_install(root, distribution["root"], distribution, existing, resume=args.resume_journal)
         else:
             report = plan
@@ -186,34 +193,42 @@ def run_installation_command(args: argparse.Namespace) -> int | None:
 
     if args.command == "upgrade":
         root = Path(args.project_root).resolve(strict=True)
-        prior = _read_prior(args)
-        old_manifest = _load_existing(root, prior)
+        prior_info = _read_prior(args, root)
+        prior = prior_info["inventory"]
+        old_manifest = _load_existing(root)
         if old_manifest is None:
             raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "installation manifest is missing", {})
         distribution = _dist(args)
-        plan = plan_upgrade(root, old_manifest, prior, distribution)
-        if args.apply and not plan["conflicts"]:
-            report = apply_upgrade(root, old_manifest, prior, distribution["root"], distribution, resume=args.resume_journal)
+        if args.apply and args.resume_journal:
+            report = apply_upgrade(root, old_manifest, prior, distribution["root"], distribution, resume=True)
+            report["baseline_scope"] = prior_info["baseline_scope"]
         else:
-            report = plan
-            report["outcome"] = "confirmed_failure" if plan["conflicts"] else "dry_run"
-            report["writes_performed"] = False
+            plan = plan_upgrade(root, old_manifest, prior, distribution, baseline_scope=prior_info["baseline_scope"])
+            if args.apply and not plan["conflicts"]:
+                report = apply_upgrade(root, old_manifest, prior, distribution["root"], distribution)
+                report["baseline_scope"] = prior_info["baseline_scope"]
+            else:
+                report = plan
+                report["outcome"] = "confirmed_failure" if plan["conflicts"] else "dry_run"
+                report["writes_performed"] = False
         _emit(report, args.json)
         return 0 if report["outcome"] in {"confirmed_success", "dry_run"} else 2
 
     if args.command == "uninstall":
         root = Path(args.project_root).resolve(strict=True)
-        prior = _read_prior(args)
+        prior_info = _read_prior(args, root)
+        prior = prior_info["inventory"]
         manifest = _load_existing(root, prior)
         if manifest is None:
             if args.resume_journal:
-                report = apply_uninstall_completed(root)
+                report = apply_uninstall_completed(root, prior)
                 _emit(report, args.json)
                 return 0 if report["outcome"] == "confirmed_success" else 2
             raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "installation manifest is missing", {})
-        plan = plan_uninstall(root, manifest, prior)
+        plan = plan_uninstall(root, manifest, prior, baseline_scope=prior_info["baseline_scope"])
         if args.apply:
             report = apply_uninstall(root, manifest, prior, resume=args.resume_journal)
+            report["baseline_scope"] = prior_info["baseline_scope"]
         else:
             report = {**plan, "outcome": "dry_run", "writes_performed": False}
         _emit(report, args.json)

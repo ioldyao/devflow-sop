@@ -12,12 +12,15 @@ from .installation_contract import (
     canonical_json_bytes,
     sha256_bytes,
 )
-from .installation_fs import hash_file, regular_file_state, safe_metadata_join
+from .installation_fs import hash_file, regular_file_state, safe_join, safe_metadata_join
 from .installation_manifest import manifest_from_distribution, validate_manifest
 
 
 def _state(root: Path, relative: str, expected_hash: str | None, expected_size: int | None) -> tuple[str, str | None]:
-    path = root / relative
+    try:
+        path = safe_join(root, relative)
+    except DevflowError:
+        return "unsafe_type", None
     state, info = regular_file_state(path)
     if state == "absent":
         return "absent", None
@@ -133,6 +136,8 @@ def plan_upgrade(
     old_manifest: dict[str, Any],
     old_inventory: dict[str, Any],
     new_distribution: dict[str, Any],
+    *,
+    baseline_scope: str = "unverified",
 ) -> dict[str, Any]:
     _validate_prior(old_manifest, old_inventory)
     project_root = Path(root)
@@ -179,6 +184,7 @@ def plan_upgrade(
         "to_version": new_distribution["version"],
         "source_commit": new_distribution["source_commit"],
         "distribution_sha256": new_distribution["distribution_sha256"],
+        "baseline_scope": baseline_scope,
         "items": items,
         "conflicts": conflicts,
         "manifest": {"path": INSTALL_MANIFEST_PATH, "action": "replace"},
@@ -191,6 +197,8 @@ def plan_uninstall(
     root: str | Path,
     manifest: dict[str, Any],
     inventory: dict[str, Any],
+    *,
+    baseline_scope: str = "unverified",
 ) -> dict[str, Any]:
     _validate_prior(manifest, inventory)
     project_root = Path(root)
@@ -217,6 +225,7 @@ def plan_uninstall(
         "version": manifest["kit"]["version"],
         "source_commit": manifest["kit"]["source_commit"],
         "distribution_sha256": manifest["kit"]["distribution_sha256"],
+        "baseline_scope": baseline_scope,
         "items": items,
         "preserved": preserved,
         "directories": dirs,

@@ -195,7 +195,8 @@ class LifecycleTests(unittest.TestCase):
         self.assertTrue(unlisted.exists())
         self.assertFalse((project / ".devflow" / "installation.json").exists())
         self.assertFalse((project / ".devflow" / "distribution.json").exists())
-        self.assertFalse((project / ".claude" / "skills" / "devflow-status").exists())
+        self.assertFalse((project / ".claude" / "skills" / "devflow-status" / "SKILL.md").exists())
+        self.assertTrue((project / ".claude" / "skills" / "devflow-status").is_dir())
 
     def test_invalid_journal_blocks_and_is_reported(self) -> None:
         project = self.project("invalid-journal")
@@ -235,7 +236,7 @@ class LifecycleTests(unittest.TestCase):
                 }
             ],
         }
-        (project / ".devflow" / "installation.pending.json").write_text(json.dumps(journal), encoding="utf-8")
+        _write_journal(project, journal, create=True)
         report = recover_journal(project)
         self.assertEqual(report["paths"][0]["observed_state"], "unknown")
         self.assertTrue(target.exists())
@@ -372,9 +373,146 @@ class LifecycleTests(unittest.TestCase):
         project = self.project("doctor-baseline")
         a = self.dist("a")
         apply_install(project, a["root"], a)
-        report = doctor_local(project, baseline_path=self.dist_a / ".devflow" / "distribution.json")
-        self.assertEqual(report["independent_baseline"], "verified")
-        self.assertEqual(report["baseline"]["state"], "verified")
+        external = doctor_local(project, baseline_path=self.dist_a / ".devflow" / "distribution.json")
+        self.assertEqual(external["independent_baseline"], "verified")
+        self.assertEqual(external["baseline_scope"], "independent")
+        local = doctor_local(project, baseline_path=project / ".devflow" / "distribution.json")
+        self.assertEqual(local["independent_baseline"], "unverified")
+        self.assertEqual(local["baseline_scope"], "project_local")
+
+    def test_doctor_rejects_manifest_omitting_inventory_files(self) -> None:
+        project = self.project("doctor-truncated-manifest")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        manifest_path = project / ".devflow" / "installation.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["files"] = [record for record in manifest["files"] if record["path"] == ".devflow/LICENSE"]
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        report = doctor_local(project)
+        self.assertEqual(report["local_consistency"], "invalid")
+
+    def test_doctor_symlinked_devflow_reports_invalid(self) -> None:
+        project = self.project("doctor-symlink")
+        outside = self.temp / "doctor-symlink-outside"
+        outside.mkdir()
+        (project / ".devflow").symlink_to(outside, target_is_directory=True)
+        report = doctor_local(project)
+        self.assertEqual(report["local_consistency"], "invalid")
+        self.assertIn("manifest", report)
+
+    def test_doctor_reports_journal_when_manifest_missing(self) -> None:
+        project = self.project("doctor-journal-only")
+        a = self.dist("a")
+        target = project / ".claude" / "skills" / "devflow-status" / "SKILL.md"
+        target.parent.mkdir(parents=True)
+        target.write_bytes((self.dist_a / ".claude" / "skills" / "devflow-status" / "SKILL.md").read_bytes())
+        journal = {
+            "schema": "devflow.installation-journal/v1",
+            "operation_id": "doctor-test",
+            "operation": "install",
+            "started_at": "2026-12-14T00:00:00Z",
+            "previous_manifest_sha256": None,
+            "target": {"version": a["version"], "source_commit": a["source_commit"], "distribution_sha256": a["distribution_sha256"]},
+            "paths": [
+                {
+                    "path": ".claude/skills/devflow-status/SKILL.md",
+                    "role": "portable_skill",
+                    "action": "create",
+                    "pre_state": "absent",
+                    "expected_sha256": next(r["sha256"] for r in a["files"] if r["path"] == ".claude/skills/devflow-status/SKILL.md"),
+                    "planned_at": "2026-12-14T00:00:00Z",
+                    "attempt_started_at": None,
+                    "completed_at": None,
+                    "observed_after": None,
+                    "status": "planned",
+                }
+            ],
+        }
+        _write_journal(project, journal, create=True)
+        report = doctor_local(project)
+        self.assertEqual(report["local_consistency"], "operation_incomplete")
+        self.assertEqual(report["journal"]["state"], "operation_incomplete")
+
+    def test_malicious_journal_path_is_rejected(self) -> None:
+        project = self.project("journal-path")
+        (project / ".devflow").mkdir()
+        journal = {
+            "schema": "devflow.installation-journal/v1",
+            "operation_id": "bad",
+            "operation": "install",
+            "started_at": "2026-12-14T00:00:00Z",
+            "previous_manifest_sha256": None,
+            "target": {"version": "0.0.1-test", "source_commit": "a" * 40, "distribution_sha256": "b" * 64},
+            "paths": [
+                {
+                    "path": "/etc/hostname",
+                    "role": "portable_skill",
+                    "action": "create",
+                    "pre_state": "absent",
+                    "expected_sha256": "c" * 64,
+                    "planned_at": "2026-12-14T00:00:00Z",
+                    "attempt_started_at": None,
+                    "completed_at": None,
+                    "observed_after": None,
+                    "status": "planned",
+                }
+            ],
+        }
+        _write_journal(project, journal, create=True)
+        report = recover_journal(project)
+        self.assertEqual(report["state"], "invalid_journal")
+        self.assertEqual(doctor_local(project)["local_consistency"], "invalid")
+
+    def test_journal_changed_during_operation_is_not_overwritten(self) -> None:
+        project = self.project("journal-change")
+        a = self.dist("a")
+        journal = _new_journal("install", plan_install(project, a, None), None)
+        _write_journal(project, journal, create=True)
+        journal_path = project / ".devflow" / "installation.pending.json"
+        journal_path.write_text('{"user":"edit"}', encoding="utf-8")
+        with self.assertRaises(DevflowError):
+            _write_journal(project, journal, create=False, expected_previous=b"stale-bytes")
+        self.assertEqual(journal_path.read_text(encoding="utf-8"), '{"user":"edit"}')
+
+    def test_journal_cannot_claim_metadata_or_duplicate_paths(self) -> None:
+        project = self.project("journal-claims")
+        a = self.dist("a")
+        base = _new_journal("install", plan_install(project, a, None), None)
+        metadata_entry = {
+            "path": ".devflow/distribution.json",
+            "role": "distribution_metadata",
+            "action": "create",
+            "pre_state": "absent",
+            "expected_sha256": a["distribution_sha256"],
+            "planned_at": "2026-12-14T00:00:00Z",
+            "attempt_started_at": None,
+            "completed_at": None,
+            "observed_after": None,
+            "status": "created_confirmed",
+        }
+        journal = {**base, "paths": [metadata_entry]}
+        _write_journal(project, journal, create=True)
+        result = apply_install(project, a["root"], a, resume=True)
+        self.assertEqual(result["outcome"], "confirmed_failure")
+        self.assertEqual(result["error"]["code"], "INSTALL_JOURNAL_INVALID")
+        self.assertFalse((project / ".devflow" / "installation.json").exists())
+
+        (project / ".devflow" / "installation.pending.json").unlink()
+        duplicate = {**base, "paths": [base["paths"][0], dict(base["paths"][0])]}
+        _write_journal(project, duplicate, create=True)
+        result = apply_install(project, a["root"], a, resume=True)
+        self.assertEqual(result["outcome"], "confirmed_failure")
+        self.assertEqual(result["error"]["code"], "INSTALL_JOURNAL_INVALID")
+
+    def test_hardlinked_metadata_is_refused(self) -> None:
+        project = self.project("hardlink-metadata")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        manifest_path = project / ".devflow" / "installation.json"
+        outside = self.temp / "outside-manifest-hardlink.json"
+        os.link(manifest_path, outside)
+        report = doctor_local(project)
+        self.assertEqual(report["local_consistency"], "invalid")
 
     def test_manifest_hash_mismatch_is_invalid(self) -> None:
         project = self.project("manifest-drift")
@@ -528,6 +666,79 @@ class LifecycleTests(unittest.TestCase):
         manifest = json.loads((project / ".devflow" / "installation.json").read_text())
         self.assertTrue(all(record["state"] == "verified" for record in verify_installed_files(project, manifest)))
 
+    def test_resume_install_after_distribution_metadata_written(self) -> None:
+        project = self.project("resume-install-metadata")
+        a = self.dist("a")
+        plan = plan_install(project, a, None)
+        journal = _new_journal("install", plan, None)
+        created = [item for item in plan["items"] if item["action"] == "create"]
+        for item in created[:2]:
+            create_no_clobber(project, item["path"], Path(a["root"]) / item["path"])
+            entry = next(entry for entry in journal["paths"] if entry["path"] == item["path"])
+            entry["status"] = "created_confirmed"
+            entry["completed_at"] = "2026-12-14T00:00:00Z"
+            entry["observed_after"] = hash_file(project / item["path"])
+        create_no_clobber(project, ".devflow/distribution.json", Path(a["root"]) / ".devflow" / "distribution.json")
+        _write_journal(project, journal, create=True)
+        result = apply_install(project, a["root"], a, resume=True)
+        self.assertEqual(result["outcome"], "confirmed_success")
+        self.assertIn(created[0]["path"], result["resumed_paths"])
+        self.assertFalse((project / ".devflow" / "installation.pending.json").exists())
+        manifest = json.loads((project / ".devflow" / "installation.json").read_text())
+        self.assertTrue(all(record["state"] == "verified" for record in verify_installed_files(project, manifest)))
+
+    def test_resume_journal_only_after_completed_install(self) -> None:
+        project = self.project("journal-only-install")
+        a = self.dist("a")
+        journal = _new_journal("install", plan_install(project, a, None), None)
+        self.assertEqual(apply_install(project, a["root"], a)["outcome"], "confirmed_success")
+        manifest = json.loads((project / ".devflow" / "installation.json").read_text(encoding="utf-8"))
+        for entry in journal["paths"]:
+            current = project / entry["path"]
+            self.assertEqual(hash_file(current), entry["expected_sha256"])
+            entry["status"] = "created_confirmed" if entry["action"] == "create" else "replaced_confirmed"
+            entry["completed_at"] = "2026-12-14T00:00:00Z"
+            entry["observed_after"] = entry["expected_sha256"]
+        _write_journal(project, journal, create=True)
+        result = apply_install(project, a["root"], a, manifest, resume=True)
+        self.assertEqual(result["outcome"], "confirmed_success")
+        self.assertTrue(result["journal_cleared"])
+        self.assertFalse((project / ".devflow" / "installation.pending.json").exists())
+
+    def test_cli_resume_install_after_partial_payload(self) -> None:
+        project = self.project("cli-resume-install")
+        a = self.dist("a")
+        plan = plan_install(project, a, None)
+        journal = _new_journal("install", plan, None)
+        created = next(item for item in plan["items"] if item["action"] == "create")
+        create_no_clobber(project, created["path"], Path(a["root"]) / created["path"])
+        entry = next(entry for entry in journal["paths"] if entry["path"] == created["path"])
+        entry["status"] = "created_confirmed"
+        entry["completed_at"] = "2026-12-14T00:00:00Z"
+        entry["observed_after"] = hash_file(project / created["path"])
+        _write_journal(project, journal, create=True)
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        run = subprocess.run(
+            [
+                sys.executable, "-m", "devflow", "install",
+                "--project-root", str(project),
+                "--source", str(self.dist_a),
+                "--version", "0.0.1-test",
+                "--source-commit", self.commit_a,
+                "--resume-journal", "--apply", "--json",
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        report = json.loads(run.stdout)
+        self.assertEqual(report["outcome"], "confirmed_success")
+        self.assertFalse((project / ".devflow" / "installation.pending.json").exists())
+
     def test_resume_upgrade_after_confirmed_replacement(self) -> None:
         project = self.project("resume-upgrade")
         a = self.dist("a")
@@ -594,6 +805,62 @@ class LifecycleTests(unittest.TestCase):
         result = apply_upgrade(project, new_manifest, a["inventory"], b["root"], b, resume=True)
         self.assertEqual(result["outcome"], "confirmed_success")
         self.assertTrue(result["journal_cleared"])
+        self.assertFalse((project / ".devflow" / "installation.pending.json").exists())
+
+    def test_resume_uninstall_after_user_resolves_modified_file(self) -> None:
+        project = self.project("resume-uninstall-resolved")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        manifest_path = project / ".devflow" / "installation.json"
+        target = project / ".claude" / "skills" / "devflow-task" / "SKILL.md"
+        original = target.read_bytes()
+        target.write_text(target.read_text(encoding="utf-8") + "\nuser edit\n", encoding="utf-8")
+        first = apply_uninstall(project, json.loads(manifest_path.read_text()), a["inventory"])
+        self.assertEqual(first["outcome"], "partial_success")
+        target.write_bytes(original)
+        result = apply_uninstall(project, json.loads(manifest_path.read_text()), a["inventory"], resume=True)
+        self.assertEqual(result["outcome"], "confirmed_success")
+        self.assertFalse((project / ".devflow" / "installation.pending.json").exists())
+
+    def test_cli_resume_journal_only_completed_upgrade(self) -> None:
+        project = self.project("cli-journal-only-upgrade")
+        a = self.dist("a")
+        b = self.dist("b")
+        apply_install(project, a["root"], a)
+        old_manifest = json.loads((project / ".devflow" / "installation.json").read_text())
+        plan = plan_upgrade(project, old_manifest, a["inventory"], b)
+        journal = _new_journal("upgrade", plan, manifest_bytes(old_manifest))
+        self.assertEqual(apply_upgrade(project, old_manifest, a["inventory"], b["root"], b)["outcome"], "confirmed_success")
+        for entry in journal["paths"]:
+            current = project / entry["path"]
+            if entry["action"] == "delete":
+                entry["status"] = "deleted_confirmed"
+            else:
+                self.assertEqual(hash_file(current), entry["expected_sha256"])
+                entry["status"] = "created_confirmed" if entry["action"] == "create" else "replaced_confirmed"
+            entry["completed_at"] = "2026-12-14T00:00:00Z"
+        _write_journal(project, journal, create=True)
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        run = subprocess.run(
+            [
+                sys.executable, "-m", "devflow", "upgrade",
+                "--project-root", str(project),
+                "--source", str(self.dist_b),
+                "--version", "0.0.2-test",
+                "--source-commit", self.commit_b,
+                "--prior-source", str(self.dist_a),
+                "--resume-journal", "--apply", "--json",
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        report = json.loads(run.stdout)
+        self.assertTrue(report["journal_cleared"])
         self.assertFalse((project / ".devflow" / "installation.pending.json").exists())
 
     def test_resume_unknown_journal_is_blocked(self) -> None:
@@ -663,6 +930,41 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(report["outcome"], "confirmed_failure")
         manifest = json.loads((project / ".devflow" / "installation.json").read_text())
         self.assertEqual(manifest["kit"]["version"], "0.0.1-test")
+
+    def test_operation_level_manifest_race_is_not_overwritten(self) -> None:
+        from unittest.mock import patch
+
+        project = self.project("manifest-race-operation")
+        distribution = self.dist("a")
+        real = __import__("devflow.installation_plan", fromlist=["plan_install"]).plan_install
+
+        def racing_plan(*args, **kwargs):
+            plan = real(*args, **kwargs)
+            metadata = project / ".devflow"
+            metadata.mkdir(parents=True, exist_ok=True)
+            (metadata / "installation.json").write_text("user manifest", encoding="utf-8")
+            return plan
+
+        with patch("devflow.installation_apply.plan_install", racing_plan):
+            result = apply_install(project, distribution["root"], distribution)
+        self.assertNotEqual(result["outcome"], "confirmed_success")
+        self.assertEqual((project / ".devflow" / "installation.json").read_text(encoding="utf-8"), "user manifest")
+
+    def test_manifest_write_failure_reports_metadata_boundary(self) -> None:
+        from unittest.mock import patch
+
+        project = self.project("manifest-write-failure")
+        a = self.dist("a")
+
+        def fail(*args, **kwargs):
+            raise DevflowError("INSTALL_PARTIAL", "injected manifest write failure", {})
+
+        with patch("devflow.installation_apply._write_manifest", fail):
+            result = apply_install(project, a["root"], a)
+        self.assertIn(result["outcome"], {"partial_success", "unknown"})
+        self.assertEqual(result["metadata_boundary"], "unknown")
+        self.assertTrue((project / ".devflow" / "installation.pending.json").exists())
+        self.assertFalse((project / ".devflow" / "installation.json").exists())
 
     def test_install_failure_preserves_partial_journal(self) -> None:
         project = self.project("install-failure")

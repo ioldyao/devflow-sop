@@ -17,10 +17,11 @@ from .installation_contract import (
     DISTRIBUTION_PATH,
     INSTALL_MANIFEST_PATH,
     JOURNAL_PATH,
+    LAUNCHER_PATH,
     canonical_json_bytes,
     sha256_bytes,
 )
-from .installation_fs import safe_metadata_join
+from .installation_fs import safe_config_join, safe_join, safe_metadata_join
 from .installation_manifest import load_manifest, verify_installed_files
 
 
@@ -61,6 +62,10 @@ def _installed_skills_report(root: Path) -> dict[str, Any]:
         "devflow-checkpoint-resume",
     ]
     report: dict[str, Any] = {"expected": expected, "present": [], "missing": [], "unexpected": [], "links": {"state": "unknown", "broken": []}}
+    if skills_root.is_symlink() or skills_root.parent.is_symlink():
+        report["missing"] = expected
+        report["links"] = {"state": "unsafe", "broken": []}
+        return report
     if not skills_root.is_dir():
         report["missing"] = expected
         report["links"] = {"state": "unavailable", "broken": []}
@@ -106,14 +111,6 @@ def _installed_skills_report(root: Path) -> dict[str, Any]:
 
 def doctor_local(project_root: str | Path, baseline_path: str | Path | None = None) -> dict[str, Any]:
     root = Path(project_root).resolve(strict=True)
-    try:
-        manifest_path = safe_metadata_join(root, INSTALL_MANIFEST_PATH)
-        distribution_path = safe_metadata_join(root, DISTRIBUTION_PATH)
-    except DevflowError as exc:
-        report["local_consistency"] = "invalid"
-        report["manifest"] = {"state": "unsafe_path", "error": exc.to_dict()}
-        return report
-    config_path = root / ".devflow" / "config.json"
     report: dict[str, Any] = {
         "operation": "doctor",
         "mode": "local",
@@ -127,9 +124,28 @@ def doctor_local(project_root: str | Path, baseline_path: str | Path | None = No
             "skill_files_present": {"state": "unknown", "evidence_source": "project filesystem"},
             "claude_skill_discovery": {"state": "not_tested", "evidence_source": "none"},
             "shared_reference_access": {"state": "not_tested", "evidence_source": "none"},
-            "launcher": {"state": "available", "evidence_source": "running installed launcher"},
+            "launcher": {"state": "unknown", "evidence_source": "project filesystem"},
         },
         "writes_performed": False,
+    }
+    try:
+        manifest_path = safe_metadata_join(root, INSTALL_MANIFEST_PATH)
+        distribution_path = safe_metadata_join(root, DISTRIBUTION_PATH)
+        config_path = safe_config_join(root, ".devflow/config.json")
+    except DevflowError as exc:
+        report["local_consistency"] = "invalid"
+        report["manifest"] = {"state": "unsafe_path", "error": exc.to_dict()}
+        report["journal"] = {"state": "unsafe_or_unavailable"}
+        return report
+    try:
+        launcher = safe_join(root, LAUNCHER_PATH)
+        launcher_ok = launcher.is_file() and not launcher.is_symlink()
+    except DevflowError:
+        launcher_ok = False
+    report["host_capabilities"]["launcher"] = {
+        "state": "available" if launcher_ok else "unavailable",
+        "evidence_source": "project filesystem",
+        "limitation": "does not by itself prove command execution",
     }
     config = load_config(config_path)
     if config_path.exists():
@@ -139,10 +155,17 @@ def doctor_local(project_root: str | Path, baseline_path: str | Path | None = No
             "errors": config.errors,
             "warnings": config.warnings,
         }
-    host_version = _host_cli_evidence()
-    report["host"] = host_version
+    report["host"] = _host_cli_evidence()
+    journal = recover_journal(root)
+    report["journal"] = journal
     if not manifest_path.exists():
-        report["local_consistency"] = "missing"
+        journal_state = journal.get("state")
+        if journal_state == "invalid_journal":
+            report["local_consistency"] = "invalid"
+        elif journal_state != "clean":
+            report["local_consistency"] = "operation_incomplete"
+        else:
+            report["local_consistency"] = "missing"
         report["manifest"] = {"state": "missing"}
         report["skills"] = _installed_skills_report(root)
         return report
@@ -152,38 +175,43 @@ def doctor_local(project_root: str | Path, baseline_path: str | Path | None = No
     except DevflowError as exc:
         report["local_consistency"] = "invalid"
         report["manifest"] = {"state": "invalid", "error": exc.to_dict()}
+        report["skills"] = _installed_skills_report(root)
         return report
-    records = verify_installed_files(root, manifest)
-    report["files"] = records
-    local_bad = [record for record in records if record["state"] != "verified"]
+    local_bad: list[dict[str, Any]] = []
     try:
         local_inventory = load_prior_inventory(distribution_path)
         local_distribution_digest = sha256_bytes(distribution_path.read_bytes())
-        inventory_matches = (
-            local_inventory["version"] == manifest["kit"]["version"]
-            and local_inventory["source_commit"] == manifest["kit"]["source_commit"]
-            and local_distribution_digest == manifest["kit"]["distribution_sha256"]
-        )
-        if not inventory_matches:
+        if (
+            local_inventory["version"] != manifest["kit"]["version"]
+            or local_inventory["source_commit"] != manifest["kit"]["source_commit"]
+            or local_distribution_digest != manifest["kit"]["distribution_sha256"]
+        ):
             report["distribution"] = {"state": "invalid_or_unavailable", "error": INSTALL_SOURCE_UNVERIFIED}
             local_bad.append({"path": DISTRIBUTION_PATH, "state": "invalid"})
         else:
+            manifest = load_manifest(
+                manifest_path,
+                inventory=local_inventory,
+                distribution_digest=local_distribution_digest,
+            )
             report["distribution"] = {"state": "verified_locally", "sha256": local_distribution_digest}
     except Exception as exc:
         report["distribution"] = {"state": "invalid_or_unavailable", "error": getattr(exc, "code", type(exc).__name__)}
         local_bad.append({"path": DISTRIBUTION_PATH, "state": "invalid"})
     try:
-        installed_records = verify_installed_files(root, manifest)
-        mismatches = [r for r in installed_records if r["state"] != "verified"]
-        if mismatches:
-            local_bad.extend(mismatches)
+        records = verify_installed_files(root, manifest)
+        report["files"] = records
+        local_bad.extend(record for record in records if record["state"] != "verified")
     except Exception as exc:
         local_bad.append({"path": INSTALL_MANIFEST_PATH, "state": getattr(exc, "code", "unknown")})
-    journal = recover_journal(root)
-    report["journal"] = journal
     if journal.get("state") != "clean":
         local_bad.append({"path": JOURNAL_PATH, "state": "operation_incomplete"})
-    report["local_consistency"] = "valid" if not local_bad else "invalid"
+    if local_bad:
+        report["local_consistency"] = "invalid"
+    elif journal.get("state") != "clean":
+        report["local_consistency"] = "operation_incomplete"
+    else:
+        report["local_consistency"] = "valid"
     report["independent_baseline"] = "unverified"
     if baseline_path is not None:
         try:
@@ -193,8 +221,15 @@ def doctor_local(project_root: str | Path, baseline_path: str | Path | None = No
                 and baseline["source_commit"] == manifest["kit"]["source_commit"]
                 and sha256_bytes(canonical_json_bytes(baseline)) == manifest["kit"]["distribution_sha256"]
             )
-            report["independent_baseline"] = "verified" if baseline_matches else "unverified"
-            report["baseline"] = {"path": str(baseline_path), "state": "verified" if baseline_matches else "mismatch"}
+            local_path = safe_metadata_join(root, DISTRIBUTION_PATH).resolve()
+            scope = "project_local" if Path(baseline_path).resolve() == local_path else "independent"
+            report["baseline_scope"] = scope
+            if scope == "project_local":
+                report["independent_baseline"] = "unverified"
+                report["baseline"] = {"path": str(baseline_path), "state": "project_local", "matches_manifest": baseline_matches}
+            else:
+                report["independent_baseline"] = "verified" if baseline_matches else "unverified"
+                report["baseline"] = {"path": str(baseline_path), "state": "verified" if baseline_matches else "mismatch"}
         except Exception as exc:
             report["independent_baseline"] = "not_available"
             report["baseline"] = {"path": str(baseline_path), "state": "invalid", "error": getattr(exc, "code", type(exc).__name__)}
@@ -218,7 +253,15 @@ def doctor_online(
     from .transport import GhTransport
 
     root = Path(project_root).resolve(strict=True)
-    selected_config = Path(config_path) if config_path else root / ".devflow" / "config.json"
+    try:
+        selected_config = Path(config_path) if config_path else safe_config_join(root, ".devflow/config.json")
+    except DevflowError as exc:
+        return {
+            "mode": "online",
+            "state": "configuration_invalid",
+            "error": exc.to_dict(),
+            "writes_performed": False,
+        }
     config = load_config(selected_config)
     if not config.valid:
         return {

@@ -81,7 +81,15 @@ def _safe_join_checked(root: str | Path, relative: str) -> Path:
             current.resolve(strict=False).relative_to(base)
         except (OSError, ValueError) as exc:
             raise DevflowError(INSTALL_PATH_UNSAFE, "path escapes project root", {"path": relative}) from exc
+    try:
+        final_info = current.lstat()
+    except FileNotFoundError:
+        return current
+    if stat.S_ISREG(final_info.st_mode) and getattr(final_info, "st_nlink", 1) > 1:
+        raise DevflowError(INSTALL_PATH_UNSAFE, "path is a multiply linked regular file", {"path": relative})
     return current
+
+
 def hash_file(path: str | Path) -> str:
     digest = hashlib.sha256()
     with Path(path).open("rb") as handle:

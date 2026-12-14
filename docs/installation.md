@@ -129,7 +129,7 @@ python3 .devflow/bin/devflow.py uninstall \
   --prior-source /tmp/devflow-dist-old
 ```
 
-Only files whose path/role is allowed and whose current hash matches the trusted baseline are removed. Modified/unowned files, `.devflow/config.json`, Task Manifests, task docs, `AGENTS.md`, `CLAUDE.md`, settings, user Skills, and Git history are preserved. Only directories listed in the preview may be removed when empty; `.devflow` and other directories are never removed outside that preview. If anything remains, the Installation Manifest and recovery journal are retained for a later explicit reconciliation.
+Only files whose path/role is allowed and whose current hash matches the trusted baseline are removed. Modified/unowned files, `.devflow/config.json`, Task Manifests, task docs, `AGENTS.md`, `CLAUDE.md`, settings, user Skills, and Git history are preserved. The preview lists affected parent directories; removal does not delete any directory, so empty managed directories and `.devflow` remain and the report says `directories_preserved: true`. If anything remains, the Installation Manifest and recovery journal are retained for a later explicit reconciliation.
 
 ## 7. Recovery after interruption
 
@@ -140,7 +140,7 @@ Only files whose path/role is allowed and whose current hash matches the trusted
 3. Re-run the same operation with the same explicit pin only after inspecting the reported path states.
 4. `planned`/`attempted` plus matching bytes is not creation proof; such a file remains `unknown`.
 
-Explicit same-operation/same-pin recovery uses `--resume-journal` with `--apply`. Completed entries are re-verified and skipped; planned entries continue only when their pre-state still matches; attempted/unknown, user-modified, or conflicting states stop for manual resolution.
+Explicit same-operation/same-pin recovery uses `--resume-journal` with `--apply`. Completed entries are re-verified and skipped; planned entries continue only when their pre-state still matches; attempted/unknown, user-modified, or conflicting states stop for manual resolution. Install, upgrade, and uninstall support journal-only completion after the payload and manifest state fully re-verify. Journal entries may not claim distribution metadata or duplicate a path, and a journal changed by another writer stops the operation instead of being overwritten.
 
 ## 8. Git and fresh clones
 

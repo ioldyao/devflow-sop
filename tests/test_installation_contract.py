@@ -172,6 +172,22 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(installed.read_text(encoding="utf-8"), committed)
         self.assertNotIn("uncommitted dirty edit", installed.read_text(encoding="utf-8"))
 
+    def test_build_rejects_unexpected_payload_path(self) -> None:
+        def mutate(source: Path) -> None:
+            (source / "devflow" / "unexpected.txt").write_text("unexpected\n", encoding="utf-8")
+
+        source, commit = make_git_source(self.temp, "source-unexpected", mutate)
+        with self.assertRaises(DevflowError):
+            build_distribution(source, self.temp / "dist-unexpected", "0.0.6-test", commit)
+
+    def test_build_rejects_unsafe_source_path_component(self) -> None:
+        def mutate(source: Path) -> None:
+            (source / "skills" / "devflow-status" / "evil\\name.md").write_text("x\n", encoding="utf-8")
+
+        source, commit = make_git_source(self.temp, "source-bad-path", mutate)
+        with self.assertRaises(DevflowError):
+            build_distribution(source, self.temp / "dist-bad-path", "0.0.7-test", commit)
+
     def test_build_rejects_source_symlink(self) -> None:
         def mutate(source: Path) -> None:
             (source / "skills" / "devflow-status" / "evil-link").symlink_to("/etc/passwd")

@@ -32,6 +32,7 @@ from .installation_contract import (
     METADATA_SCHEMA,
     NOTICE_PATH,
     REQUIRED_SKILLS,
+    _validate_path_components,
     canonical_json_bytes,
     file_sha256,
     parse_json_bytes,
@@ -75,11 +76,14 @@ def _metadata(version: str, source_commit: str) -> dict[str, Any]:
 
 
 def _git(root: Path, *args: str, text: bool = False) -> bytes | str:
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
     result = subprocess.run(
-        ["git", "-C", str(root), *args],
+        ["git", "--no-replace-objects", "-C", str(root), *args],
         capture_output=True,
         text=text,
         check=False,
+        env=env,
     )
     if result.returncode != 0:
         stderr = result.stderr if text else result.stderr.decode("utf-8", "replace")
@@ -113,12 +117,18 @@ def _resolve_git_source(root: Path, source_commit: str) -> list[tuple[str, bytes
         if not raw_entry:
             continue
         meta, _, path_bytes = raw_entry.partition(b"\t")
-        mode, kind, object_id = meta.decode("ascii").split(" ", 2)
-        path = path_bytes.decode("utf-8")
+        try:
+            mode, kind, object_id = meta.decode("ascii").split(" ", 2)
+            path = path_bytes.decode("utf-8")
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise DevflowError(INSTALL_PATH_UNSAFE, "source tree entry is not valid Git metadata", {}) from exc
         if kind != "blob" or mode not in {"100644", "100755"}:
             raise DevflowError(INSTALL_PATH_UNSAFE, "source tree contains a symlink, gitlink, or special file", {"path": path})
+        _validate_path_components(path)
         installed = _installed_path_for_source(path)
         if installed is None:
+            if path.startswith("devflow/") or path.startswith("skills/"):
+                raise DevflowError(INSTALL_PATH_UNSAFE, "source payload contains an unexpected path", {"path": path})
             continue
         if installed in seen:
             raise DevflowError(INSTALL_PATH_UNSAFE, "two source paths map to one installed path", {"path": path})
@@ -159,6 +169,10 @@ def _extract_git_payload(root: Path, output: Path, version: str, source_commit: 
         raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source revision has no shared references", {})
     for relative, content in sorted(entries):
         destination = output / relative
+        try:
+            destination.resolve(strict=False).relative_to(output.resolve())
+        except (OSError, ValueError) as exc:
+            raise DevflowError(INSTALL_PATH_UNSAFE, "installed path escapes the distribution root", {"path": relative}) from exc
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(content)
     (output / METADATA_PATH).write_bytes(canonical_json_bytes(_metadata(version, source_commit)))

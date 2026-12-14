@@ -36,7 +36,7 @@ Status: **implemented locally; independent final review pending.** Implementatio
 
 ## Verification
 
-Full `python3 -m compileall -q devflow tests` and `python3 -m unittest discover -s tests -v`: **448 tests passed** on Python 3.13.5. Isolated lifecycle and failure-injection evidence is in [`../evidence/issue-5/`](../evidence/issue-5/README.md).
+Full `python3 -m compileall -q devflow tests` and `python3 -m unittest discover -s tests -v`: **464 tests passed** on Python 3.13.5. Isolated lifecycle and failure-injection evidence is in [`../evidence/issue-5/`](../evidence/issue-5/README.md).
 
 Not verified: Python 3.10 (not installed), full clean-host flow, real GitHub lifecycle E2E, actual third-party plugin coexistence, board activation/observation, and A01–A28 acceptance. One isolated Claude Code project Skill discovery/reference probe is recorded; it is not a general host-compatibility claim.
 
@@ -48,9 +48,10 @@ A01–A28 statuses remain unchanged.
 - Source extraction rejects symlinks, gitlinks, special files, and outside-allowlist paths.
 - `install` no longer replaces prior versions; different pins must use `upgrade`, and same-pin complete installs are verified no-ops.
 - Metadata paths and parents are checked for containment, symlinks/reparse points, and hard links; first manifest publication is no-clobber.
-- `--resume-journal` provides bounded same-operation/same-pin recovery; attempted/unknown entries remain blocked for manual resolution.
+- `--resume-journal` provides bounded same-operation/same-pin recovery; install, upgrade, and uninstall support journal-only completion after full re-verification; attempted/unknown entries remain blocked for manual resolution.
+- Journal entries cannot name distribution metadata or duplicate a path; journal writes require the observed prior bytes, so an externally changed journal stops the operation.
 - `--distribution-sha256` provides an independent digest pin.
-- Partial reports retain applied, unknown, and not-attempted paths.
-- Uninstall removes only previewed empty directories.
+- Partial reports retain applied, unknown, and not-attempted paths plus the metadata boundary.
+- Uninstall removes only previewed verified owned files. Directories, including empty managed directories and `.devflow`, are preserved; the report says `directories_preserved: true`.
 
 Evidence is under [`../evidence/issue-5/`](../evidence/issue-5/README.md).

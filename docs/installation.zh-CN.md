@@ -129,7 +129,7 @@ python3 .devflow/bin/devflow.py uninstall \
   --prior-source /tmp/devflow-dist-old
 ```
 
-只删除 path/role 合法且当前 hash 与可信基线一致的文件。修改/未拥有文件、`.devflow/config.json`、Task Manifests、任务文档、`AGENTS.md`、`CLAUDE.md`、settings、用户 Skills 和 Git 历史均保留。只有 preview 列出且已空的目录才可能删除；preview 之外的 `.devflow` 或其他目录不会被删除。若有残留，Installation Manifest 与恢复 journal 保留，供后续显式对账。
+只删除 path/role 合法且当前 hash 与可信基线一致的文件。修改/未拥有文件、`.devflow/config.json`、Task Manifests、任务文档、`AGENTS.md`、`CLAUDE.md`、settings、用户 Skills 和 Git 历史均保留。preview 会列出受影响的父目录；实际删除不删除任何目录，因此空的受管目录和 `.devflow` 都会保留，报告为 `directories_preserved: true`。若有残留，Installation Manifest 与恢复 journal 保留，供后续显式对账。
 
 ## 7. 中断恢复
 
@@ -140,7 +140,7 @@ python3 .devflow/bin/devflow.py uninstall \
 3. 检查报告的具体路径后，才用相同 pin 重跑相同操作。
 4. `planned`/`attempted` 加 hash 匹配不构成创建证明；此类文件仍是 `unknown`。
 
-同操作、同 pin 的显式恢复使用 `--resume-journal` 与 `--apply`：已完成项重新验证后跳过；planned 项仅在 pre-state 仍匹配时继续；attempted/unknown、用户修改或冲突状态停止并等待人工处理。
+同操作、同 pin 的显式恢复使用 `--resume-journal` 与 `--apply`：已完成项重新验证后跳过；planned 项仅在 pre-state 仍匹配时继续；attempted/unknown、用户修改或冲突状态停止并等待人工处理。install、upgrade、uninstall 都支持在 payload 与 manifest 状态全部重新验证后的 journal-only 完成。journal 不得登记 distribution metadata 或重复路径；被其他写入者改变的 journal 会停止操作，不会被覆盖。
 
 ## 8. Git 与 fresh clone
 
