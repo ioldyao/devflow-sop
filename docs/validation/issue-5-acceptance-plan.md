@@ -227,12 +227,12 @@ Implementing commit evidence is recorded under [`../evidence/issue-5/`](../evide
 
 | Layer | Result |
 |---|---|
-| Compileall + full unittest | 464 tests, `OK`, Python 3.13.5 |
+| Compileall + full unittest | 466 tests, `OK`, Python 3.13.5 |
 | Distribution build/verify | Two fixed local distributions; hash/path/role verification passed |
 | Install dry-run/apply | Dry-run created nothing; apply `confirmed_success`; 69 files verified |
 | Launcher | Installed launcher ran from root, nested directory, explicit other target; no `PYTHONPATH` |
 | Doctor local | `local_consistency: valid`; seven Skills; links valid; no pycache |
-| Doctor baseline | Explicit distribution baseline reported `verified` |
+| Doctor baseline | Explicit independent distribution baseline reported `verified`; the project-local inventory is reported as `baseline_scope: project_local` / `independent_baseline: unverified` |
 | Doctor online | Explicit read-only identity/auth/capability/authority report; no GitHub writes |
 | Init | Template `initialized: false`; configured init produced config accepted by existing validator |
 | Upgrade | Two fixed versions; replace/delete/verification passed |
@@ -268,5 +268,6 @@ A01–A28 statuses remain unchanged.
 | P-17 | Journal claims metadata or duplicates a path | `INSTALL_JOURNAL_INVALID`; no payload or manifest write |
 | P-18 | Journal changed between planned and completion writes | Operation stops; changed journal bytes are not overwritten |
 | P-19 | Source path with unsafe component | Build refuses before payload extraction |
+| P-20 | Prior manifest records disagree with prior inventory | Upgrade/uninstall refuse; forged ownership is not adopted |
 
 These are local deterministic checks; they do not change A01–A28.

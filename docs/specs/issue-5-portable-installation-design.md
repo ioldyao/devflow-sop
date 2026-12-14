@@ -227,7 +227,7 @@ Default Doctor is read-only local inspection: manifest/schema/pin, local consist
 1. Require a valid supported manifest and an explicit prior baseline. Missing/invalid/unknown manifest or baseline means no deletion; do not guess from filenames/directories.
 2. Preview every listed file: remove only when path/role is allowed, the file is a regular safe type, and current hash/size match the trusted baseline. Modified files are left. Unknown/unowned files are never candidates.
 3. Apply only after `--apply`; recheck immediately before each unlink. A changed path stops that path and is reported; no widened cleanup. No cache directory is recursively removed.
-4. Remove only previewed empty managed directories; never remove a non-empty or user directory. Remove installation metadata/journal only after a separately previewed, verified cleanup decision. If unresolved files remain, preserve manifest/distribution evidence and report partial uninstall so a later explicit invocation can reconcile; never erase the only evidence first.
+4. Preview affected parent directories. The current implementation preserves all directories, including empty managed directories and `.devflow` (it never removes a directory recursively or otherwise); no previewed directory removal is claimed. Remove installation metadata/journal only after a separately previewed, verified cleanup decision. If unresolved files remain, preserve manifest/distribution evidence and report partial uninstall so a later explicit invocation can reconcile; never erase the only evidence first.
 5. Uninstall does not remove `.devflow/config.json`, Task Manifests, task docs, `AGENTS.md`, `CLAUDE.md`, settings, user files, Git history, or third-party Skills.
 
 ## 5. Partial failure and recovery contract (I4)
@@ -345,4 +345,4 @@ Init outcomes are separate: `template_created` (incomplete, `initialized: false`
 | P5 | Optional `--distribution-sha256` independently pins verify/install/upgrade; prior inventory/manifest version, revision, records, and canonical digest must agree. |
 | P6 | Source payload comes from the Git tree, not `copytree`; symlinks, gitlinks, special files, and outside-allowlist paths are rejected. |
 | P7 | Interrupted apply reports actual applied paths, unknown paths, and not-attempted paths; completed work is never discarded from the report. |
-| P8 | Uninstall removes only directories listed in the preview; `.devflow` or other directories are not removed outside the preview. |
+| P8 | Uninstall removes only previewed verified owned files and never removes directories; empty managed directories and `.devflow` are preserved, and the report states `directories_preserved: true`. |

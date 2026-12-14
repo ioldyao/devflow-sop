@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .errors import INSTALL_INVENTORY_MISMATCH, DevflowError
+from .errors import DevflowError
 from .installation_contract import (
     DISTRIBUTION_PATH,
     INSTALL_MANIFEST_PATH,
@@ -125,10 +125,7 @@ def plan_install(
 
 def _validate_prior(old_manifest: dict[str, Any], old_inventory: dict[str, Any]) -> None:
     digest = sha256_bytes(canonical_json_bytes(old_inventory))
-    if old_manifest["kit"]["version"] != old_inventory["version"] or old_manifest["kit"]["source_commit"] != old_inventory["source_commit"]:
-        raise DevflowError(INSTALL_INVENTORY_MISMATCH, "prior inventory does not match the manifest pin", {})
-    if old_manifest["kit"]["distribution_sha256"] != digest:
-        raise DevflowError(INSTALL_INVENTORY_MISMATCH, "prior inventory digest does not match the manifest", {})
+    validate_manifest(old_manifest, inventory=old_inventory, distribution_digest=digest)
 
 
 def plan_upgrade(

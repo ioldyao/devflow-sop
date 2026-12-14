@@ -78,6 +78,7 @@ def _metadata(version: str, source_commit: str) -> dict[str, Any]:
 def _git(root: Path, *args: str, text: bool = False) -> bytes | str:
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     env["GIT_CONFIG_NOSYSTEM"] = "1"
+    env["GIT_CONFIG_GLOBAL"] = os.devnull
     result = subprocess.run(
         ["git", "--no-replace-objects", "-C", str(root), *args],
         capture_output=True,
@@ -381,6 +382,8 @@ def load_prior_inventory(path: str | Path) -> dict[str, Any]:
         raise DevflowError(INSTALL_MANIFEST_INVALID, "prior inventory has an invalid shape", {})
     validate_version(data["version"])
     validate_commit(data["source_commit"])
+    if data["license"] != "MIT":
+        raise DevflowError(INSTALL_METADATA_INVALID, "prior inventory license must be MIT", {"license": data["license"]})
     data["files"] = validate_file_records(data["files"], include_distribution_metadata=False)
     validate_required_distribution(data["files"])
     return data

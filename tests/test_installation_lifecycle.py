@@ -613,6 +613,29 @@ class LifecycleTests(unittest.TestCase):
             apply_install(project, a["root"], a, manifest)
         self.assertEqual((project / ".claude" / "skills" / "devflow-status" / "SKILL.md").read_bytes(), before)
 
+    def test_prior_manifest_must_match_prior_inventory(self) -> None:
+        project = self.project("prior-manifest-mismatch")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        target = project / ".claude" / "skills" / "devflow-status" / "SKILL.md"
+        target.write_text("user edit claimed by a forged manifest\n", encoding="utf-8")
+        manifest = json.loads((project / ".devflow" / "installation.json").read_text())
+        record = next(record for record in manifest["files"] if record["path"] == ".claude/skills/devflow-status/SKILL.md")
+        record["sha256"] = hash_file(target)
+        record["size"] = target.stat().st_size
+        with self.assertRaises(DevflowError):
+            plan_uninstall(project, manifest, a["inventory"])
+        with self.assertRaises(DevflowError):
+            plan_upgrade(project, manifest, a["inventory"], self.dist("b"))
+        self.assertEqual(target.read_text(encoding="utf-8"), "user edit claimed by a forged manifest\n")
+
+    def test_non_directory_metadata_parent_is_reported(self) -> None:
+        project = self.project("devflow-file")
+        (project / ".devflow").write_text("not a directory\n", encoding="utf-8")
+        report = doctor_local(project)
+        self.assertEqual(report["local_consistency"], "invalid")
+        self.assertEqual((project / ".devflow").read_text(encoding="utf-8"), "not a directory\n")
+
     def test_symlinked_devflow_metadata_is_refused(self) -> None:
         project = self.project("symlink-devflow")
         outside = self.temp / "outside-metadata"

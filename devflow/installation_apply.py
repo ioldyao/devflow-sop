@@ -11,6 +11,7 @@ from typing import Any
 from .errors import (
     INSTALL_CONFLICT,
     INSTALL_JOURNAL_INVALID,
+    INSTALL_METADATA_INVALID,
     INSTALL_RECOVERY_REQUIRED,
     DevflowError,
 )
@@ -33,6 +34,7 @@ from .installation_contract import (
 from .installation_fs import (
     create_no_clobber,
     hash_file,
+    publish_no_clobber,
     regular_file_state,
     replace_verified,
     safe_join,
@@ -143,8 +145,8 @@ def _write_journal(
             os.fsync(handle.fileno())
         if create:
             try:
-                os.link(temp, path, follow_symlinks=False)
-            except FileExistsError as exc:
+                publish_no_clobber(temp, path)
+            except DevflowError as exc:
                 raise DevflowError(INSTALL_RECOVERY_REQUIRED, "an installation journal already exists", {}) from exc
         else:
             if _read_journal_bytes(root) != expected_previous:
@@ -203,6 +205,8 @@ def _read_manifest_bytes(root: Path) -> bytes | None:
         return path.read_bytes()
     except FileNotFoundError:
         return None
+    except OSError as exc:
+        raise DevflowError(INSTALL_METADATA_INVALID, "installation manifest cannot be read", {}) from exc
 
 
 def _mark_attempt(journal: dict[str, Any], relative: str) -> dict[str, Any]:
@@ -279,8 +283,8 @@ def _write_manifest(root: Path, payload: bytes, expected_old: bytes | None) -> N
             raise DevflowError(INSTALL_CONFLICT, "installation manifest changed during operation", {})
         if expected_old is None:
             try:
-                os.link(temp, path, follow_symlinks=False)
-            except FileExistsError as exc:
+                publish_no_clobber(temp, path)
+            except DevflowError as exc:
                 raise DevflowError(INSTALL_CONFLICT, "installation manifest appeared after preflight", {}) from exc
         else:
             os.replace(temp, path)
@@ -728,6 +732,8 @@ def apply_uninstall(
             raise DevflowError(INSTALL_CONFLICT, "installation manifest changed during uninstall", {})
         manifest_path.unlink()
         applied.append({"path": INSTALL_MANIFEST_PATH, "state": "deleted_confirmed"})
+        if _read_journal_bytes(project_root) != canonical_json_bytes(journal):
+            raise DevflowError(INSTALL_RECOVERY_REQUIRED, "installation journal changed before completion", {})
         _journal_path(project_root).unlink()
         return {**plan, "outcome": "confirmed_success", "writes_performed": True, "applied": applied, "directories_preserved": True}
     except Exception as exc:

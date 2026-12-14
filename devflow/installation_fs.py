@@ -73,7 +73,8 @@ def safe_metadata_join(root: str | Path, relative: str) -> Path:
 def _safe_join_checked(root: str | Path, relative: str) -> Path:
     base = Path(root).resolve(strict=True)
     current = base
-    for part in PurePosixPath(relative).parts:
+    parts = PurePosixPath(relative).parts
+    for index, part in enumerate(parts):
         current = current / part
         if _is_linklike(current):
             raise DevflowError(INSTALL_PATH_UNSAFE, "path contains a symlink/reparse point", {"path": relative})
@@ -81,6 +82,8 @@ def _safe_join_checked(root: str | Path, relative: str) -> Path:
             current.resolve(strict=False).relative_to(base)
         except (OSError, ValueError) as exc:
             raise DevflowError(INSTALL_PATH_UNSAFE, "path escapes project root", {"path": relative}) from exc
+        if index < len(parts) - 1 and current.exists() and not current.is_dir():
+            raise DevflowError(INSTALL_PATH_UNSAFE, "metadata parent is not a directory", {"path": relative})
     try:
         final_info = current.lstat()
     except FileNotFoundError:
@@ -125,7 +128,7 @@ def _write_all(fd: int, source: Path) -> None:
     os.fsync(fd)
 
 
-def _publish_no_clobber(temp_path: Path, destination: Path) -> None:
+def publish_no_clobber(temp_path: Path, destination: Path) -> None:
     """Atomically create destination only if absent, never replace it."""
     try:
         os.link(temp_path, destination, follow_symlinks=False)
@@ -178,7 +181,7 @@ def create_no_clobber(root: str | Path, relative: str, source: str | Path) -> di
         source_hash = hash_file(source_path)
         if hash_file(temp_path) != source_hash:
             raise DevflowError(INSTALL_PATH_UNSAFE, "temporary copy hash mismatch", {"path": relative})
-        _publish_no_clobber(temp_path, destination)
+        publish_no_clobber(temp_path, destination)
         if hash_file(destination) != source_hash:
             raise DevflowError(INSTALL_PATH_UNSAFE, "created file failed post-write verification", {"path": relative})
         return {"path": relative, "state": "created_confirmed", "sha256": source_hash}
