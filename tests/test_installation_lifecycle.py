@@ -531,6 +531,23 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(result["outcome"], "confirmed_failure")
         self.assertEqual(result["error"]["code"], "INSTALL_JOURNAL_INVALID")
 
+    def test_hardlinked_payload_is_not_verified_or_deleted(self) -> None:
+        project = self.project("hardlink-payload")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        target = project / ".claude" / "skills" / "devflow-status" / "SKILL.md"
+        outside = self.temp / "payload-hardlink-outside"
+        os.link(target, outside)
+        manifest = json.loads((project / ".devflow" / "installation.json").read_text())
+        records = verify_installed_files(project, manifest)
+        record = next(record for record in records if record["path"] == ".claude/skills/devflow-status/SKILL.md")
+        self.assertEqual(record["state"], "unsafe_type")
+        self.assertEqual(doctor_local(project)["local_consistency"], "invalid")
+        result = apply_uninstall(project, manifest, a["inventory"])
+        self.assertEqual(result["outcome"], "partial_success")
+        self.assertTrue(target.exists())
+        self.assertTrue((project / ".devflow" / "installation.json").exists())
+
     def test_hardlinked_metadata_is_refused(self) -> None:
         project = self.project("hardlink-metadata")
         a = self.dist("a")

@@ -14,7 +14,7 @@ from .errors import (
     INSTALL_SCHEMA_UNSUPPORTED,
     DevflowError,
 )
-from .installation_fs import safe_join
+from .installation_fs import regular_file_state, safe_join
 from .installation_contract import (
     DISTRIBUTION_PATH,
     INSTALL_SCHEMA,
@@ -141,15 +141,14 @@ def verify_installed_files(root: str | Path, manifest: dict[str, Any]) -> list[d
         except DevflowError as exc:
             results.append({**record, "state": "unsafe_type", "error": getattr(exc, "code", "unsafe_path")})
             continue
-        try:
-            stat = path.lstat()
-        except OSError:
+        state, stat = regular_file_state(path)
+        if state == "absent":
             results.append({**record, "state": "missing"})
             continue
-        if path.is_symlink():
-            results.append({**record, "state": "unsafe_type"})
+        if state == "unknown":
+            results.append({**record, "state": "unknown"})
             continue
-        if not path.is_file():
+        if state != "regular" or stat is None:
             results.append({**record, "state": "unsafe_type"})
             continue
         if stat.st_size != record["size"] or file_sha256(path) != record["sha256"]:
@@ -157,19 +156,3 @@ def verify_installed_files(root: str | Path, manifest: dict[str, Any]) -> list[d
             continue
         results.append({**record, "state": "verified"})
     return results
-
-
-def find_manifest_path(project_root: str | Path) -> Path:
-    return Path(project_root) / ".devflow" / "installation.json"
-
-
-def read_manifest_if_present(
-    project_root: str | Path,
-    *,
-    inventory: dict[str, Any] | None = None,
-    distribution_digest: str | None = None,
-) -> dict[str, Any] | None:
-    path = find_manifest_path(project_root)
-    if not path.exists():
-        return None
-    return load_manifest(path, inventory=inventory, distribution_digest=distribution_digest)

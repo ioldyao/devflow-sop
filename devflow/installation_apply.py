@@ -253,7 +253,7 @@ def _execute_payload(
                 result = replace_verified(root, item["path"], _source_path(source_root, item["path"]), item["expected_old_sha256"])
             else:
                 result = unlink_verified(root, item["path"], item["sha256"])
-            observed = None if action == "delete" else hash_file(root / item["path"])
+            observed = None if action == "delete" else hash_file(safe_join(root, item["path"]))
             previous = _read_journal_bytes(root)
             _mark_complete(journal, item["path"], result["state"], observed)
             last_written = _write_journal(root, journal, create=False, expected_previous=previous)
@@ -329,7 +329,7 @@ def _failure(
     report = {
         **_copy_result(plan),
         "outcome": _outcome_from_journal(journal) if journal else "confirmed_failure",
-        "writes_performed": bool(journal),
+        "writes_performed": bool(journal) or bool(applied) or metadata_started,
         "journal": JOURNAL_PATH if journal else None,
         "applied": applied or [],
         "unknown_paths": unknown,
@@ -739,6 +739,7 @@ def apply_uninstall(
                 "applied": applied,
                 "journal": JOURNAL_PATH if journal is not None else None,
                 "manifest_preserved": True,
+                "directories_preserved": True,
             }
         metadata_started = True
         metadata = next((r for r in manifest["files"] if r["path"] == DISTRIBUTION_PATH), None)

@@ -31,6 +31,8 @@ from .installation_contract import (
     DISTRIBUTION_PATH,
     DISTRIBUTION_SCHEMA,
     LICENSE_PATH,
+    MAX_AGGREGATE_SIZE,
+    MAX_FILES,
     METADATA_PATH,
     METADATA_SCHEMA,
     NOTICE_PATH,
@@ -48,6 +50,7 @@ from .installation_contract import (
     validate_required_distribution,
     validate_version,
 )
+from .installation_fs import safe_join
 
 SECRET_PATTERNS = (
     re.compile(r"ghp_[A-Za-z0-9]{20,}"),
@@ -114,26 +117,38 @@ def _resolve_git_source(root: Path, source_commit: str) -> list[tuple[str, bytes
             "source commit must be the checked-out HEAD revision",
             {"source_commit": source_commit, "head": head},
         )
-    raw_tree = _git(root, "ls-tree", "-r", "-z", "--full-tree", source_commit)
+    raw_tree = _git(root, "ls-tree", "-r", "-l", "-z", "--full-tree", source_commit)
     entries: list[tuple[str, bytes]] = []
     seen: set[str] = set()
+    total = 0
     for raw_entry in raw_tree.split(b"\0"):
         if not raw_entry:
             continue
         meta, _, path_bytes = raw_entry.partition(b"\t")
         try:
-            mode, kind, object_id = meta.decode("ascii").split(" ", 2)
+            mode, kind, object_id, size_text = meta.decode("ascii").split(" ", 3)
             path = path_bytes.decode("utf-8")
         except (UnicodeDecodeError, ValueError) as exc:
             raise DevflowError(INSTALL_PATH_UNSAFE, "source tree entry is not valid Git metadata", {}) from exc
         if kind != "blob" or mode not in {"100644", "100755"}:
             raise DevflowError(INSTALL_PATH_UNSAFE, "source tree contains a symlink, gitlink, or special file", {"path": path})
+        try:
+            size = int(size_text)
+        except ValueError as exc:
+            raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source blob size is invalid", {"path": path}) from exc
+        if size < 0:
+            raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source blob size is invalid", {"path": path})
         _validate_path_components(path)
         installed = _installed_path_for_source(path)
         if installed is None:
             if path.startswith("devflow/") or path.startswith("skills/"):
                 raise DevflowError(INSTALL_PATH_UNSAFE, "source payload contains an unexpected path", {"path": path})
             continue
+        total += size
+        if total > MAX_AGGREGATE_SIZE:
+            raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source payload exceeds the aggregate size limit", {})
+        if len(entries) >= MAX_FILES:
+            raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source payload has too many files", {})
         if installed in seen:
             raise DevflowError(INSTALL_PATH_UNSAFE, "two source paths map to one installed path", {"path": path})
         seen.add(installed)
@@ -262,7 +277,7 @@ def build_distribution(
 
 
 def _load_inventory(root: Path) -> tuple[dict[str, Any], bytes, str]:
-    path = root / DISTRIBUTION_PATH
+    path = safe_join(root, DISTRIBUTION_PATH)
     try:
         raw = path.read_bytes()
     except OSError as exc:
@@ -313,7 +328,7 @@ def verify_distribution(
             raise DevflowError(INSTALL_INVENTORY_MISMATCH, "prior inventory file records differ", {})
     observed: set[str] = set()
     for record in data["files"]:
-        path = directory / record["path"]
+        path = safe_join(directory, record["path"])
         try:
             stat = path.lstat()
         except OSError as exc:
@@ -330,7 +345,7 @@ def verify_distribution(
             continue
         if rel not in observed:
             raise DevflowError(INSTALL_METADATA_INVALID, "distribution has an unlisted file", {"path": rel})
-    metadata_path = directory / METADATA_PATH
+    metadata_path = safe_join(directory, METADATA_PATH)
     try:
         metadata = parse_json_bytes(metadata_path.read_bytes(), "distribution metadata", max_bytes=4096)
     except OSError as exc:
@@ -343,10 +358,10 @@ def verify_distribution(
         or metadata.get("license") != "MIT"
     ):
         raise DevflowError(INSTALL_METADATA_INVALID, "distribution metadata does not match the inventory", {})
-    license_text = (directory / LICENSE_PATH).read_text(encoding="utf-8")
+    license_text = safe_join(directory, LICENSE_PATH).read_text(encoding="utf-8")
     if "MIT License" not in license_text:
         raise DevflowError(INSTALL_METADATA_INVALID, "LICENSE is not the expected MIT text", {})
-    if not (directory / NOTICE_PATH).read_text(encoding="utf-8").strip():
+    if not safe_join(directory, NOTICE_PATH).read_text(encoding="utf-8").strip():
         raise DevflowError(INSTALL_METADATA_INVALID, "THIRD_PARTY_NOTICES.md is empty", {})
     return {
         "schema": DISTRIBUTION_SCHEMA,
@@ -400,7 +415,7 @@ def verify_installed_distribution(
 ) -> dict[str, Any]:
     """Verify an installed project tree against its .devflow/distribution.json."""
     directory = Path(root)
-    inventory_path = directory / DISTRIBUTION_PATH
+    inventory_path = safe_join(directory, DISTRIBUTION_PATH)
     try:
         raw = inventory_path.read_bytes()
     except OSError as exc:
@@ -419,7 +434,7 @@ def verify_installed_distribution(
     if source_commit is not None and data["source_commit"] != validate_commit(source_commit):
         raise DevflowError(INSTALL_INVENTORY_MISMATCH, "installed distribution source commit differs", {})
     for record in data["files"]:
-        path = directory / record["path"]
+        path = safe_join(directory, record["path"])
         try:
             info = path.lstat()
         except OSError as exc:

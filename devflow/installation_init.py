@@ -12,7 +12,7 @@ from .config import DEFAULT_RISK_OPTIONS, SCHEMA, load_config, validate_config
 from .errors import CONFIG_EXISTS, CONFIG_INVALID, IDENTITY_MISMATCH, DevflowError
 from .identity import resolve_identity
 from .installation_contract import validate_config_rel_path
-from .installation_fs import safe_config_join
+from .installation_fs import publish_no_clobber, safe_config_join
 from .transport import GhTransport
 
 TEMPLATE_SCHEMA = "devflow.project-template/v1"
@@ -54,8 +54,8 @@ def _atomic_exclusive_write(path: Path, payload: bytes) -> None:
             handle.flush()
             os.fsync(handle.fileno())
         try:
-            os.link(temp, path, follow_symlinks=False)
-        except FileExistsError as exc:
+            publish_no_clobber(temp, path)
+        except DevflowError as exc:
             raise DevflowError(CONFIG_EXISTS, "configuration path already exists", {"path": str(path)}) from exc
     finally:
         try:

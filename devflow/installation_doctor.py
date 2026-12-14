@@ -21,7 +21,7 @@ from .installation_contract import (
     canonical_json_bytes,
     sha256_bytes,
 )
-from .installation_fs import safe_config_join, safe_join, safe_metadata_join
+from .installation_fs import regular_file_state, safe_config_join, safe_join, safe_metadata_join
 from .installation_manifest import load_manifest, verify_installed_files
 
 
@@ -139,7 +139,8 @@ def doctor_local(project_root: str | Path, baseline_path: str | Path | None = No
         return report
     try:
         launcher = safe_join(root, LAUNCHER_PATH)
-        launcher_ok = launcher.is_file() and not launcher.is_symlink()
+        launcher_state, _ = regular_file_state(launcher)
+        launcher_ok = launcher_state == "regular"
     except DevflowError:
         launcher_ok = False
     report["host_capabilities"]["launcher"] = {
