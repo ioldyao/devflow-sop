@@ -238,6 +238,8 @@ test_template_init_does_not_create_config (test_installation_lifecycle.Lifecycle
 test_uninstall_completes_when_distribution_metadata_is_already_absent (test_installation_lifecycle.LifecycleTests.test_uninstall_completes_when_distribution_metadata_is_already_absent) ... ok
 test_uninstall_failure_retains_manifest (test_installation_lifecycle.LifecycleTests.test_uninstall_failure_retains_manifest) ... ok
 test_uninstall_preserves_modified_file_and_manifest (test_installation_lifecycle.LifecycleTests.test_uninstall_preserves_modified_file_and_manifest) ... ok
+test_uninstall_resume_does_not_skip_payload_via_forged_create_status (test_installation_lifecycle.LifecycleTests.test_uninstall_resume_does_not_skip_payload_via_forged_create_status) ... ok
+test_uninstall_resume_rejects_action_status_mismatch (test_installation_lifecycle.LifecycleTests.test_uninstall_resume_rejects_action_status_mismatch) ... ok
 test_uninstall_with_no_deletable_files_does_not_write_invalid_journal (test_installation_lifecycle.LifecycleTests.test_uninstall_with_no_deletable_files_does_not_write_invalid_journal) ... ok
 test_unowned_identical_bytes_are_not_adopted (test_installation_lifecycle.LifecycleTests.test_unowned_identical_bytes_are_not_adopted) ... ok
 test_upgrade_failure_keeps_journal (test_installation_lifecycle.LifecycleTests.test_upgrade_failure_keeps_journal) ... ok
@@ -475,6 +477,6 @@ test_unknown_patch_result_verified_by_post_read (test_writes.UpdateTests.test_un
 test_update_native_status_and_snapshot_only (test_writes.UpdateTests.test_update_native_status_and_snapshot_only) ... ok
 
 ----------------------------------------------------------------------
-Ran 475 tests in 47.886s
+Ran 477 tests in 48.719s
 
 OK
