@@ -49,7 +49,7 @@ fixture or recovery branches.
 | Fixture state after Feature+Bug | `main` `bf35384e80447f6d89291fc6f44bf7026a0cf4b1` |
 | Distribution used | `0.3.0-i6b`, source `22c9329...`, SHA-256 `85c3e558613a085bfe848d1e70e11222bd9f9815504ad3e87298fb4728125627` |
 | Host isolation | Isolated `CLAUDE_CONFIG_DIR` under a temp directory, `--setting-sources project` (or a copied isolated user+project config for the plugin probes), `--strict-mcp-config` |
-| Host plugin state | Main session had user plugins enabled. Clean/disabled/enabled probes used isolated config copies; user `/root/.claude` settings and plugins were not modified |
+| Host plugin state | Main session had user plugins enabled. Clean/disabled/enabled probes used isolated config copies; the user-global Claude settings and plugins were not modified |
 
 The fixture is private and disposable. No write was made to the public
 `devflow-sop` repository by tests. Local temporary clones are disposable and are
