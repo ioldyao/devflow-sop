@@ -1,20 +1,26 @@
 # Issue #6 evidence index
 
-Status: executed acceptance run, pending independent final acceptance review.
+Status: supplemental acceptance run executed; pending independent final acceptance review.
 Date: 2026-12-14.
 
 - [Acceptance plan and A01–A28 matrix](../validation/issue-6-acceptance-plan.md)
 - [Detailed acceptance report](acceptance-report.md)
+- [Fixture merge authorization mapping](authorization-mapping.md)
+- [A02 blocker-closed re-audit](a02-blocker-reaudit.md)
+- [A03 design-change evidence](a03-design-change.md)
+- [A07 two-writer conflict evidence](a07-two-writer.md)
+- [A12 failure-boundary evidence](a12-failure-boundary.md)
 
 Key identifiers:
 
 - Private disposable fixture: `ioldyao/devflow-mvp-acceptance-20261214T075036Z-7779`
-  (id `1495991117`, node `R_kgDOWSsDTQ`). Retained for review; not deleted.
-- Fixed distribution: `0.3.0-i6b`, source
-  `22c9329cdd181a94cf82a5a497bfba96a01fa5c2`, SHA-256
-  `85c3e558613a085bfe848d1e70e11222bd9f9815504ad3e87298fb4728125627`.
-- Feature: Issue #1, PR #6, merge `7bf8f1ab...`; Bug: Issue #2, PR #7, merge
-  `bf35384e...`; High-risk design: Issue #3, checkpoint `d355539...`, blocked at
-  the human approval gate.
+  (id `1495991117`, node `R_kgDOWSsDTQ`). Retained; not deleted.
+- Final distribution: `0.3.0-i6c`, source
+  `114bc8a2903c0655f57613aaf7e51f9c797f321a`, SHA-256
+  `6bedbf5d97dd05ddba0bee9ab5292b591613abcc85d548578998940e9762e7ba`.
+- Clean-host Feature #8 / PR #9 merge `9ff2f8c...`; clean-host Bug #10 / PR #12
+  merge `adcda5b6...`; fresh-agent continuation #11 / PR #13 merge
+  `5b06870...`; High-risk design revision 3 `4ca8b02...`, no merge and human
+  approval still pending.
 - No public test repository, account/org setting, global host config, plugin,
   release, Issue #6 PR merge or Issue #6 close was performed.
