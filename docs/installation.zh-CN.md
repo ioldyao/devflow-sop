@@ -121,6 +121,8 @@ python3 .devflow/bin/devflow.py upgrade \
 
 或 `--prior-inventory <path>`。不会静默把项目本地 inventory 当作独立真实性证明。只替换已验证 owned 文件；只在目标不存在时新增；被移除的 owned 文件必须经过显式预览且旧 hash 匹配才删除。修改过的文件保留，并阻止“完整成功”声明。
 
+已有项目保持其固定的项目本地 kit。新 distribution 和 CLI 修复不会自动应用；必须从已验证 distribution 显式执行 `upgrade`，并在项目跟踪 `.devflow` 时提交升级结果。fresh clone 会继续使用该项目已提交的 kit，直到执行该显式升级。
+
 ## 6. 卸载
 
 ```bash

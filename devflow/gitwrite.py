@@ -365,7 +365,7 @@ def push_explicit(
         },
         "status": status,
         "returncode": result.returncode,
-        "error_class": _git_error_class(result.stderr),
+        "error_class": None if result.returncode == 0 else _git_error_class(result.stderr),
         "raw_output_exposed": False,
     }
 

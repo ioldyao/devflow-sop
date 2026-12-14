@@ -7,7 +7,7 @@ engineering contract. Do not copy it into a Skill.
 
 | Level | Definition | Minimum contract |
 |---|---|---|
-| **Lightweight** | Docs/test-only or a few-line change; no wire/schema/persisted state/data-loss/isolation/security/dependency/CI/release/public-contract change | Problem, fix, evidence in the issue/PR; targeted verification; self-review. No design document required. |
+| **Lightweight** | Docs/test-only or a few-line change; no wire/schema/persisted state/data-loss/isolation/security/dependency/CI/release/public-contract change. A local Bug fix that restores an existing intended save/write path without changing schema, format, migration, compatibility, or data-loss behavior may remain Lightweight when the change is a few lines. | Problem, fix, evidence in the issue/PR; targeted verification; self-review. No design document required. |
 | **Standard** | Normal feature, bug fix, refactor, test infrastructure, or contract-adjacent docs | Problem/why/outcome/acceptance, risk-appropriate approved change note, short plan, or spec-plan, TDD/verification, independent review, exact-HEAD validation. |
 | **High-risk** | Auth/permissions/secrets, persisted data/migrations, public API/CLI/wire contract, destructive ops, dependencies/CI/release, concurrency/ownership, cross-repository, security-sensitive, broad architecture | Approved design, necessary plan/verification strategy, risk and rollback, independent review (human/security where applicable), full validation, explicit human merge approval. |
 
@@ -16,6 +16,13 @@ Rules:
 - Unsure Lightweight vs Standard → Standard.
 - Any High-risk trigger → High-risk regardless of diff size.
 - Unknown risk → Standard until classified.
+- A local fix that only restores an already-intended persistence path (for
+  example, a missing existing save call) has no schema/migration/data-loss or
+  compatibility change and may be Lightweight; any new persisted shape,
+  migration, compatibility change, destructive behavior, or larger rewrite stays
+  Standard or High-risk. When unsure, choose the higher level. This is not a
+  downgrade rule; never lower an existing classification without explicit human
+  decision.
 - A tracker risk field/label is a fact, not a substitute for the semantic
   classification.
 - Standard non-complex work may use a risk-appropriate approved change note,

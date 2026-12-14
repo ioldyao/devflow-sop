@@ -28,6 +28,30 @@ Do not write GitHub on every shell command.
 - current owner/handoff facts;
 - authorizations obtained and missing.
 
+## Canonical snapshot format
+
+The resume drift check compares the parsed snapshot with the manifest recovery
+summary (`completed`, `remaining`, `blockers`, `next`). Emit the canonical
+structured lines and copy recovery items verbatim (comma/semicolon-separated on
+one labeled line):
+
+```markdown
+## Current snapshot
+
+Status: In progress
+Owner: <actor>
+Completed: <item 1>, <item 2>
+Remaining: <item 1>, <item 2>
+Blockers: <item 1>, <item 2>
+Next: <single next action>
+```
+
+Do not put commas or semicolons inside an item; use separate items instead.
+Prose bullets are allowed for humans but parse as opaque/unknown and will cause
+`ISSUE_DRIFT` when compared with structured recovery items. The parser accepts
+comma or semicolon list separators; `format_snapshot_section` renders this
+format in code.
+
 ## Method
 
 Use the existing Issue #2 tools through `devflow-task`'s write contract. A

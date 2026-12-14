@@ -121,6 +121,8 @@ python3 .devflow/bin/devflow.py upgrade \
 
 Or `--prior-inventory <path>`. There is no silent fallback to the project-local inventory as independent proof. Only verified owned files are replaced; absent new files are created; removed owned files are deleted only after explicit preview and matching prior hashes. Modified files are preserved and prevent a complete-success claim.
 
+Existing projects keep their pinned project-local kit. New distributions and CLI fixes are not applied automatically; run an explicit `upgrade` from a verified distribution and commit the result if the project tracks `.devflow`. A fresh clone keeps using the kit committed in that project until that explicit upgrade is performed.
+
 ## 6. Uninstall
 
 ```bash

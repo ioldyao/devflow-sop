@@ -247,8 +247,51 @@ def parse_snapshot_section(body: str) -> dict[str, Any] | None:
         return None
     for key in ("completed", "remaining", "blockers"):
         if key in values:
-            values[key] = [item.strip() for item in values[key].split(",") if item.strip()]
+            values[key] = [
+                item.strip()
+                for item in re.split(r"[,;]", values[key])
+                if item.strip()
+            ]
     return values
+
+
+def format_snapshot_section(
+    recovery: dict[str, Any],
+    *,
+    status: str | None = None,
+    owner: str | None = None,
+    extra_lines: list[str] | None = None,
+) -> str:
+    """Render the canonical structured snapshot consumed by resume drift checks.
+
+    List values are emitted comma-separated on one labeled line so the parser
+    recovers exactly the same completed/remaining/blockers items.
+    """
+    if not isinstance(recovery, dict):
+        raise DevflowError(POLICY_REFUSED, "recovery must be an object", {})
+    lines: list[str] = []
+    if status:
+        lines.append("Status: %s" % status)
+    if owner:
+        lines.append("Owner: %s" % owner)
+    for label, key in (
+        ("Completed", "completed"),
+        ("Remaining", "remaining"),
+        ("Blockers", "blockers"),
+    ):
+        value = recovery.get(key)
+        if isinstance(value, list):
+            rendered = ", ".join(str(item).strip() for item in value if str(item).strip())
+            if rendered:
+                lines.append("%s: %s" % (label, rendered))
+    next_value = recovery.get("next")
+    if next_value:
+        lines.append("Next: %s" % str(next_value).strip())
+    for line in extra_lines or []:
+        lines.append(str(line))
+    if not lines:
+        raise DevflowError(POLICY_REFUSED, "snapshot cannot be empty", {})
+    return "\n".join(lines)
 
 
 def replace_snapshot(body: str, snapshot: str) -> str:
