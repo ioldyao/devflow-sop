@@ -28,8 +28,11 @@ from .installation_contract import (
 from .installation_fs import (
     create_no_clobber,
     hash_file,
+    regular_file_state,
     remove_empty_directory,
     replace_verified,
+    safe_join,
+    safe_metadata_join,
     safe_source_join,
     unlink_verified,
 )
@@ -38,7 +41,7 @@ from .installation_plan import plan_install, plan_uninstall, plan_upgrade
 
 
 def _journal_path(root: Path) -> Path:
-    return root / JOURNAL_PATH
+    return safe_metadata_join(root, JOURNAL_PATH)
 
 
 def _read_journal(root: Path) -> dict[str, Any] | None:
@@ -62,6 +65,7 @@ def _read_journal(root: Path) -> dict[str, Any] | None:
 def _write_journal(root: Path, journal: dict[str, Any], *, create: bool) -> None:
     path = _journal_path(root)
     path.parent.mkdir(parents=True, exist_ok=True)
+    path = _journal_path(root)
     payload = canonical_json_bytes(journal)
     if len(payload) > MAX_DOCUMENT_BYTES:
         raise DevflowError(INSTALL_RECOVERY_REQUIRED, "installation journal exceeds size limit", {})
@@ -126,8 +130,9 @@ def _copy_result(result: dict[str, Any]) -> dict[str, Any]:
 
 
 def _read_manifest_bytes(root: Path) -> bytes | None:
+    path = safe_metadata_join(root, INSTALL_MANIFEST_PATH)
     try:
-        return (root / INSTALL_MANIFEST_PATH).read_bytes()
+        return path.read_bytes()
     except FileNotFoundError:
         return None
 
@@ -155,8 +160,13 @@ def _source_path(distribution_root: Path, relative: str) -> Path:
     return safe_source_join(distribution_root, relative)
 
 
-def _execute_payload(root: Path, source_root: Path, plan: dict[str, Any], journal: dict[str, Any]) -> list[dict[str, Any]]:
-    completed: list[dict[str, Any]] = []
+def _execute_payload(
+    root: Path,
+    source_root: Path,
+    plan: dict[str, Any],
+    journal: dict[str, Any],
+    completed: list[dict[str, Any]],
+) -> None:
     for item in plan.get("items", []):
         action = item.get("action")
         if action not in {"create", "replace", "delete"} or item.get("role") == "distribution_metadata":
@@ -179,12 +189,12 @@ def _execute_payload(root: Path, source_root: Path, plan: dict[str, Any], journa
             entry["observed_after"] = "unresolved"
             _write_journal(root, journal, create=False)
             raise
-    return completed
 
 
 def _write_manifest(root: Path, payload: bytes, expected_old: bytes | None) -> None:
-    path = root / INSTALL_MANIFEST_PATH
+    path = safe_metadata_join(root, INSTALL_MANIFEST_PATH)
     path.parent.mkdir(parents=True, exist_ok=True)
+    path = safe_metadata_join(root, INSTALL_MANIFEST_PATH)
     fd, name = tempfile.mkstemp(prefix=".devflow-manifest-", dir=str(path.parent))
     temp = Path(name)
     try:
@@ -194,7 +204,13 @@ def _write_manifest(root: Path, payload: bytes, expected_old: bytes | None) -> N
             os.fsync(handle.fileno())
         if _read_manifest_bytes(root) != expected_old:
             raise DevflowError(INSTALL_CONFLICT, "installation manifest changed during operation", {})
-        os.replace(temp, path)
+        if expected_old is None:
+            try:
+                os.link(temp, path, follow_symlinks=False)
+            except FileExistsError as exc:
+                raise DevflowError(INSTALL_CONFLICT, "installation manifest appeared after preflight", {}) from exc
+        else:
+            os.replace(temp, path)
     finally:
         try:
             temp.unlink()
@@ -204,7 +220,11 @@ def _write_manifest(root: Path, payload: bytes, expected_old: bytes | None) -> N
 
 def _write_distribution_metadata(root: Path, source_root: Path, distribution: dict[str, Any], prior_hash: str | None) -> dict[str, Any]:
     source = _source_path(source_root, DISTRIBUTION_PATH)
+    target = safe_join(root, DISTRIBUTION_PATH)
     if prior_hash is None:
+        state, _ = regular_file_state(target)
+        if state == "regular" and hash_file(target) == distribution["distribution_sha256"]:
+            return {"path": DISTRIBUTION_PATH, "state": "noop", "sha256": distribution["distribution_sha256"]}
         return create_no_clobber(root, DISTRIBUTION_PATH, source)
     return replace_verified(root, DISTRIBUTION_PATH, source, prior_hash)
 
@@ -213,12 +233,29 @@ def _outcome_from_journal(journal: dict[str, Any]) -> str:
     return "unknown" if any(item.get("status") == "unknown" for item in journal["paths"]) else "partial_success"
 
 
-def _failure(plan: dict[str, Any], exc: Exception | None = None, *, journal: dict[str, Any] | None = None) -> dict[str, Any]:
+def _failure(
+    plan: dict[str, Any],
+    exc: Exception | None = None,
+    *,
+    journal: dict[str, Any] | None = None,
+    applied: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    statuses = {entry["path"]: entry.get("status") for entry in (journal or {}).get("paths", [])}
+    unknown = sorted(path for path, status in statuses.items() if status == "unknown")
+    not_attempted = sorted(
+        item["path"]
+        for item in plan.get("items", [])
+        if item.get("action") in {"create", "replace", "delete"}
+        and statuses.get(item["path"]) in {None, "planned"}
+    )
     report = {
         **_copy_result(plan),
         "outcome": _outcome_from_journal(journal) if journal else "confirmed_failure",
         "writes_performed": bool(journal),
         "journal": JOURNAL_PATH if journal else None,
+        "applied": applied or [],
+        "unknown_paths": unknown,
+        "not_attempted": not_attempted,
     }
     if exc is not None:
         report["error"] = getattr(exc, "code", type(exc).__name__)
@@ -261,26 +298,119 @@ def _existing_journal(root: Path) -> tuple[dict[str, Any] | None, DevflowError |
         return None, exc
 
 
+def _completed_entry_matches(root: Path, entry: dict[str, Any]) -> bool:
+    path = safe_join(root, entry["path"])
+    status = entry.get("status")
+    state, _ = regular_file_state(path)
+    if status in {"created_confirmed", "replaced_confirmed"}:
+        return state == "regular" and hash_file(path) == entry.get("expected_sha256")
+    if status == "deleted_confirmed":
+        return not path.exists()
+    return False
+
+
+def _pre_state_matches(root: Path, item: dict[str, Any], entry: dict[str, Any]) -> bool:
+    path = safe_join(root, item["path"])
+    state, _ = regular_file_state(path)
+    if entry.get("pre_state") == "absent":
+        return state == "absent"
+    expected = str(entry.get("pre_state", "")).split("owned_hash:", 1)
+    if len(expected) != 2:
+        return False
+    return state == "regular" and hash_file(path) == expected[1]
+
+
+def _resume_plan(root: Path, plan: dict[str, Any], journal: dict[str, Any], operation: str) -> dict[str, Any]:
+    """Validate a persisted journal and mark completed paths as skip."""
+    if journal.get("operation") != operation:
+        raise DevflowError(INSTALL_RECOVERY_REQUIRED, "journal belongs to a different operation", {})
+    target = journal.get("target") or {}
+    if (
+        target.get("version") != plan.get("to_version", plan.get("version"))
+        or target.get("source_commit") != plan.get("source_commit")
+        or target.get("distribution_sha256") != plan.get("distribution_sha256")
+    ):
+        raise DevflowError(INSTALL_RECOVERY_REQUIRED, "journal target pin differs from the requested operation", {})
+    entries = {entry["path"]: entry for entry in journal.get("paths", [])}
+    all_items = {
+        item["path"]: item
+        for item in plan.get("items", [])
+        if item.get("role") != "distribution_metadata"
+    }
+    required = {
+        path
+        for path, item in all_items.items()
+        if item.get("action") in {"create", "replace", "delete"} or path in entries
+    }
+    if set(entries) != required:
+        raise DevflowError(INSTALL_RECOVERY_REQUIRED, "journal paths do not match the current plan", {})
+    unresolved: list[dict[str, Any]] = []
+    completed: set[str] = set()
+    for path, entry in entries.items():
+        item = all_items[path]
+        if entry.get("role") != item.get("role"):
+            raise DevflowError(INSTALL_RECOVERY_REQUIRED, "journal role does not match the plan", {"path": path})
+        if entry.get("expected_sha256") != item.get("sha256"):
+            raise DevflowError(INSTALL_RECOVERY_REQUIRED, "journal expected hash does not match the plan", {"path": path})
+        if entry.get("status") in {"created_confirmed", "replaced_confirmed", "deleted_confirmed"}:
+            if not _completed_entry_matches(root, entry):
+                raise DevflowError(INSTALL_RECOVERY_REQUIRED, "completed journal entry no longer matches observed state", {"path": path})
+            item["action"] = "skip"
+            completed.add(path)
+        elif entry.get("status") == "planned":
+            if entry.get("action") != item.get("action"):
+                raise DevflowError(INSTALL_RECOVERY_REQUIRED, "journal action does not match the plan", {"path": path})
+            if not _pre_state_matches(root, item, entry):
+                raise DevflowError(INSTALL_RECOVERY_REQUIRED, "planned journal entry pre-state no longer matches", {"path": path})
+            unresolved.append(item)
+        else:
+            raise DevflowError(
+                INSTALL_RECOVERY_REQUIRED,
+                "journal entry is attempted or unknown; manual resolution required",
+                {"path": path, "status": entry.get("status")},
+            )
+    plan["conflicts"] = [conflict for conflict in plan.get("conflicts", []) if conflict.get("path") not in completed]
+    if plan["conflicts"]:
+        raise DevflowError(INSTALL_RECOVERY_REQUIRED, "unresolved conflicts remain for journal resume", {})
+    plan["resumed_paths"] = sorted(completed)
+    plan["pending_paths"] = sorted(item["path"] for item in unresolved)
+    return plan
+
+
 def apply_install(
     root: str | Path,
     source_root: str | Path,
     distribution: dict[str, Any],
     prior_manifest: dict[str, Any] | None = None,
+    *,
+    resume: bool = False,
 ) -> dict[str, Any]:
     project_root = Path(root).resolve(strict=True)
     source = Path(source_root).resolve(strict=True)
     plan = plan_install(project_root, distribution, prior_manifest)
     existing, journal_error = _existing_journal(project_root)
-    if journal_error is not None or existing:
+    if journal_error is not None:
         return _journal_refusal(plan, journal_error)
-    if plan["conflicts"]:
-        return {**_copy_result(plan), "outcome": "confirmed_failure", "writes_performed": False, "applied": []}
+    if existing:
+        if not resume:
+            return _journal_refusal(plan)
+        try:
+            plan = _resume_plan(project_root, plan, existing, "install")
+        except DevflowError as exc:
+            return _journal_refusal(plan, exc)
+        journal = existing
+    else:
+        previous_bytes = _read_manifest_bytes(project_root)
+        if plan.get("noop"):
+            return {**_copy_result(plan), "outcome": "confirmed_success", "writes_performed": False, "applied": [], "noop": True}
+        if plan["conflicts"]:
+            return {**_copy_result(plan), "outcome": "confirmed_failure", "writes_performed": False, "applied": []}
+        journal = _new_journal("install", plan, previous_bytes)
+        _write_journal(project_root, journal, create=True)
     previous_bytes = _read_manifest_bytes(project_root)
-    journal = _new_journal("install", plan, previous_bytes)
-    _write_journal(project_root, journal, create=True)
     applied: list[dict[str, Any]] = []
     try:
-        applied = _execute_payload(project_root, source, plan, journal)
+        _execute_payload(project_root, source, plan, journal, applied)
         old_distribution_hash = None
         for record in prior_manifest["files"] if prior_manifest else []:
             if record["path"] == DISTRIBUTION_PATH:
@@ -296,7 +426,7 @@ def apply_install(
         )
         return {**_copy_result(plan), "outcome": "confirmed_success", "writes_performed": True, "applied": applied + [dist_result], "verified": verified}
     except Exception as exc:
-        return {**_failure(plan, exc, journal=journal), "applied": applied}
+        return _failure(plan, exc, journal=journal, applied=applied)
 
 
 def apply_upgrade(
@@ -305,21 +435,33 @@ def apply_upgrade(
     old_inventory: dict[str, Any],
     source_root: str | Path,
     new_distribution: dict[str, Any],
+    *,
+    resume: bool = False,
 ) -> dict[str, Any]:
     project_root = Path(root).resolve(strict=True)
     source = Path(source_root).resolve(strict=True)
     plan = plan_upgrade(project_root, old_manifest, old_inventory, new_distribution)
     existing, journal_error = _existing_journal(project_root)
-    if journal_error is not None or existing:
+    if journal_error is not None:
         return _journal_refusal(plan, journal_error)
-    if plan["conflicts"]:
-        return {**_copy_result(plan), "outcome": "confirmed_failure", "writes_performed": False, "applied": []}
+    if existing:
+        if not resume:
+            return _journal_refusal(plan)
+        try:
+            plan = _resume_plan(project_root, plan, existing, "upgrade")
+        except DevflowError as exc:
+            return _journal_refusal(plan, exc)
+        journal = existing
+    else:
+        if plan["conflicts"]:
+            return {**_copy_result(plan), "outcome": "confirmed_failure", "writes_performed": False, "applied": []}
+        previous_bytes = _read_manifest_bytes(project_root)
+        journal = _new_journal("upgrade", plan, previous_bytes)
+        _write_journal(project_root, journal, create=True)
     previous_bytes = _read_manifest_bytes(project_root)
-    journal = _new_journal("upgrade", plan, previous_bytes)
-    _write_journal(project_root, journal, create=True)
     applied: list[dict[str, Any]] = []
     try:
-        applied = _execute_payload(project_root, source, plan, journal)
+        _execute_payload(project_root, source, plan, journal, applied)
         old_dist = next((r for r in old_manifest["files"] if r["path"] == DISTRIBUTION_PATH), None)
         dist_result, verified = _finalize(
             project_root,
@@ -331,18 +473,34 @@ def apply_upgrade(
         )
         return {**_copy_result(plan), "outcome": "confirmed_success", "writes_performed": True, "applied": applied + [dist_result], "verified": verified}
     except Exception as exc:
-        return {**_failure(plan, exc, journal=journal), "applied": applied}
+        return _failure(plan, exc, journal=journal, applied=applied)
 
 
-def apply_uninstall(root: str | Path, manifest: dict[str, Any], inventory: dict[str, Any]) -> dict[str, Any]:
+def apply_uninstall(
+    root: str | Path,
+    manifest: dict[str, Any],
+    inventory: dict[str, Any],
+    *,
+    resume: bool = False,
+) -> dict[str, Any]:
     project_root = Path(root).resolve(strict=True)
     plan = plan_uninstall(project_root, manifest, inventory)
     existing, journal_error = _existing_journal(project_root)
-    if journal_error is not None or existing:
+    if journal_error is not None:
         return _journal_refusal(plan, journal_error)
+    if existing:
+        if not resume:
+            return _journal_refusal(plan)
+        try:
+            plan = _resume_plan(project_root, plan, existing, "uninstall")
+        except DevflowError as exc:
+            return _journal_refusal(plan, exc)
+        journal = existing
+    else:
+        previous_bytes = _read_manifest_bytes(project_root)
+        journal = _new_journal("uninstall", plan, previous_bytes)
+        _write_journal(project_root, journal, create=True)
     previous_bytes = _read_manifest_bytes(project_root)
-    journal = _new_journal("uninstall", plan, previous_bytes)
-    _write_journal(project_root, journal, create=True)
     applied: list[dict[str, Any]] = []
     try:
         for item in plan["items"]:
@@ -369,11 +527,9 @@ def apply_uninstall(root: str | Path, manifest: dict[str, Any], inventory: dict[
             if remove_empty_directory(project_root / relative):
                 removed_dirs.append(relative)
         _journal_path(project_root).unlink()
-        if remove_empty_directory(project_root / ".devflow"):
-            removed_dirs.append(".devflow")
         return {**plan, "outcome": "confirmed_success", "writes_performed": True, "applied": applied, "removed_directories": removed_dirs}
     except Exception as exc:
-        return {**_failure(plan, exc, journal=journal), "applied": applied}
+        return _failure(plan, exc, journal=journal, applied=applied)
 
 
 def recover_journal(project_root: str | Path) -> dict[str, Any]:

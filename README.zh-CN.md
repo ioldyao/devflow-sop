@@ -24,7 +24,7 @@ python3 -m devflow install --project-root /path/to/project --source /tmp/devflow
 python3 /path/to/project/.devflow/bin/devflow.py doctor
 ```
 
-安装不会创建 `.devflow/config.json`；请使用显式 `init --template` 或 configured `init`。安装不修改全局宿主设置、插件或 Git 历史。需要 Python 3.10+；本环境测试使用 Python 3.13.5，未声明 Python 3.10 已执行。
+安装不会创建 `.devflow/config.json`；请使用显式 `init --template` 或 configured `init`。安装不修改全局宿主设置、插件或 Git 历史。构建要求 `--source-commit` 等于当前 checkout 的 Git `HEAD`，读取该 commit tree，而不是未提交的工作树修改。需要 Python 3.10+；本环境测试使用 Python 3.13.5，未声明 Python 3.10 已执行。
 
 Issue #2 当前提供：
 

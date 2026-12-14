@@ -12,7 +12,7 @@ Status: **local and isolated filesystem evidence; no real user project, global h
 
 | File | Contents |
 |---|---|
-| `unittest.log` | Full `python3 -m unittest discover -s tests -v` run: 432 tests, `OK` |
+| `unittest.log` | Full `python3 -m unittest discover -s tests -v` run: 447 tests, `OK` |
 | `e2e-summary.json` | Machine-readable isolated lifecycle summary |
 | `e2e-commands.log` | Commands, cwd, exit codes, and captured output for the isolated lifecycle |
 | `host-probe.txt` | Isolated Claude Code project Skill discovery/reference-access probe |

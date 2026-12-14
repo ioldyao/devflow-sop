@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -64,13 +65,6 @@ def _reject_secret_content(path: Path, relative: str) -> None:
 
 
 
-def _launcher_source(root: Path) -> str:
-    source = root / "devflow" / "bin_launcher.py"
-    if not source.is_file() or source.is_symlink():
-        raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "launcher source is missing", {"path": str(source)})
-    return source.read_text(encoding="utf-8")
-
-
 def _metadata(version: str, source_commit: str) -> dict[str, Any]:
     return {
         "schema": METADATA_SCHEMA,
@@ -80,46 +74,95 @@ def _metadata(version: str, source_commit: str) -> dict[str, Any]:
     }
 
 
-def _copy_payload(root: Path, output: Path, version: str, source_commit: str) -> None:
-    devflow_source = root / "devflow"
-    skills_source = root / "skills"
-    license_source = root / "LICENSE"
-    notice_source = root / "THIRD_PARTY_NOTICES.md"
-    if not license_source.is_file() or license_source.is_symlink():
-        raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source is missing LICENSE", {})
-    if not notice_source.is_file() or notice_source.is_symlink():
-        raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source is missing THIRD_PARTY_NOTICES.md", {})
-    for required in (devflow_source, skills_source):
-        if not required.is_dir() or required.is_symlink():
-            raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source root is missing a required directory", {"path": str(required)})
+def _git(root: Path, *args: str, text: bool = False) -> bytes | str:
+    result = subprocess.run(
+        ["git", "-C", str(root), *args],
+        capture_output=True,
+        text=text,
+        check=False,
+    )
+    if result.returncode != 0:
+        stderr = result.stderr if text else result.stderr.decode("utf-8", "replace")
+        raise DevflowError(
+            INSTALL_SOURCE_UNVERIFIED,
+            "Git source revision cannot be read",
+            {"args": list(args), "returncode": result.returncode, "stderr": str(stderr)[:500]},
+        )
+    return result.stdout
 
-    launcher = output / ".devflow" / "bin" / "devflow.py"
-    launcher.parent.mkdir(parents=True)
-    launcher.write_text(_launcher_source(root), encoding="utf-8")
 
-    kit = output / ".devflow" / "kit" / "devflow"
-    kit.mkdir(parents=True)
-    for source in sorted(devflow_source.glob("*.py")):
-        if source.is_symlink() or not source.is_file():
-            raise DevflowError(INSTALL_PATH_UNSAFE, "source package contains a non-regular file", {"path": str(source)})
-        shutil.copyfile(source, kit / source.name)
+def _resolve_git_source(root: Path, source_commit: str) -> list[tuple[str, bytes]]:
+    """Return (installed_relative_path, bytes) from the exact Git commit tree."""
+    try:
+        top = str(_git(root, "rev-parse", "--show-toplevel", text=True)).strip()
+    except DevflowError:
+        raise
+    if Path(top).resolve() != root.resolve():
+        raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source root must be the Git repository root", {"root": str(root)})
+    head = str(_git(root, "rev-parse", "HEAD", text=True)).strip()
+    if head != source_commit:
+        raise DevflowError(
+            INSTALL_SOURCE_UNVERIFIED,
+            "source commit must be the checked-out HEAD revision",
+            {"source_commit": source_commit, "head": head},
+        )
+    raw_tree = _git(root, "ls-tree", "-r", "-z", "--full-tree", source_commit)
+    entries: list[tuple[str, bytes]] = []
+    seen: set[str] = set()
+    for raw_entry in raw_tree.split(b"\0"):
+        if not raw_entry:
+            continue
+        meta, _, path_bytes = raw_entry.partition(b"\t")
+        mode, kind, object_id = meta.decode("ascii").split(" ", 2)
+        path = path_bytes.decode("utf-8")
+        if kind != "blob" or mode not in {"100644", "100755"}:
+            raise DevflowError(INSTALL_PATH_UNSAFE, "source tree contains a symlink, gitlink, or special file", {"path": path})
+        installed = _installed_path_for_source(path)
+        if installed is None:
+            continue
+        if installed in seen:
+            raise DevflowError(INSTALL_PATH_UNSAFE, "two source paths map to one installed path", {"path": path})
+        seen.add(installed)
+        content = _git(root, "cat-file", "blob", "%s:%s" % (source_commit, path))
+        entries.append((installed, content))
+    return entries
 
-    for skill in REQUIRED_SKILLS:
-        source = skills_source / skill
-        if not source.is_dir() or source.is_symlink():
-            raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source is missing a required Skill", {"skill": skill})
-        destination = output / ".claude" / "skills" / skill
+
+def _installed_path_for_source(path: str) -> str | None:
+    if path == "LICENSE":
+        return LICENSE_PATH
+    if path == "THIRD_PARTY_NOTICES.md":
+        return NOTICE_PATH
+    if path == "devflow/bin_launcher.py":
+        return ".devflow/bin/devflow.py"
+    if path.startswith("devflow/") and path.count("/") == 1 and path.endswith(".py"):
+        return ".devflow/kit/" + path
+    if path.startswith("skills/devflow-"):
+        return ".claude/" + path
+    if path.startswith("skills/_shared/references/"):
+        return ".claude/" + path
+    return None
+
+
+def _extract_git_payload(root: Path, output: Path, version: str, source_commit: str) -> None:
+    entries = _resolve_git_source(root, source_commit)
+    installed = {path for path, _content in entries}
+    for required in (
+        LICENSE_PATH,
+        NOTICE_PATH,
+        ".devflow/bin/devflow.py",
+        *[".claude/skills/%s/SKILL.md" % name for name in REQUIRED_SKILLS],
+    ):
+        if required not in installed:
+            raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source revision is missing a required file", {"path": required})
+    if not any(path.startswith(".claude/skills/_shared/references/") for path in installed):
+        raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source revision has no shared references", {})
+    for relative, content in sorted(entries):
+        destination = output / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(source, destination, symlinks=False)
-    shared = skills_source / "_shared" / "references"
-    if not shared.is_dir() or shared.is_symlink():
-        raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source is missing shared references", {})
-    shutil.copytree(shared, output / ".claude" / "skills" / "_shared" / "references", symlinks=False)
-
-    (output / ".devflow").mkdir(exist_ok=True)
-    shutil.copyfile(license_source, output / LICENSE_PATH)
-    shutil.copyfile(notice_source, output / NOTICE_PATH)
+        destination.write_bytes(content)
     (output / METADATA_PATH).write_bytes(canonical_json_bytes(_metadata(version, source_commit)))
+
 
 
 def _walk_payload(root: Path) -> list[Path]:
@@ -175,8 +218,6 @@ def build_distribution(
     output: str | Path,
     version: str,
     source_commit: str,
-    *,
-    allow_dirty: bool = False,
 ) -> dict[str, Any]:
     source_root = Path(root).resolve()
     destination = Path(output)
@@ -187,7 +228,7 @@ def build_distribution(
     destination.parent.mkdir(parents=True, exist_ok=True)
     temp = Path(tempfile.mkdtemp(prefix=".devflow-dist-", dir=str(destination.parent)))
     try:
-        _copy_payload(source_root, temp, version, source_commit)
+        _extract_git_payload(source_root, temp, version, source_commit)
         inventory = _inventory_from_output(temp, version, source_commit)
         (temp / DISTRIBUTION_PATH).write_bytes(canonical_json_bytes(inventory))
         verified = verify_distribution(temp, version=version, source_commit=source_commit)
@@ -196,7 +237,6 @@ def build_distribution(
             **verified,
             "output": str(destination),
             "root": str(destination),
-            "allow_dirty": allow_dirty,
         }
     except Exception:
         shutil.rmtree(temp, ignore_errors=True)
@@ -233,11 +273,17 @@ def verify_distribution(
     version: str | None = None,
     source_commit: str | None = None,
     inventory: dict[str, Any] | None = None,
+    expected_digest: str | None = None,
 ) -> dict[str, Any]:
     directory = Path(root)
     if not directory.is_dir():
         raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "distribution directory is missing", {"path": str(directory)})
     data, raw, digest = _load_inventory(directory)
+    if expected_digest is not None:
+        from .installation_contract import validate_digest
+
+        if digest != validate_digest(expected_digest):
+            raise DevflowError(INSTALL_INVENTORY_MISMATCH, "distribution digest does not match the trusted pin", {})
     if version is not None and data["version"] != validate_version(version):
         raise DevflowError(INSTALL_INVENTORY_MISMATCH, "distribution version does not match the pin", {})
     if source_commit is not None and data["source_commit"] != validate_commit(source_commit):
@@ -301,8 +347,15 @@ def load_distribution(
     version: str,
     source_commit: str,
     prior_inventory: dict[str, Any] | None = None,
+    expected_digest: str | None = None,
 ) -> dict[str, Any]:
-    return verify_distribution(root, version=version, source_commit=source_commit, inventory=prior_inventory)
+    return verify_distribution(
+        root,
+        version=version,
+        source_commit=source_commit,
+        inventory=prior_inventory,
+        expected_digest=expected_digest,
+    )
 
 
 def load_prior_inventory(path: str | Path) -> dict[str, Any]:

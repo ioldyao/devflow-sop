@@ -110,7 +110,7 @@ Required object with exactly `version`, `source_commit`, `distribution_sha256`.
 
 - `version`: same release-identifier rule as the inventory, and equal to the selected pin.
 - `source_commit`: full lowercase 40-hex, equal to the inventory's `source_commit`.
-- `distribution_sha256`: lowercase SHA-256 of the exact inventory bytes, equal to the installed `distribution.json`; this is the independent-of-self digest for the metadata record.
+- `distribution_sha256`: lowercase SHA-256 of the exact inventory bytes, equal to the installed `distribution.json`; this is the independent-of-self digest for the metadata record. An operator may supply the same digest independently as `--distribution-sha256`; a mismatch stops verification/install/upgrade.
 
 The tuple (`version`, `source_commit`, `distribution_sha256`) is the installation pin. It is meaningful only when selected from a trusted/reviewed distribution. The manifest cannot make an untrusted pin trustworthy.
 
@@ -144,7 +144,7 @@ Validation is fail-closed and performs no writes:
 3. Check exact keys/types/limits/sorted unique records/path and role rules.
 4. For an inventory, verify deterministic bytes, required files, version/source pin, hashes/sizes, and forbidden content.
 5. For a manifest, load the manifest, then compare with the trusted inventory supplied by the selected source or explicit prior baseline. Compare every non-metadata record to the inventory; compare `distribution_metadata` to `kit.distribution_sha256` and observed bytes.
-6. Verify each destination with lstat-equivalent checks: regular file, no symlink/reparse, contained, expected size/hash.
+6. If an independent expected distribution digest is supplied, compare it before accepting the inventory. Verify each destination with lstat-equivalent checks: regular file, no symlink/reparse, contained, expected size/hash.
 7. Report per path: `verified`, `missing`, `modified`, `unsafe_type`, `unowned_or_unknown`, `inventory_missing`, `journal_unknown`, or `unknown`.
 
 A manifest/inventory with any schema/path/record error is not used for mutation. File verification failure does not alter the manifest automatically.
@@ -168,7 +168,7 @@ v1 has no signature, trusted timestamp, remote attestation, database, or immutab
 
 ## 8. Journal facts and ownership
 
-The journal is bounded to 64 KiB and uses `devflow.installation-journal/v1`. It contains operation UUID/kind, start time, previous manifest SHA-256 (or null), target pin, and per-path `action` (`create`/`replace`/`delete`), `pre_state`, `expected_sha256`, `role`, `planned_at`, `attempt_started_at`, `completed_at`, `observed_after`, and a status of `planned`, `attempted`, `created_confirmed`, `replaced_confirmed`, `deleted_confirmed`, `conflict`, or `unknown`.
+The journal is bounded to 64 KiB and uses `devflow.installation-journal/v1`. Explicit `--resume-journal` recovery requires the same operation and target pin, validates the previous-manifest digest and every path/role/action/expected hash, skips only re-verified completed entries, continues only `planned` entries whose pre-state still matches, and preserves evidence/stops on `attempted`, `unknown`, user-modified, or conflicting state. It contains operation UUID/kind, start time, previous manifest SHA-256 (or null), target pin, and per-path `action` (`create`/`replace`/`delete`), `pre_state`, `expected_sha256`, `role`, `planned_at`, `attempt_started_at`, `completed_at`, `observed_after`, and a status of `planned`, `attempted`, `created_confirmed`, `replaced_confirmed`, `deleted_confirmed`, `conflict`, or `unknown`.
 
 - `planned` is not mutation evidence.
 - `attempted` is not creation proof even if bytes later match.

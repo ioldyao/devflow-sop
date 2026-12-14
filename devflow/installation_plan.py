@@ -12,8 +12,8 @@ from .installation_contract import (
     canonical_json_bytes,
     sha256_bytes,
 )
-from .installation_fs import hash_file, regular_file_state
-from .installation_manifest import manifest_from_distribution
+from .installation_fs import hash_file, regular_file_state, safe_metadata_join
+from .installation_manifest import manifest_from_distribution, validate_manifest
 
 
 def _state(root: Path, relative: str, expected_hash: str | None, expected_size: int | None) -> tuple[str, str | None]:
@@ -47,6 +47,22 @@ def plan_install(
     prior_manifest: dict[str, Any] | None,
 ) -> dict[str, Any]:
     project_root = Path(root)
+    if prior_manifest is not None:
+        validate_manifest(
+            prior_manifest,
+            inventory=distribution["inventory"],
+            distribution_digest=distribution["distribution_sha256"],
+        )
+        if (
+            prior_manifest["kit"]["version"] != distribution["version"]
+            or prior_manifest["kit"]["source_commit"] != distribution["source_commit"]
+            or prior_manifest["kit"]["distribution_sha256"] != distribution["distribution_sha256"]
+        ):
+            raise DevflowError(
+                INSTALL_CONFLICT,
+                "a different installed version requires an explicit upgrade",
+                {"installed": prior_manifest["kit"], "requested": distribution["version"]},
+            )
     manifest = manifest_from_distribution(distribution, installed_at="1970-01-01T00:00:00Z")
     prior = _prior_manifest_records(prior_manifest) if prior_manifest else {}
     items: list[dict[str, Any]] = []
@@ -77,9 +93,12 @@ def plan_install(
             conflicts.append({**item, "reason": "destination exists without prior ownership"})
             item["action"] = "conflict"
         items.append(item)
-    manifest_path = project_root / INSTALL_MANIFEST_PATH
+    manifest_path = safe_metadata_join(project_root, INSTALL_MANIFEST_PATH)
     manifest_state, _ = regular_file_state(manifest_path)
-    if manifest_state == "absent":
+    noop = prior_manifest is not None and all(item["action"] == "noop" for item in items)
+    if noop:
+        manifest_action = "noop"
+    elif manifest_state == "absent":
         manifest_action = "create"
     elif prior_manifest is not None:
         manifest_action = "replace"
@@ -96,6 +115,7 @@ def plan_install(
         "conflicts": conflicts,
         "manifest": {"path": INSTALL_MANIFEST_PATH, "action": manifest_action},
         "manifest_payload": manifest,
+        "noop": noop,
         "outcome": "conflict" if conflicts else "ready",
     }
 
@@ -189,7 +209,7 @@ def plan_uninstall(
             preserved.append({**item, "reason": "modified or unsafe; not owned for deletion"})
         items.append(item)
     dirs = sorted({str(Path(item["path"]).parent.as_posix()) for item in items if item["action"] == "delete"})
-    manifest_state, _ = regular_file_state(project_root / INSTALL_MANIFEST_PATH)
+    manifest_state, _ = regular_file_state(safe_metadata_join(project_root, INSTALL_MANIFEST_PATH))
     manifest_action = "delete" if not any(item["action"] == "preserve" for item in items) and manifest_state == "regular" else "preserve"
     return {
         "operation": "uninstall",

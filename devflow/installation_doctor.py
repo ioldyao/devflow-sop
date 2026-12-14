@@ -20,6 +20,7 @@ from .installation_contract import (
     canonical_json_bytes,
     sha256_bytes,
 )
+from .installation_fs import safe_metadata_join
 from .installation_manifest import load_manifest, verify_installed_files
 
 
@@ -105,8 +106,13 @@ def _installed_skills_report(root: Path) -> dict[str, Any]:
 
 def doctor_local(project_root: str | Path, baseline_path: str | Path | None = None) -> dict[str, Any]:
     root = Path(project_root).resolve(strict=True)
-    manifest_path = root / INSTALL_MANIFEST_PATH
-    distribution_path = root / DISTRIBUTION_PATH
+    try:
+        manifest_path = safe_metadata_join(root, INSTALL_MANIFEST_PATH)
+        distribution_path = safe_metadata_join(root, DISTRIBUTION_PATH)
+    except DevflowError as exc:
+        report["local_consistency"] = "invalid"
+        report["manifest"] = {"state": "unsafe_path", "error": exc.to_dict()}
+        return report
     config_path = root / ".devflow" / "config.json"
     report: dict[str, Any] = {
         "operation": "doctor",

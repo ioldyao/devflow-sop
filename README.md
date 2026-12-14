@@ -30,7 +30,7 @@ python3 -m devflow install --project-root /path/to/project --source /tmp/devflow
 python3 /path/to/project/.devflow/bin/devflow.py doctor
 ```
 
-Installation does not create `.devflow/config.json`; use explicit `init --template` or configured `init`. It does not modify global host settings, plugins, or Git history. Python 3.10+ is required; this environment executed the suite on Python 3.13.5, and Python 3.10 execution is not claimed.
+Installation does not create `.devflow/config.json`; use explicit `init --template` or configured `init`. It does not modify global host settings, plugins, or Git history. The build requires `--source-commit` to equal the checked-out Git `HEAD` and reads that commit tree, not uncommitted working-tree changes. Python 3.10+ is required; this environment executed the suite on Python 3.13.5, and Python 3.10 execution is not claimed.
 
 Issue #2 provides:
 

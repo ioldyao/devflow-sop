@@ -11,6 +11,7 @@ from .distribution import build_distribution, load_prior_inventory, verify_distr
 from .errors import INSTALL_SOURCE_UNVERIFIED, DevflowError
 from .installation_apply import apply_install, apply_uninstall, apply_upgrade
 from .installation_contract import INSTALL_MANIFEST_PATH
+from .installation_fs import safe_metadata_join
 from .installation_doctor import doctor_local, doctor_online
 from .installation_init import init_configured, init_template
 from .installation_manifest import load_manifest
@@ -25,12 +26,12 @@ def add_installation_parsers(subparsers: Any) -> None:
     build.add_argument("--output", required=True)
     build.add_argument("--version", required=True)
     build.add_argument("--source-commit", required=True)
-    build.add_argument("--allow-dirty", action="store_true")
     build.add_argument("--json", action="store_true")
     verify = distribution_sub.add_parser("verify")
     verify.add_argument("--root", required=True)
     verify.add_argument("--version", required=True)
     verify.add_argument("--source-commit", required=True)
+    verify.add_argument("--distribution-sha256")
     verify.add_argument("--json", action="store_true")
 
     install = subparsers.add_parser("install", help="install a verified project-local distribution")
@@ -38,6 +39,8 @@ def add_installation_parsers(subparsers: Any) -> None:
     install.add_argument("--source", required=True)
     install.add_argument("--version", required=True)
     install.add_argument("--source-commit", required=True)
+    install.add_argument("--distribution-sha256")
+    install.add_argument("--resume-journal", action="store_true")
     install.add_argument("--apply", action="store_true")
     install.add_argument("--json", action="store_true")
 
@@ -67,9 +70,11 @@ def add_installation_parsers(subparsers: Any) -> None:
     upgrade.add_argument("--source", required=True)
     upgrade.add_argument("--version", required=True)
     upgrade.add_argument("--source-commit", required=True)
+    upgrade.add_argument("--distribution-sha256")
     prior = upgrade.add_mutually_exclusive_group(required=True)
     prior.add_argument("--prior-source")
     prior.add_argument("--prior-inventory")
+    upgrade.add_argument("--resume-journal", action="store_true")
     upgrade.add_argument("--apply", action="store_true")
     upgrade.add_argument("--json", action="store_true")
 
@@ -78,6 +83,7 @@ def add_installation_parsers(subparsers: Any) -> None:
     prior = uninstall.add_mutually_exclusive_group(required=True)
     prior.add_argument("--prior-source")
     prior.add_argument("--prior-inventory")
+    uninstall.add_argument("--resume-journal", action="store_true")
     uninstall.add_argument("--apply", action="store_true")
     uninstall.add_argument("--json", action="store_true")
 
@@ -99,12 +105,17 @@ def _read_prior(args: argparse.Namespace) -> dict[str, Any]:
 
 def _dist(args: argparse.Namespace) -> dict[str, Any]:
     source = Path(args.source).resolve(strict=True)
-    distribution = verify_distribution(source, version=args.version, source_commit=args.source_commit)
+    distribution = verify_distribution(
+        source,
+        version=args.version,
+        source_commit=args.source_commit,
+        expected_digest=getattr(args, "distribution_sha256", None),
+    )
     return {**distribution, "source_root": str(source)}
 
 
 def _load_existing(root: Path, inventory: dict[str, Any] | None = None) -> dict[str, Any]:
-    path = root / INSTALL_MANIFEST_PATH
+    path = safe_metadata_join(root, INSTALL_MANIFEST_PATH)
     return load_manifest(path, inventory=inventory) if path.exists() else None
 
 
@@ -116,11 +127,15 @@ def run_installation_command(args: argparse.Namespace) -> int | None:
                 args.output,
                 args.version,
                 args.source_commit,
-                allow_dirty=args.allow_dirty,
             )
             _emit(report, args.json)
             return 0
-        report = verify_distribution(args.root, version=args.version, source_commit=args.source_commit)
+        report = verify_distribution(
+            args.root,
+            version=args.version,
+            source_commit=args.source_commit,
+            expected_digest=args.distribution_sha256,
+        )
         _emit(report, args.json)
         return 0
 
@@ -130,7 +145,7 @@ def run_installation_command(args: argparse.Namespace) -> int | None:
         existing = _load_existing(root)
         plan = plan_install(root, distribution, existing)
         if args.apply and not plan["conflicts"]:
-            report = apply_install(root, distribution["root"], distribution, existing)
+            report = apply_install(root, distribution["root"], distribution, existing, resume=args.resume_journal)
         else:
             report = plan
             report["outcome"] = "confirmed_failure" if plan["conflicts"] else "dry_run"
@@ -178,7 +193,7 @@ def run_installation_command(args: argparse.Namespace) -> int | None:
         distribution = _dist(args)
         plan = plan_upgrade(root, old_manifest, prior, distribution)
         if args.apply and not plan["conflicts"]:
-            report = apply_upgrade(root, old_manifest, prior, distribution["root"], distribution)
+            report = apply_upgrade(root, old_manifest, prior, distribution["root"], distribution, resume=args.resume_journal)
         else:
             report = plan
             report["outcome"] = "confirmed_failure" if plan["conflicts"] else "dry_run"
@@ -194,7 +209,7 @@ def run_installation_command(args: argparse.Namespace) -> int | None:
             raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "installation manifest is missing", {})
         plan = plan_uninstall(root, manifest, prior)
         if args.apply:
-            report = apply_uninstall(root, manifest, prior)
+            report = apply_uninstall(root, manifest, prior, resume=args.resume_journal)
         else:
             report = {**plan, "outcome": "dry_run", "writes_performed": False}
         _emit(report, args.json)

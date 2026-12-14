@@ -142,10 +142,10 @@ The canonical source can produce an installable distribution without a released 
 
 ```text
 python3 -m devflow distribution build --root <source-root> --output <dist-dir> --version <version> --source-commit <40-hex>
-python3 -m devflow distribution verify --root <dist-dir> --version <version> --source-commit <40-hex>
+python3 -m devflow distribution verify --root <dist-dir> --version <version> --source-commit <40-hex> [--distribution-sha256 <digest>]
 ```
 
-`build` copies only the approved payload (`devflow/` package files, the launcher source, seven Skill trees, `_shared/references/`, `LICENSE`, notices) into installed-relative paths, writes `METADATA.json` and the deterministic `distribution.json`, and then runs the same verification used by install. It never downloads, executes remote scripts, publishes, or trusts a moving branch. `--source-commit` is the caller's explicit revision label; the builder records it and hashes the exact bytes it copies. A dirty source tree is allowed only with an explicit `--allow-dirty`/override and produces a pinned local distribution with a warning, not a release claim.
+`build` requires `--root` to be the Git repository root and `--source-commit` to equal the checked-out `HEAD`. It reads the exact blob tree via `git ls-tree`/`git cat-file`, rejects symlinks/gitlinks/special files and paths outside the approved payload allowlist, and never copies the working tree. Uncommitted or untracked payload changes cannot enter a fixed-revision distribution. The builder writes `METADATA.json` and the deterministic `distribution.json`, then runs the same verification used by install. It never downloads, executes remote scripts, publishes, or trusts a moving branch. `--allow-dirty` is removed; there is no dirty-build mode.
 
 `verify` checks schema, path/role policy, hashes/sizes, forbidden content, required files, and that the inventory digest and source/version match the caller's pin. It does not prove the source commit on GitHub; that requires a separately authorized checkout/revision check.
 
@@ -162,17 +162,17 @@ One explicit installation/distribution group in the existing small argparse CLI;
 ```text
 # canonical source bootstrap (no installed launcher yet)
 python3 -m devflow distribution build --root <source-root> --output <dist-dir> --version <version> --source-commit <40-hex>
-python3 -m devflow distribution verify --root <dist-dir> --version <version> --source-commit <40-hex>
-python3 -m devflow install --project-root <path> --source <dist-dir> --version <version> --source-commit <40-hex> [--dry-run|--apply]
+python3 -m devflow distribution verify --root <dist-dir> --version <version> --source-commit <40-hex> [--distribution-sha256 <digest>]
+python3 -m devflow install --project-root <path> --source <dist-dir> --version <version> --source-commit <40-hex> [--distribution-sha256 <digest>] [--resume-journal] [--dry-run|--apply]
 
 # installed project
 python3 .devflow/bin/devflow.py init --project-root <path> [--template | --repository owner/name --integration-branch <branch> --lifecycle-authority native_status|labels --classification-mode native_fields|labels ...] [--dry-run|--authorize-config]
 python3 .devflow/bin/devflow.py doctor [--project-root <path>] [--online] [--baseline <distribution.json>] [--json]
-python3 .devflow/bin/devflow.py upgrade --project-root <path> --source <dist-dir> --version <version> --source-commit <40-hex> --prior-source <dist-dir>|--prior-inventory <path> [--dry-run|--apply]
-python3 .devflow/bin/devflow.py uninstall --project-root <path> --prior-source <dist-dir>|--prior-inventory <path> [--dry-run|--apply]
+python3 .devflow/bin/devflow.py upgrade --project-root <path> --source <dist-dir> --version <version> --source-commit <40-hex> --prior-source <dist-dir>|--prior-inventory <path> [--distribution-sha256 <digest>] [--resume-journal] [--dry-run|--apply]
+python3 .devflow/bin/devflow.py uninstall --project-root <path> --prior-source <dist-dir>|--prior-inventory <path> [--resume-journal] [--dry-run|--apply]
 ```
 
-`install` means kit files only. `init` means project policy only; they are separate and neither implies the other. Install/upgrade/uninstall default to dry-run; `--apply` is explicit. `init` requires `--authorize-config` to write. `--dry-run` and mutation authorization flags are mutually exclusive. JSON output reports operation, project root, source/version pin, baseline scope, outcome, planned/applied/skipped/conflicted/not-attempted paths, local consistency, independent-baseline state, and recovery guidance; it never includes file bodies or credentials.
+`install` means kit files only and is not an upgrade: an existing manifest must be the same verified pin (verified no-op) or the command refuses. `init` means project policy only; they are separate and neither implies the other. Install/upgrade/uninstall default to dry-run; `--apply` is explicit. `init` requires `--authorize-config` to write. `--dry-run` and mutation authorization flags are mutually exclusive. JSON output reports operation, project root, source/version pin, baseline scope, outcome, planned/applied/skipped/conflicted/not-attempted paths, local consistency, independent-baseline state, and recovery guidance; it never includes file bodies or credentials.
 
 The launcher resolves its package relative to its installed location, never an absolute source checkout or persistent `PYTHONPATH`. When `--project-root` is absent, an installed command searches upward from the launcher's project root for `.devflow/installation.json` (not the current working directory alone) and stops on zero/multiple candidates. `--project-root` is explicit and takes precedence. Callers from another directory supply the launcher path or project root; no sibling/home scan. Python is invoked as `python3 <launcher>`; no global pip, environment activation, or permanent shell setup. Python 3.10 remains the D5 minimum; acceptance must execute a supported 3.10 environment before claiming that minimum verified.
 
@@ -186,6 +186,8 @@ All mutations: resolve one explicit project root → validate root and managed-p
 
 Path states: `absent`; `existing_user_or_unknown`; `owned_unchanged`; `owned_modified`; `owned_missing`; `unsafe_type_or_path`; `planned`; `attempted`; `created_confirmed`; `replaced_confirmed`; `deleted_confirmed`; `conflict`; `unknown`. Journal evidence is separate from manifest ownership; see §5.
 
+Installation Manifest, Distribution Inventory, pending journal, and their temporary files use the same metadata-path policy as payload: exact approved paths, safe parent components, containment, and rejection of symlinks/reparse points/hard links before any write or read. A first Installation Manifest is published with true no-clobber semantics, not `os.replace` over a path that appeared after preflight. Updating it requires the observed prior bytes to match. A symlinked `.devflow` or metadata target is refused before creating a journal or temp file.
+
 ### 4.2 Install
 
 1. Require explicit project root, local distribution source, version, full source commit, and a valid inventory whose pin matches. Compute and display the inventory digest.
@@ -194,7 +196,7 @@ Path states: `absent`; `existing_user_or_unknown`; `owned_unchanged`; `owned_mod
 4. Apply creates only absent destinations using a true no-clobber operation: same-directory temp file, fsync, then `os.link(temp, dest)` where supported (`FileExistsError` is a conflict), with a portable `O_CREAT|O_EXCL` fallback. An `exists` check followed by overwriting `os.replace` is not accepted as no-clobber for new files. On unsupported platforms/operations, refuse rather than weaken the guarantee.
 5. Write `distribution.json`, then `installation.json` last via same-directory temp + replace. The manifest includes all payload files and the distribution metadata record (not itself/journal). Keep the journal until the final manifest and every listed file verify.
 6. A fresh read verifies manifest, inventory, hashes/sizes, links, and launcher execution. Success requires all checks; otherwise report partial/unknown with exact durable paths and recovery guidance.
-7. Reinstall of the same pin is idempotent: verified identical files are no-ops; no duplicate records; unowned files remain untouched.
+7. Reinstall of the same pin is idempotent: a fully verified existing installation is a verified no-op. A different pin or an incomplete/modified installation must use `upgrade`; `install` does not replace files or adopt unknown records.
 
 ### 4.3 Init (I6)
 
@@ -258,7 +260,7 @@ Recovery classification:
 | Manifest written, journal remains | possibly complete | Verify entire target; remove journal only after all files verify |
 | Manifest missing/invalid after payload | partial; files not automatically owned | Resume only with `created_confirmed` evidence + matching inventory; otherwise preserve/report |
 
-Journal presence makes Doctor report `operation_incomplete`; a later operation never starts over it automatically. There is no separate `recover` command in v1: rerun the same operation with the same explicit pin only when the journal/path states validate and `--apply` is supplied. This is idempotent reconciliation, not transaction replay. No blind rollback, ownership expansion, or generic transaction framework.
+Journal presence makes Doctor report `operation_incomplete`. A later operation never starts over it automatically. Explicit recovery is `--resume-journal` with the same operation, same target pin, and `--apply`; it validates the journal schema, previous-manifest digest, target version/source/digest, every path/role/action/expected hash, and observed state. Completed entries whose current bytes still match are skipped; `planned` entries continue only if their pre-state still matches; `attempted`/`unknown`, user-modified, or conflicting entries preserve evidence and stop for manual resolution. A completed operation with only the journal left is fully re-verified before explicit cleanup. This is bounded idempotent reconciliation, not transaction replay; no blind rollback, ownership expansion, or generic transaction framework. Where safe continuation cannot be proven, the result is blocked/manual resolution.
 
 ## 6. Conflict and threat matrix
 
@@ -331,3 +333,16 @@ Init outcomes are separate: `template_created` (incomplete, `initialized: false`
 | I7 | §4.4: local Doctor plus explicit `--online` read-only reuse of identity/auth/capabilities/config; state distinctions. |
 | I8 | §7 and acceptance plan: isolated host checks prioritized; limitations recorded; Issue #6 keeps full E2E. |
 | I9 | §1/§2.1: LICENSE/notices/METADATA inventory roles; launcher disables bytecode writes; no cache ownership/recursive deletion; no `.gitignore` edits. |
+
+## 11. P1–P8 review closure
+
+| ID | Disposition |
+|---|---|
+| P1 | Distribution build requires repository-root Git `HEAD == --source-commit`, reads the exact commit tree, and rejects uncommitted/untracked payload changes; `--allow-dirty` removed. |
+| P2 | `install` only creates absent paths or returns a fully verified same-pin no-op; different pins/incomplete states require `upgrade`; prior manifests are inventory-validated. |
+| P3 | Metadata paths, parents, types, links, and hard links are validated before journal/temp/manifest writes; first manifest publication is no-clobber. |
+| P4 | Explicit `--resume-journal` supports same-operation/same-pin reconciliation; completed entries are re-verified, planned entries continue only with matching pre-state, attempted/unknown stop. |
+| P5 | Optional `--distribution-sha256` independently pins verify/install/upgrade; prior inventory/manifest version, revision, records, and canonical digest must agree. |
+| P6 | Source payload comes from the Git tree, not `copytree`; symlinks, gitlinks, special files, and outside-allowlist paths are rejected. |
+| P7 | Interrupted apply reports actual applied paths, unknown paths, and not-attempted paths; completed work is never discarded from the report. |
+| P8 | Uninstall removes only directories listed in the preview; `.devflow` or other directories are not removed outside the preview. |

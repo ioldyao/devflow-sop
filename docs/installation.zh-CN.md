@@ -33,7 +33,7 @@ python3 -m devflow distribution build \
   --source-commit <完整40位commit>
 ```
 
-`--source-commit` 是本次复制字节的显式来源 pin。构建器最后写入 `distribution.json` 并校验每个文件，不联网、不信任移动分支。工作树有未提交改动时必须显式 `--allow-dirty`，产物只是本地固定构建，不是 release 声明。
+`--source-commit` 必须等于仓库当前 checkout 的 `HEAD`。构建器读取精确 Git commit tree，不读取工作目录；未提交或未跟踪的 payload 修改不会进入产物。它拒绝 symlink、gitlink、特殊文件和 allowlist 外路径，不联网、不信任移动分支。产物只是本地固定构建，不是 release 声明。
 
 校验已有分发：
 
@@ -41,7 +41,8 @@ python3 -m devflow distribution build \
 python3 -m devflow distribution verify \
   --root /tmp/devflow-dist \
   --version 0.2.0 \
-  --source-commit <完整40位commit>
+  --source-commit <完整40位commit> \
+  --distribution-sha256 <独立取得的digest>
 ```
 
 ## 2. 预览与安装
@@ -53,12 +54,13 @@ python3 -m devflow install \
   --project-root /path/to/project \
   --source /tmp/devflow-dist \
   --version 0.2.0 \
-  --source-commit <完整40位commit>
+  --source-commit <完整40位commit> \
+  --distribution-sha256 <可选独立digest>
 
 python3 -m devflow install ... --apply
 ```
 
-已存在且不是“已证所有权且未修改”的目标会被拒绝。字节相同但没有既有所有权仍是冲突。安装器使用 no-clobber 创建，最后写 Installation Manifest；部分/未知结果会如实报告，不声称跨文件事务。
+已存在且不是“已证所有权且未修改”的目标会被拒绝。字节相同但没有既有所有权仍是冲突。相同 pin 且完整验证一致的安装是 no-op；不同 pin 或不完整/已修改安装必须走 `upgrade`，不能用 `install` 绕过。安装器与首次 Installation Manifest 使用 no-clobber，最后写 metadata；部分/未知结果会如实报告，不声称跨文件事务。
 
 ## 3. 独立初始化项目配置
 
@@ -127,7 +129,7 @@ python3 .devflow/bin/devflow.py uninstall \
   --prior-source /tmp/devflow-dist-old
 ```
 
-只删除 path/role 合法且当前 hash 与可信基线一致的文件。修改/未拥有文件、`.devflow/config.json`、Task Manifests、任务文档、`AGENTS.md`、`CLAUDE.md`、settings、用户 Skills 和 Git 历史均保留。若有残留，Installation Manifest 与恢复 journal 保留，供后续显式对账。
+只删除 path/role 合法且当前 hash 与可信基线一致的文件。修改/未拥有文件、`.devflow/config.json`、Task Manifests、任务文档、`AGENTS.md`、`CLAUDE.md`、settings、用户 Skills 和 Git 历史均保留。只有 preview 列出且已空的目录才可能删除；preview 之外的 `.devflow` 或其他目录不会被删除。若有残留，Installation Manifest 与恢复 journal 保留，供后续显式对账。
 
 ## 7. 中断恢复
 
@@ -137,6 +139,8 @@ python3 .devflow/bin/devflow.py uninstall \
 2. 运行 `doctor`，它会报告 `operation_incomplete`。
 3. 检查报告的具体路径后，才用相同 pin 重跑相同操作。
 4. `planned`/`attempted` 加 hash 匹配不构成创建证明；此类文件仍是 `unknown`。
+
+同操作、同 pin 的显式恢复使用 `--resume-journal` 与 `--apply`：已完成项重新验证后跳过；planned 项仅在 pre-state 仍匹配时继续；attempted/unknown、用户修改或冲突状态停止并等待人工处理。
 
 ## 8. Git 与 fresh clone
 

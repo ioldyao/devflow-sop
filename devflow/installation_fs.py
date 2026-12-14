@@ -10,7 +10,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from .errors import INSTALL_CONFLICT, INSTALL_PATH_UNSAFE, DevflowError
-from .installation_contract import validate_config_rel_path, validate_rel_path
+from .installation_contract import validate_config_rel_path, validate_metadata_rel_path, validate_rel_path
 
 
 def _is_linklike(path: Path) -> bool:
@@ -62,16 +62,25 @@ def safe_source_join(root: str | Path, relative: str) -> Path:
 
 def safe_config_join(root: str | Path, relative: str) -> Path:
     validate_config_rel_path(relative)
+    return _safe_join_checked(root, relative)
+
+
+def safe_metadata_join(root: str | Path, relative: str) -> Path:
+    validate_metadata_rel_path(relative)
+    return _safe_join_checked(root, relative)
+
+
+def _safe_join_checked(root: str | Path, relative: str) -> Path:
     base = Path(root).resolve(strict=True)
     current = base
     for part in PurePosixPath(relative).parts:
         current = current / part
         if _is_linklike(current):
-            raise DevflowError(INSTALL_PATH_UNSAFE, "config path contains a symlink/reparse point", {"path": relative})
+            raise DevflowError(INSTALL_PATH_UNSAFE, "path contains a symlink/reparse point", {"path": relative})
         try:
             current.resolve(strict=False).relative_to(base)
         except (OSError, ValueError) as exc:
-            raise DevflowError(INSTALL_PATH_UNSAFE, "config path escapes project root", {"path": relative}) from exc
+            raise DevflowError(INSTALL_PATH_UNSAFE, "path escapes project root", {"path": relative}) from exc
     return current
 def hash_file(path: str | Path) -> str:
     digest = hashlib.sha256()

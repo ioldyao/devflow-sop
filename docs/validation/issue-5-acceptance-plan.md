@@ -227,7 +227,7 @@ Implementing commit evidence is recorded under [`../evidence/issue-5/`](../evide
 
 | Layer | Result |
 |---|---|
-| Compileall + full unittest | 432 tests, `OK`, Python 3.13.5 |
+| Compileall + full unittest | 447 tests, `OK`, Python 3.13.5 |
 | Distribution build/verify | Two fixed local distributions; hash/path/role verification passed |
 | Install dry-run/apply | Dry-run created nothing; apply `confirmed_success`; 69 files verified |
 | Launcher | Installed launcher ran from root, nested directory, explicit other target; no `PYTHONPATH` |
@@ -244,3 +244,24 @@ Implementing commit evidence is recorded under [`../evidence/issue-5/`](../evide
 Not executed: Python 3.10 (not installed), full clean-host feature/bug/recovery flow, real GitHub lifecycle E2E, actual third-party plugin coexistence, board activation/observation, and A01–A28 acceptance. No compatibility claim is made beyond the recorded one-project host probe.
 
 A01–A28 statuses remain unchanged.
+
+## 13. P1–P8 safety regressions
+
+| ID | Check | Expected |
+|---|---|---|
+| P-01 | Nonexistent source commit | Build refuses; no distribution |
+| P-02 | `HEAD` differs from requested commit | Build refuses; no distribution |
+| P-03 | Dirty/untracked payload edit | Built bytes equal committed tree bytes; dirty edit absent |
+| P-04 | Source symlink/gitlink/special file | Build refuses before payload copy |
+| P-05 | Install over different pin | Refused as upgrade-required; installed manifest unchanged |
+| P-06 | Same-pin complete reinstall | Verified no-op; no writes |
+| P-07 | Malicious existing manifest | Refused; user file bytes unchanged |
+| P-08 | Symlinked `.devflow` / metadata | Refused before target write; outside directory unchanged |
+| P-09 | Manifest appears after preflight | No-clobber refusal; user file unchanged |
+| P-10 | Expected distribution digest mismatch | Verify/install/upgrade stop |
+| P-11 | Resume install/upgrade/uninstall after confirmed step | Completed paths skipped, pending safe steps continue, journal cleared only after full verification |
+| P-12 | Resume with attempted/unknown entry | Blocked; evidence preserved |
+| P-13 | Partial failure after several operations | Report retains applied, unknown, and not-attempted paths |
+| P-14 | Uninstall with unlisted directory | Unlisted directory and user files remain |
+
+These are local deterministic checks; they do not change A01–A28.

@@ -1,6 +1,6 @@
 # Issue #5 — implementation plan
 
-Status: **Design closeout approved 2026-12-14; implementation completed locally, independent final review pending.** Design reviewed at `14e060cfd668d01797d60dacb388e4f54b67faed`. I1–I9 are implemented in the authorized project-local stdlib scope. Real-user projects, global host state, GitHub lifecycle writes, release, merge, and Issue #6 remain out of scope.
+Status: **Design closeout approved 2026-12-14; implementation and P1–P8 safety closeout completed locally; independent review pending.** Design reviewed at `14e060cfd668d01797d60dacb388e4f54b67faed`. I1–I9 are implemented in the authorized project-local stdlib scope. Real-user projects, global host state, GitHub lifecycle writes, release, merge, and Issue #6 remain out of scope.
 
 - Design: [`../specs/issue-5-portable-installation-design.md`](../specs/issue-5-portable-installation-design.md)
 - Manifest/inventory schema: [`../specs/issue-5-installation-manifest-schema.md`](../specs/issue-5-installation-manifest-schema.md)
@@ -110,3 +110,18 @@ Add installation docs/design evidence. Update README English/Chinese only after 
 ## 6. Completion gate
 
 Implementation is complete for this task only when exact-HEAD tests, temporary-project lifecycle, launcher subprocess, fresh-clone/pin behavior, Skills/link checks, and any available Python/Claude Code checks are recorded with limitations. Full clean-host E2E and A01–A28 updates remain separate Issue #6/final acceptance work.
+
+## 7. P1–P8 safety closeout
+
+| ID | Implementation |
+|---|---|
+| P1 | `distribution build` requires Git repository root and `HEAD == --source-commit`; reads the exact commit tree; `--allow-dirty` removed. |
+| P2 | `install` refuses different pins/incomplete states and returns a verified no-op only for a fully verified same-pin installation; prior manifests are inventory-validated. |
+| P3 | Metadata paths use the same containment/symlink/hard-link policy; journal and first manifest use no-clobber publication; manifest updates require observed prior bytes. |
+| P4 | `--resume-journal` validates same operation/pin/previous manifest/path facts; skips re-verified completions, continues only valid planned entries, stops on attempted/unknown. |
+| P5 | `--distribution-sha256` independently pins verify/install/upgrade; prior inventory and manifest records/digests must agree. |
+| P6 | Git tree extraction rejects symlinks, gitlinks, special files, and paths outside the payload allowlist; no working-tree `copytree`. |
+| P7 | Interrupted operations retain already-applied paths and report unknown/not-attempted paths. |
+| P8 | Uninstall removes only previewed empty directories; no extra `.devflow` removal. |
+
+Regression coverage: wrong/nonexistent HEAD, dirty-worktree exclusion, source symlink, install-over-existing-version, malicious manifest, expected digest mismatch, journal resume for install/upgrade/uninstall, symlinked metadata, post-preflight manifest appearance, partial applied reporting, and uninstall directory scope.

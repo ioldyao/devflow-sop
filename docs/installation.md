@@ -33,7 +33,7 @@ python3 -m devflow distribution build \
   --source-commit <full-40-hex-commit>
 ```
 
-`--source-commit` is the explicit provenance pin for the bytes copied. The builder writes `distribution.json` last and verifies every file. It does not fetch from the network or trust a moving branch. A dirty working tree needs an explicit `--allow-dirty`; the resulting artifact is a local fixed build, not a release claim.
+`--source-commit` must equal the repository's checked-out `HEAD`. The builder reads the exact Git commit tree, not the working directory; uncommitted or untracked payload changes cannot enter the artifact. It rejects symlinks, gitlinks, special files, and paths outside the payload allowlist. It does not fetch from the network or trust a moving branch. The result is a local fixed build, not a release claim.
 
 Verify an existing distribution:
 
@@ -41,7 +41,8 @@ Verify an existing distribution:
 python3 -m devflow distribution verify \
   --root /tmp/devflow-dist \
   --version 0.2.0 \
-  --source-commit <full-40-hex-commit>
+  --source-commit <full-40-hex-commit> \
+  --distribution-sha256 <independently-obtained-digest>
 ```
 
 ## 2. Preview and install
@@ -53,12 +54,13 @@ python3 -m devflow install \
   --project-root /path/to/project \
   --source /tmp/devflow-dist \
   --version 0.2.0 \
-  --source-commit <full-40-hex-commit>
+  --source-commit <full-40-hex-commit> \
+  --distribution-sha256 <optional-independent-digest>
 
 python3 -m devflow install ... --apply
 ```
 
-The installer refuses an existing destination that is not already an unchanged owned file. Identical bytes without prior ownership are still a conflict. It creates files with no-clobber semantics, writes the Installation Manifest last, and reports partial/unknown outcomes rather than claiming a transaction.
+The installer refuses an existing destination that is not already an unchanged owned file. Identical bytes without prior ownership are still a conflict. A same-pin fully verified installation is a no-op; a different pin or an incomplete/modified installation must use `upgrade`, not `install`. It creates files and the first Installation Manifest with no-clobber semantics, writes metadata last, and reports partial/unknown outcomes rather than claiming a transaction.
 
 ## 3. Initialize project policy separately
 
@@ -127,7 +129,7 @@ python3 .devflow/bin/devflow.py uninstall \
   --prior-source /tmp/devflow-dist-old
 ```
 
-Only files whose path/role is allowed and whose current hash matches the trusted baseline are removed. Modified/unowned files, `.devflow/config.json`, Task Manifests, task docs, `AGENTS.md`, `CLAUDE.md`, settings, user Skills, and Git history are preserved. If anything remains, the Installation Manifest and recovery journal are retained for a later explicit reconciliation.
+Only files whose path/role is allowed and whose current hash matches the trusted baseline are removed. Modified/unowned files, `.devflow/config.json`, Task Manifests, task docs, `AGENTS.md`, `CLAUDE.md`, settings, user Skills, and Git history are preserved. Only directories listed in the preview may be removed when empty; `.devflow` and other directories are never removed outside that preview. If anything remains, the Installation Manifest and recovery journal are retained for a later explicit reconciliation.
 
 ## 7. Recovery after interruption
 
@@ -137,6 +139,8 @@ Only files whose path/role is allowed and whose current hash matches the trusted
 2. Run `doctor`; it reports `operation_incomplete`.
 3. Re-run the same operation with the same explicit pin only after inspecting the reported path states.
 4. `planned`/`attempted` plus matching bytes is not creation proof; such a file remains `unknown`.
+
+Explicit same-operation/same-pin recovery uses `--resume-journal` with `--apply`. Completed entries are re-verified and skipped; planned entries continue only when their pre-state still matches; attempted/unknown, user-modified, or conflicting states stop for manual resolution.
 
 ## 8. Git and fresh clones
 

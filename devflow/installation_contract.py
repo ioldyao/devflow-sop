@@ -167,7 +167,7 @@ def role_for_path(path: str) -> str | None:
     return None
 
 
-def validate_rel_path(path: Any, role: str | None = None) -> str:
+def _validate_path_components(path: Any) -> str:
     if not isinstance(path, str) or not path:
         raise DevflowError(INSTALL_PATH_UNSAFE, "path must be a non-empty string", {})
     if len(path) > MAX_PATH_LENGTH:
@@ -176,14 +176,18 @@ def validate_rel_path(path: Any, role: str | None = None) -> str:
         raise DevflowError(INSTALL_PATH_UNSAFE, "absolute or drive path is not allowed", {"path": path})
     if "\\" in path or CONTROL_RE.search(path):
         raise DevflowError(INSTALL_PATH_UNSAFE, "unsafe path characters", {"path": path})
-    parts = path.split("/")
-    for part in parts:
+    for part in path.split("/"):
         if part in {"", ".", ".."}:
             raise DevflowError(INSTALL_PATH_UNSAFE, "empty/dot path component", {"path": path})
         if part.endswith((".", " ")):
             raise DevflowError(INSTALL_PATH_UNSAFE, "path component ends with dot or space", {"path": path})
         if part.lower() == ".git":
             raise DevflowError(INSTALL_PATH_UNSAFE, "Git metadata path is not allowed", {"path": path})
+    return path
+
+
+def validate_rel_path(path: Any, role: str | None = None) -> str:
+    _validate_path_components(path)
     observed = role_for_path(path)
     if observed is None:
         raise DevflowError(INSTALL_PATH_UNSAFE, "path is outside the installation allowlist", {"path": path})
@@ -194,6 +198,12 @@ def validate_rel_path(path: Any, role: str | None = None) -> str:
             {"path": path, "role": role, "expected_role": observed},
         )
     return path
+
+
+def validate_metadata_rel_path(path: Any) -> str:
+    if path not in {INSTALL_MANIFEST_PATH, JOURNAL_PATH, DISTRIBUTION_PATH}:
+        raise DevflowError(INSTALL_PATH_UNSAFE, "path is not an approved installation metadata path", {"path": path})
+    return _validate_path_components(path)
 
 
 def validate_config_rel_path(path: Any) -> str:
