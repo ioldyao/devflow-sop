@@ -571,6 +571,31 @@ class LifecycleTests(unittest.TestCase):
         self.assertIn(first["path"], result["resumed_paths"])
         self.assertFalse((project / ".devflow" / "installation.json").exists())
 
+    def test_resume_journal_only_after_completed_upgrade(self) -> None:
+        project = self.project("journal-only-upgrade")
+        a = self.dist("a")
+        b = self.dist("b")
+        apply_install(project, a["root"], a)
+        old_manifest = json.loads((project / ".devflow" / "installation.json").read_text())
+        plan = plan_upgrade(project, old_manifest, a["inventory"], b)
+        journal = _new_journal("upgrade", plan, manifest_bytes(old_manifest))
+        self.assertEqual(apply_upgrade(project, old_manifest, a["inventory"], b["root"], b)["outcome"], "confirmed_success")
+        new_manifest = json.loads((project / ".devflow" / "installation.json").read_text())
+        for entry in journal["paths"]:
+            current = project / entry["path"]
+            if entry["action"] == "delete":
+                self.assertFalse(current.exists())
+                entry["status"] = "deleted_confirmed"
+            else:
+                self.assertEqual(hash_file(current), entry["expected_sha256"])
+                entry["status"] = "created_confirmed" if entry["action"] == "create" else "replaced_confirmed"
+            entry["completed_at"] = "2026-12-14T00:00:00Z"
+        _write_journal(project, journal, create=True)
+        result = apply_upgrade(project, new_manifest, a["inventory"], b["root"], b, resume=True)
+        self.assertEqual(result["outcome"], "confirmed_success")
+        self.assertTrue(result["journal_cleared"])
+        self.assertFalse((project / ".devflow" / "installation.pending.json").exists())
+
     def test_resume_unknown_journal_is_blocked(self) -> None:
         project = self.project("resume-unknown")
         a = self.dist("a")

@@ -2,11 +2,11 @@
   "base": "<temp-project>",
   "dist_a": {
     "version": "0.2.0-e2e-a",
-    "digest": "f483f3f6b2456ad546640221850282fffc2defec08751b176ce363d8ab0f337a"
+    "digest": "f89a623c8f005a7ed9d0e93000353b656ab0300da3e13686b12293004992a042"
   },
   "dist_b": {
     "version": "0.2.0-e2e-b",
-    "digest": "205bf1aa374968a1e0c19dd4f70f8788b61de702c3fd1a2daeffec78cda8eeac"
+    "digest": "4e5112c39fb1a3210a24cdec517ff6c6b4fa5702d4db913d00216307d64790c2"
   },
   "install": "confirmed_success",
   "doctor_a": {

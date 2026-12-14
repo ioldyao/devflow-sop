@@ -1,6 +1,6 @@
 # Issue #5 — project-local installation implementation
 
-Status: **implemented locally; independent final review pending.** Implementation commit: `afdbbae74f970a7bc6a964bde6aacba1fc89552c`. No real-user project installation, global host mutation, plugin installation, GitHub lifecycle write, release, merge, or Issue #6 work was performed.
+Status: **implemented locally; independent final review pending.** Implementation and P1–P8 safety commit: `523c980027ca5fc8caf297bf7a88b8681f43e737`. No real-user project installation, global host mutation, plugin installation, GitHub lifecycle write, release, merge, or Issue #6 work was performed.
 
 - Design: [`../specs/issue-5-portable-installation-design.md`](../specs/issue-5-portable-installation-design.md)
 - Schemas: [`../specs/issue-5-installation-manifest-schema.md`](../specs/issue-5-installation-manifest-schema.md)
@@ -36,7 +36,7 @@ Status: **implemented locally; independent final review pending.** Implementatio
 
 ## Verification
 
-Full `python3 -m compileall -q devflow tests` and `python3 -m unittest discover -s tests -v`: **447 tests passed** on Python 3.13.5. Isolated lifecycle and failure-injection evidence is in [`../evidence/issue-5/`](../evidence/issue-5/README.md).
+Full `python3 -m compileall -q devflow tests` and `python3 -m unittest discover -s tests -v`: **448 tests passed** on Python 3.13.5. Isolated lifecycle and failure-injection evidence is in [`../evidence/issue-5/`](../evidence/issue-5/README.md).
 
 Not verified: Python 3.10 (not installed), full clean-host flow, real GitHub lifecycle E2E, actual third-party plugin coexistence, board activation/observation, and A01–A28 acceptance. One isolated Claude Code project Skill discovery/reference probe is recorded; it is not a general host-compatibility claim.
 

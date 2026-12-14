@@ -377,6 +377,27 @@ def _resume_plan(root: Path, plan: dict[str, Any], journal: dict[str, Any], oper
     return plan
 
 
+def _journal_only_completion(root: Path, operation: str) -> dict[str, Any] | None:
+    journal = _read_journal(root)
+    if journal is None:
+        return None
+    if journal.get("operation") != operation:
+        raise DevflowError(INSTALL_RECOVERY_REQUIRED, "journal belongs to a different operation", {})
+    for entry in journal["paths"]:
+        if entry.get("status") not in {"created_confirmed", "replaced_confirmed", "deleted_confirmed"}:
+            raise DevflowError(INSTALL_RECOVERY_REQUIRED, "journal has unfinished paths", {"path": entry.get("path")})
+        if not _completed_entry_matches(root, entry):
+            raise DevflowError(INSTALL_RECOVERY_REQUIRED, "journal completion no longer matches observed state", {"path": entry.get("path")})
+    _journal_path(root).unlink()
+    return {
+        "operation": operation,
+        "outcome": "confirmed_success",
+        "writes_performed": True,
+        "journal_cleared": True,
+        "completed_paths": [entry["path"] for entry in journal["paths"]],
+    }
+
+
 def apply_install(
     root: str | Path,
     source_root: str | Path,
@@ -440,8 +461,18 @@ def apply_upgrade(
 ) -> dict[str, Any]:
     project_root = Path(root).resolve(strict=True)
     source = Path(source_root).resolve(strict=True)
-    plan = plan_upgrade(project_root, old_manifest, old_inventory, new_distribution)
     existing, journal_error = _existing_journal(project_root)
+    if existing and existing.get("operation") == "upgrade" and old_manifest["kit"] == {
+        "version": new_distribution["version"],
+        "source_commit": new_distribution["source_commit"],
+        "distribution_sha256": new_distribution["distribution_sha256"],
+    }:
+        verified = verify_installed_files(project_root, old_manifest)
+        if all(item["state"] == "verified" for item in verified):
+            completed = _journal_only_completion(project_root, "upgrade")
+            if completed is not None:
+                return completed
+    plan = plan_upgrade(project_root, old_manifest, old_inventory, new_distribution)
     if journal_error is not None:
         return _journal_refusal(plan, journal_error)
     if existing:
@@ -474,6 +505,16 @@ def apply_upgrade(
         return {**_copy_result(plan), "outcome": "confirmed_success", "writes_performed": True, "applied": applied + [dist_result], "verified": verified}
     except Exception as exc:
         return _failure(plan, exc, journal=journal, applied=applied)
+
+
+def apply_uninstall_completed(root: str | Path) -> dict[str, Any]:
+    project_root = Path(root).resolve(strict=True)
+    if safe_metadata_join(project_root, INSTALL_MANIFEST_PATH).exists() or safe_metadata_join(project_root, DISTRIBUTION_PATH).exists():
+        raise DevflowError(INSTALL_RECOVERY_REQUIRED, "uninstall metadata is still present; reconciliation is incomplete", {})
+    completed = _journal_only_completion(project_root, "uninstall")
+    if completed is None:
+        raise DevflowError(INSTALL_RECOVERY_REQUIRED, "no uninstall journal to reconcile", {})
+    return completed
 
 
 def apply_uninstall(

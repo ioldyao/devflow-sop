@@ -4,7 +4,7 @@ Status: **local and isolated filesystem evidence; no real user project, global h
 
 - Design review HEAD: `14e060cfd668d01797d60dacb388e4f54b67faed`
 - Design closeout commit: `18606d85fe000c67cdf6373c15c98bb7a97040be`
-- Implementation commit: `afdbbae74f970a7bc6a964bde6aacba1fc89552c`
+- Implementation and P1–P8 safety commit: `523c980027ca5fc8caf297bf7a88b8681f43e737`
 - Environment: Linux/WSL2, Python 3.13.5, Git 2.47.3, `gh` 2.46.0, Claude Code 2.1.296
 - Python 3.10: **not available** on this host; no Python 3.10 execution is claimed.
 
@@ -12,7 +12,7 @@ Status: **local and isolated filesystem evidence; no real user project, global h
 
 | File | Contents |
 |---|---|
-| `unittest.log` | Full `python3 -m unittest discover -s tests -v` run: 447 tests, `OK` |
+| `unittest.log` | Full `python3 -m unittest discover -s tests -v` run: 448 tests, `OK` |
 | `e2e-summary.json` | Machine-readable isolated lifecycle summary |
 | `e2e-commands.log` | Commands, cwd, exit codes, and captured output for the isolated lifecycle |
 | `host-probe.txt` | Isolated Claude Code project Skill discovery/reference-access probe |
@@ -34,12 +34,12 @@ The harness built two fixed local distributions from the canonical source (`0.2.
 
 Distributions used in the recorded run:
 
-- A: `f483f3f6b2456ad546640221850282fffc2defec08751b176ce363d8ab0f337a`
-- B: `205bf1aa374968a1e0c19dd4f70f8788b61de702c3fd1a2daeffec78cda8eeac`
+- A: `f89a623c8f005a7ed9d0e93000353b656ab0300da3e13686b12293004992a042`
+- B: `4e5112c39fb1a3210a24cdec517ff6c6b4fa5702d4db913d00216307d64790c2`
 
 These are local fixed-build digests, not release signatures or publisher attestations.
 
-Final exact-commit host-probe distribution: `0.2.0-i5-final`, digest `e12f8da497284757eafb5398a37324de8429b9884b4e9e96d98f90214e812aa9`.
+Final exact-commit host-probe distribution: `0.2.0-i5-final2`, digest `cecc09b7d85421563e10befcc4cd51ca6b694d34d7cd5544752215d1d600fabb`.
 
 ## Test coverage highlights
 
@@ -53,6 +53,12 @@ Final exact-commit host-probe distribution: `0.2.0-i5-final`, digest `e12f8da497
 - install/upgrade/uninstall failure injection preserves journal/manifest evidence;
 - user config, Task Manifest, `AGENTS.md`, `CLAUDE.md`, and user Skills remain unchanged;
 - dry-run and Doctor create no target files or `__pycache__`;
+- distribution build rejects wrong/nonexistent HEAD, dirty-worktree payload, and source symlinks;
+- install refuses a different pin instead of replacing it; same-pin reinstall is a verified no-op;
+- symlinked `.devflow`/metadata and post-preflight manifest appearance are refused;
+- explicit journal resume skips re-verified completed steps and blocks attempted/unknown state;
+- partial failures retain applied, unknown, and not-attempted paths;
+- uninstall preserves unlisted directories and files.
 - installed launcher works from project root, nested directory, and explicit other target;
 - fresh-clone vendored copy verifies without the source checkout.
 

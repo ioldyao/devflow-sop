@@ -9,7 +9,7 @@ from typing import Any
 
 from .distribution import build_distribution, load_prior_inventory, verify_distribution
 from .errors import INSTALL_SOURCE_UNVERIFIED, DevflowError
-from .installation_apply import apply_install, apply_uninstall, apply_upgrade
+from .installation_apply import apply_install, apply_uninstall, apply_uninstall_completed, apply_upgrade
 from .installation_contract import INSTALL_MANIFEST_PATH
 from .installation_fs import safe_metadata_join
 from .installation_doctor import doctor_local, doctor_online
@@ -206,6 +206,10 @@ def run_installation_command(args: argparse.Namespace) -> int | None:
         prior = _read_prior(args)
         manifest = _load_existing(root, prior)
         if manifest is None:
+            if args.resume_journal:
+                report = apply_uninstall_completed(root)
+                _emit(report, args.json)
+                return 0 if report["outcome"] == "confirmed_success" else 2
             raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "installation manifest is missing", {})
         plan = plan_uninstall(root, manifest, prior)
         if args.apply:

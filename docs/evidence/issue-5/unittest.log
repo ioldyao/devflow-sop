@@ -201,6 +201,7 @@ test_manifest_appearing_after_preflight_is_not_overwritten (test_installation_li
 test_manifest_hash_mismatch_is_invalid (test_installation_lifecycle.LifecycleTests.test_manifest_hash_mismatch_is_invalid) ... ok
 test_no_clobber_when_target_appears (test_installation_lifecycle.LifecycleTests.test_no_clobber_when_target_appears) ... ok
 test_resume_install_after_confirmed_created_file (test_installation_lifecycle.LifecycleTests.test_resume_install_after_confirmed_created_file) ... ok
+test_resume_journal_only_after_completed_upgrade (test_installation_lifecycle.LifecycleTests.test_resume_journal_only_after_completed_upgrade) ... ok
 test_resume_uninstall_after_confirmed_deletion (test_installation_lifecycle.LifecycleTests.test_resume_uninstall_after_confirmed_deletion) ... ok
 test_resume_unknown_journal_is_blocked (test_installation_lifecycle.LifecycleTests.test_resume_unknown_journal_is_blocked) ... ok
 test_resume_upgrade_after_confirmed_replacement (test_installation_lifecycle.LifecycleTests.test_resume_upgrade_after_confirmed_replacement) ... ok
@@ -447,6 +448,6 @@ test_unknown_patch_result_verified_by_post_read (test_writes.UpdateTests.test_un
 test_update_native_status_and_snapshot_only (test_writes.UpdateTests.test_update_native_status_and_snapshot_only) ... ok
 
 ----------------------------------------------------------------------
-Ran 447 tests in 41.398s
+Ran 448 tests in 39.465s
 
 OK
