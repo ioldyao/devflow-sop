@@ -4,6 +4,7 @@ Status: **local and isolated filesystem evidence; no real user project, global h
 
 - Design review HEAD: `14e060cfd668d01797d60dacb388e4f54b67faed`
 - Design closeout commit: `18606d85fe000c67cdf6373c15c98bb7a97040be`
+- Implementation commit: `afdbbae74f970a7bc6a964bde6aacba1fc89552c`
 - Environment: Linux/WSL2, Python 3.13.5, Git 2.47.3, `gh` 2.46.0, Claude Code 2.1.296
 - Python 3.10: **not available** on this host; no Python 3.10 execution is claimed.
 
@@ -36,6 +37,8 @@ Distributions used in the recorded run:
 - B: `205bf1aa374968a1e0c19dd4f70f8788b61de702c3fd1a2daeffec78cda8eeac`
 
 These are local fixed-build digests, not release signatures or publisher attestations.
+
+Final exact-commit host-probe distribution: `0.2.0-i5-final`, digest `e12f8da497284757eafb5398a37324de8429b9884b4e9e96d98f90214e812aa9`.
 
 ## Test coverage highlights
 
