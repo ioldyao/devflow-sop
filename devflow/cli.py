@@ -769,7 +769,7 @@ def main(argv: list[str] | None = None) -> int:
                 if not args.mode:
                     raise DevflowError(PATH_INVALID, "--apply requires --mode", {})
                 request = ApplyRequest(
-                    mode=args.mode,
+                    mode=args.mode.replace("-", "_"),
                     selected_paths=list(args.selected_paths),
                     use_existing_head=args.use_existing_head,
                     checkpoint_sha=args.checkpoint_sha,
