@@ -12,7 +12,7 @@ Status: **local and isolated filesystem evidence; no real user project, global h
 
 | File | Contents |
 |---|---|
-| `unittest.log` | Full `python3 -m unittest discover -s tests -v` run: 431 tests, `OK` |
+| `unittest.log` | Full `python3 -m unittest discover -s tests -v` run: 432 tests, `OK` |
 | `e2e-summary.json` | Machine-readable isolated lifecycle summary |
 | `e2e-commands.log` | Commands, cwd, exit codes, and captured output for the isolated lifecycle |
 | `host-probe.txt` | Isolated Claude Code project Skill discovery/reference-access probe |
@@ -29,6 +29,7 @@ The harness built two fixed local distributions from the canonical source (`0.2.
 - Doctor after upgrade: `local_consistency: valid`, version `0.2.0-e2e-b`;
 - launcher from nested directory: resolved the project root;
 - fresh clone of the vendored project: Doctor `local_consistency: valid`;
+- real temporary Git repository + `git clone`: Doctor `local_consistency: valid`;
 - uninstall with one user-modified Skill: `partial_success`; modified file preserved; manifest and journal retained.
 
 Distributions used in the recorded run:

@@ -324,6 +324,20 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(report["local_consistency"], "valid")
         self.assertEqual(report["skills"]["links"]["state"], "valid")
 
+    def test_fresh_git_clone_of_vendored_project(self) -> None:
+        project = self.project("git-vendored")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        git = ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid"]
+        subprocess.run(["git", "init", "-q"], cwd=project, check=True)
+        subprocess.run(git + ["add", "."], cwd=project, check=True)
+        subprocess.run(git + ["commit", "-qm", "vendored install"], cwd=project, check=True)
+        clone = self.temp / "git-clone"
+        subprocess.run(["git", "clone", "-q", str(project), str(clone)], check=True)
+        report = doctor_local(clone)
+        self.assertEqual(report["local_consistency"], "valid")
+        self.assertEqual(report["manifest"]["kit"]["version"], "0.0.1-test")
+
     def test_user_files_are_untouched(self) -> None:
         project = self.project("user-files")
         files = {
