@@ -26,6 +26,7 @@ from .errors import (
     DevflowError,
 )
 from .gitfacts import (
+    _run_git,
     assert_task_branch,
     commit_paths,
     discover_manifest_path,
@@ -243,6 +244,35 @@ def _outgoing_evidence(
         "already_pushed": already_evidence,
         "authorization_required": bool(push_commits),
     }
+
+
+def _remote_handoff_state(
+    root: Path,
+    observed_head: str | None,
+    manifest_path: str,
+    expected_identity: dict[str, Any],
+) -> str:
+    """Check the handoff state in the manifest actually present on the remote.
+
+    The local HEAD may have advanced with later code checkpoints; comparing the
+    whole local HEAD to the remote would falsely mark a previously confirmed
+    handoff as local-only. The remote task ref's own manifest is authoritative
+    for this containment question.
+    """
+    if not observed_head:
+        return "unknown"
+    entry = path_at_commit(root, observed_head, manifest_path)
+    if not entry["path_resolves_at_sha"] or not entry.get("is_file"):
+        return "local_only"
+    try:
+        raw = _run_git(root, ["show", "%s:%s" % (observed_head, manifest_path)]).stdout
+        manifest, _report = validate_manifest_text(raw, expected_identity=expected_identity)
+    except DevflowError:
+        return "unknown"
+    handoff = manifest.get("handoff") if isinstance(manifest.get("handoff"), dict) else {}
+    if handoff.get("state") == "persisted":
+        return "confirmed"
+    return "local_only"
 
 
 def _local_target_path(url: str) -> Path | None:
@@ -485,10 +515,13 @@ def build_checkpoint_plan(
     if handoff.get("state") == "persisted":
         if observed_head is None:
             handoff_remote_state = "unknown"
-        elif head == observed_head or is_ancestor(root, head, observed_head):
-            handoff_remote_state = "confirmed"
         else:
-            handoff_remote_state = "local_only"
+            handoff_remote_state = _remote_handoff_state(
+                root,
+                observed_head,
+                resolved_manifest,
+                expected_identity,
+            )
         owner["handoff_remote_state"] = handoff_remote_state
         if handoff_remote_state != "confirmed":
             owner["can_continue_without_handoff"] = False

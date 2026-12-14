@@ -11,6 +11,17 @@ This record contains actual commands/results from the task branch
 review, GitHub platform acceptance, a real GitHub checkpoint write, or A01–A28
 acceptance.
 
+## Preserved run history
+
+| Stage | Revision | Result |
+|---|---|---|
+| Slice B initial / R8 fix | `4fee989` | **358 tests, OK** in 11.822s |
+| Q1–Q9 closure | `0b94a2d` | **389 tests, OK** in 25.204s |
+| Final supplements | `5dec10c` | **394 tests, OK** in 27.333s |
+
+Earlier results are retained as historical evidence and are not restated as the
+current run.
+
 ## Commands and results
 
 ```text
@@ -18,7 +29,7 @@ $ python3 -m compileall -q devflow tests
 (exit 0)
 
 $ python3 -m unittest discover -s tests -v
-Ran 394 tests in 27.333s
+Ran 394 tests in 29.162s
 OK
 
 $ git diff --check
@@ -63,7 +74,7 @@ removed or skipped.
 | Area | Result |
 |---|---|
 | Q6 target identity | Plan/apply verify fetch and push targets belong to the same repository. Same GitHub repository with different auth protocols is allowed; local targets are compared by resolved path. A/B different repositories, including different HEADs, are refused before push. Pre/post HEAD reads use the actual push URL. |
-| Q4 remote handoff gate | A persisted handoff whose commit is not contained in the remote task ref reports `handoff_remote_state=local_only/unknown`; normal local/remote/manifest-only checkpoints stop with `HANDOFF_PENDING`. Only an explicitly authorized push may save it. After remote confirmation, the state becomes `confirmed` and normal work can continue. Missing branch/checkpoint/target agent/session bindings are conflicts, not skipped. |
+| Q4 remote handoff gate | A persisted handoff is checked against the manifest on the remote task ref, not the whole current local HEAD. If that remote manifest is not persisted, the plan/apply reports `handoff_remote_state=local_only/unknown`; normal local/remote/manifest-only checkpoints stop with `HANDOFF_PENDING`, and only an explicitly authorized push may save it. After remote confirmation the state is `confirmed`, and later local checkpoints remain allowed. Missing branch/checkpoint/target agent/session bindings are conflicts, not skipped. |
 | Q2 recovery context | `remote_recovery` now requires remote durability, artifact reachability, and a complete recovery context. A valid manifest with absent/incomplete recovery remains historical evidence but cannot claim full task recovery. |
 | Q7 target-confirmed exception | If the push command raises/times out but the actual push target already contains the source SHA, the report preserves the command result as unknown while recording the target-confirmed remote durability. No reliable read leaves the result unknown; no retry. |
 
@@ -107,7 +118,8 @@ removed or skipped.
 13. Final Q4: after local-only handoff persistence, a normal code checkpoint
     stops with `HANDOFF_PENDING`; after the handoff commit is pushed, the plan
     reports `handoff_remote_state=confirmed`; missing branch/checkpoint/target
-    binding is `HANDOFF_CONFLICT`.
+    binding is `HANDOFF_CONFLICT`; two later local checkpoints proceed without
+    requiring a push after each one.
 14. Final Q2/Q7: a pushed manifest without a complete recovery context reports
     `remote_checkpoint_durable=true` but `recovery_context_complete=false` and
     `remote_recovery=false`; a push exception with the actual push target
