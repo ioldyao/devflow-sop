@@ -7,17 +7,17 @@
       "ok": true
     },
     {
-      "detail": "184ce3614ff2b606ac2274c7358492b7da58935b",
+      "detail": "45a1362d9976f0e9537aade7ba30f6ca410ba200",
       "name": "source HEAD is exact commit",
       "ok": true
     },
     {
-      "detail": "c7d3d33189cdc9dcbed6bd8b84dd0ac88ca7364cfa6618dbdd75c9335ea6165b",
+      "detail": "4f01c86f6329d9bda67ad352c12c83065cd2397db7eac5298e0b92782221fd8f",
       "name": "build dist-a",
       "ok": true
     },
     {
-      "detail": "f783b9d95e307394a3c7f33394150bf8f2e9cef88875f917633c2216ca729061",
+      "detail": "88029bf231c1db1bb1e9f497180a17c7b6f95e48fd3f491fb54eddd9de83fc8b",
       "name": "build dist-b",
       "ok": true
     },
@@ -94,8 +94,8 @@
     },
     {
       "detail": {
-        "distribution_sha256": "f783b9d95e307394a3c7f33394150bf8f2e9cef88875f917633c2216ca729061",
-        "source_commit": "e44f42e281d9a3a8f74af3e98804a9282e735206",
+        "distribution_sha256": "88029bf231c1db1bb1e9f497180a17c7b6f95e48fd3f491fb54eddd9de83fc8b",
+        "source_commit": "f7081053c8089bf81fbc9393f0370a62299558f4",
         "version": "0.2.0-final-b"
       },
       "name": "upgraded pin visible",
@@ -137,14 +137,14 @@
       "ok": true
     }
   ],
-  "commit": "184ce3614ff2b606ac2274c7358492b7da58935b",
-  "commit_b": "e44f42e281d9a3a8f74af3e98804a9282e735206",
+  "commit": "45a1362d9976f0e9537aade7ba30f6ca410ba200",
+  "commit_b": "f7081053c8089bf81fbc9393f0370a62299558f4",
   "dist_a": {
-    "digest": "c7d3d33189cdc9dcbed6bd8b84dd0ac88ca7364cfa6618dbdd75c9335ea6165b",
+    "digest": "4f01c86f6329d9bda67ad352c12c83065cd2397db7eac5298e0b92782221fd8f",
     "version": "0.2.0-final-a"
   },
   "dist_b": {
-    "digest": "f783b9d95e307394a3c7f33394150bf8f2e9cef88875f917633c2216ca729061",
+    "digest": "88029bf231c1db1bb1e9f497180a17c7b6f95e48fd3f491fb54eddd9de83fc8b",
     "version": "0.2.0-final-b"
   },
   "doctor_a": {

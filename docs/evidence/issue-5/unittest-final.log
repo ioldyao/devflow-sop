@@ -170,6 +170,7 @@ test_manifest_rejects_case_collision (test_installation_contract.ContractTests.t
 test_manifest_shape_and_inventory_match (test_installation_contract.ContractTests.test_manifest_shape_and_inventory_match) ... ok
 test_path_policy (test_installation_contract.ContractTests.test_path_policy) ... ok
 test_strict_json_duplicates_and_oversize (test_installation_contract.ContractTests.test_strict_json_duplicates_and_oversize) ... ok
+test_build_enforces_payload_caps_before_reading_blobs (test_installation_contract.DistributionTests.test_build_enforces_payload_caps_before_reading_blobs) ... ok
 test_build_rejects_nonexistent_or_wrong_head_commit (test_installation_contract.DistributionTests.test_build_rejects_nonexistent_or_wrong_head_commit) ... ok
 test_build_rejects_secret_like_content (test_installation_contract.DistributionTests.test_build_rejects_secret_like_content) ... ok
 test_build_rejects_source_symlink (test_installation_contract.DistributionTests.test_build_rejects_source_symlink) ... ok
@@ -473,6 +474,6 @@ test_unknown_patch_result_verified_by_post_read (test_writes.UpdateTests.test_un
 test_update_native_status_and_snapshot_only (test_writes.UpdateTests.test_update_native_status_and_snapshot_only) ... ok
 
 ----------------------------------------------------------------------
-Ran 473 tests in 49.685s
+Ran 474 tests in 47.504s
 
 OK

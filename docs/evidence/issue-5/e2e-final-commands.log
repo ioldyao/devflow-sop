@@ -3,21 +3,21 @@ $ git clone --quiet <repo> <base>/src
 (cwd <base>) -> 0
 
 ### git
-$ git -C <base>/src checkout --detach 184ce3614ff2b606ac2274c7358492b7da58935b
+$ git -C <base>/src checkout --detach 45a1362d9976f0e9537aade7ba30f6ca410ba200
 (cwd <base>) -> 0
 STDERR:
-HEAD is now at 184ce36 fix: close remaining installation review residuals
+HEAD is now at 45a1362 fix: enforce source payload caps before blob reads
 
 ### git
 $ git -C <base>/src rev-parse HEAD
 (cwd <base>) -> 0
-184ce3614ff2b606ac2274c7358492b7da58935b
+45a1362d9976f0e9537aade7ba30f6ca410ba200
 
 ### /usr/bin/python3
-$ /usr/bin/python3 -m devflow distribution build --root <base>/src --output <base>/dist-a --version 0.2.0-final-a --source-commit 184ce3614ff2b606ac2274c7358492b7da58935b --json
+$ /usr/bin/python3 -m devflow distribution build --root <base>/src --output <base>/dist-a --version 0.2.0-final-a --source-commit 45a1362d9976f0e9537aade7ba30f6ca410ba200 --json
 (cwd <base>/src) -> 0
 {
-  "distribution_sha256": "c7d3d33189cdc9dcbed6bd8b84dd0ac88ca7364cfa6618dbdd75c9335ea6165b",
+  "distribution_sha256": "4f01c86f6329d9bda67ad352c12c83065cd2397db7eac5298e0b92782221fd8f",
   "files": [
     {
       "path": ".claude/skills/_shared/references/authorization-matrix.md",
@@ -99,30 +99,30 @@ ze": 7360
       "size": 12805
     }
   ],
-  "output": "/tmp/devflow-i5-final-15qc81wc/dist-a",
-  "root": "/tmp/devflow-i5-final-15qc81wc/dist-a",
+  "output": "/tmp/devflow-i5-final-hzp6tejl/dist-a",
+  "root": "/tmp/devflow-i5-final-hzp6tejl/dist-a",
   "schema": "devflow.distribution/v1",
-  "source_commit": "184ce3614ff2b606ac2274c7358492b7da58935b",
+  "source_commit": "45a1362d9976f0e9537aade7ba30f6ca410ba200",
   "version": "0.2.0-final-a"
 }
 
 ### git
 $ git -C <base>/src -c user.name=devflow-e2e -c user.email=e2e@example.invalid commit -am e2e second revision
 (cwd <base>) -> 0
-[detached HEAD e44f42e] e2e second revision
+[detached HEAD f708105] e2e second revision
  2 files changed, 2 insertions(+), 22 deletions(-)
  delete mode 100644 skills/devflow-review/references/finding-dispositions.md
 
 ### git
 $ git -C <base>/src rev-parse HEAD
 (cwd <base>) -> 0
-e44f42e281d9a3a8f74af3e98804a9282e735206
+f7081053c8089bf81fbc9393f0370a62299558f4
 
 ### /usr/bin/python3
-$ /usr/bin/python3 -m devflow distribution build --root <base>/src --output <base>/dist-b --version 0.2.0-final-b --source-commit e44f42e281d9a3a8f74af3e98804a9282e735206 --json
+$ /usr/bin/python3 -m devflow distribution build --root <base>/src --output <base>/dist-b --version 0.2.0-final-b --source-commit f7081053c8089bf81fbc9393f0370a62299558f4 --json
 (cwd <base>/src) -> 0
 {
-  "distribution_sha256": "f783b9d95e307394a3c7f33394150bf8f2e9cef88875f917633c2216ca729061",
+  "distribution_sha256": "88029bf231c1db1bb1e9f497180a17c7b6f95e48fd3f491fb54eddd9de83fc8b",
   "files": [
     {
       "path": ".claude/skills/_shared/references/authorization-matrix.md",
@@ -204,15 +204,15 @@ ze": 7360
       "size": 12805
     }
   ],
-  "output": "/tmp/devflow-i5-final-15qc81wc/dist-b",
-  "root": "/tmp/devflow-i5-final-15qc81wc/dist-b",
+  "output": "/tmp/devflow-i5-final-hzp6tejl/dist-b",
+  "root": "/tmp/devflow-i5-final-hzp6tejl/dist-b",
   "schema": "devflow.distribution/v1",
-  "source_commit": "e44f42e281d9a3a8f74af3e98804a9282e735206",
+  "source_commit": "f7081053c8089bf81fbc9393f0370a62299558f4",
   "version": "0.2.0-final-b"
 }
 
 ### /usr/bin/python3
-$ /usr/bin/python3 -m devflow install --project-root <base>/project --source <base>/dist-a --version 0.2.0-final-a --source-commit 184ce3614ff2b606ac2274c7358492b7da58935b --distribution-sha256 c7d3d33189cdc9dcbed6bd8b84dd0ac88ca7364cfa6618dbdd75c9335ea6165b --apply --json
+$ /usr/bin/python3 -m devflow install --project-root <base>/project --source <base>/dist-a --version 0.2.0-final-a --source-commit 45a1362d9976f0e9537aade7ba30f6ca410ba200 --distribution-sha256 4f01c86f6329d9bda67ad352c12c83065cd2397db7eac5298e0b92782221fd8f --apply --json
 (cwd <base>/src) -> 0
 {
   "applied": [
@@ -314,7 +314,7 @@ $ /usr/bin/python3 <base>/project/.devflow/bin/devflow.py doctor --json
     "state": "missing"
   },
   "distribution": {
-    "sha256": "c7d3d33189cdc9dcbed6bd8b84dd0ac88ca7364cfa6618dbdd75c9335ea6165b",
+    "sha256": "4f01c86f6329d9bda67ad352c12c83065cd2397db7eac5298e0b92782221fd8f",
     "state": "verified_locally"
   },
   "files": [
@@ -365,15 +365,15 @@ $ /usr/bin/python3 <base>/project/.devflow/bin/devflow.py doctor --json
 ... [output truncated; summary fields recorded in e2e-final-summary.json] ...
 : {
     "kit": {
-      "distribution_sha256": "c7d3d33189cdc9dcbed6bd8b84dd0ac88ca7364cfa6618dbdd75c9335ea6165b",
-      "source_commit": "184ce3614ff2b606ac2274c7358492b7da58935b",
+      "distribution_sha256": "4f01c86f6329d9bda67ad352c12c83065cd2397db7eac5298e0b92782221fd8f",
+      "source_commit": "45a1362d9976f0e9537aade7ba30f6ca410ba200",
       "version": "0.2.0-final-a"
     },
     "state": "schema_valid"
   },
   "mode": "local",
   "operation": "doctor",
-  "project_root": "/tmp/devflow-i5-final-15qc81wc/project",
+  "project_root": "/tmp/devflow-i5-final-hzp6tejl/project",
   "python": {
     "state": "available",
     "version": "3.13.5"
@@ -421,7 +421,7 @@ $ /usr/bin/python3 <base>/project/.devflow/bin/devflow.py doctor --json
     "state": "missing"
   },
   "distribution": {
-    "sha256": "c7d3d33189cdc9dcbed6bd8b84dd0ac88ca7364cfa6618dbdd75c9335ea6165b",
+    "sha256": "4f01c86f6329d9bda67ad352c12c83065cd2397db7eac5298e0b92782221fd8f",
     "state": "verified_locally"
   },
   "files": [
@@ -472,15 +472,15 @@ $ /usr/bin/python3 <base>/project/.devflow/bin/devflow.py doctor --json
 ... [output truncated; summary fields recorded in e2e-final-summary.json] ...
 : {
     "kit": {
-      "distribution_sha256": "c7d3d33189cdc9dcbed6bd8b84dd0ac88ca7364cfa6618dbdd75c9335ea6165b",
-      "source_commit": "184ce3614ff2b606ac2274c7358492b7da58935b",
+      "distribution_sha256": "4f01c86f6329d9bda67ad352c12c83065cd2397db7eac5298e0b92782221fd8f",
+      "source_commit": "45a1362d9976f0e9537aade7ba30f6ca410ba200",
       "version": "0.2.0-final-a"
     },
     "state": "schema_valid"
   },
   "mode": "local",
   "operation": "doctor",
-  "project_root": "/tmp/devflow-i5-final-15qc81wc/project",
+  "project_root": "/tmp/devflow-i5-final-hzp6tejl/project",
   "python": {
     "state": "available",
     "version": "3.13.5"
@@ -540,7 +540,7 @@ $ /usr/bin/python3 <base>/project/.devflow/bin/devflow.py init --template --proj
 }
 
 ### /usr/bin/python3
-$ /usr/bin/python3 -m devflow upgrade --project-root <base>/project --source <base>/dist-b --version 0.2.0-final-b --source-commit e44f42e281d9a3a8f74af3e98804a9282e735206 --prior-source <base>/dist-a --distribution-sha256 f783b9d95e307394a3c7f33394150bf8f2e9cef88875f917633c2216ca729061 --apply --json
+$ /usr/bin/python3 -m devflow upgrade --project-root <base>/project --source <base>/dist-b --version 0.2.0-final-b --source-commit f7081053c8089bf81fbc9393f0370a62299558f4 --prior-source <base>/dist-a --distribution-sha256 88029bf231c1db1bb1e9f497180a17c7b6f95e48fd3f491fb54eddd9de83fc8b --apply --json
 (cwd <base>/src) -> 0
 {
   "applied": [
@@ -555,18 +555,18 @@ $ /usr/bin/python3 -m devflow upgrade --project-root <base>/project --source <ba
     },
     {
       "path": ".devflow/METADATA.json",
-      "sha256": "696abb25a6ac2b68ab3256c4de8977a93a579b95e9d75c9edeee7b85bb0f38bc",
+      "sha256": "4e1483bbbfd2356c0e7b2a94a527e6e5bd8d3f367d227c8773aa2125f04bb5d3",
       "state": "replaced_confirmed"
     },
     {
       "path": ".devflow/distribution.json",
-      "sha256": "f783b9d95e307394a3c7f33394150bf8f2e9cef88875f917633c2216ca729061",
+      "sha256": "88029bf231c1db1bb1e9f497180a17c7b6f95e48fd3f491fb54eddd9de83fc8b",
       "state": "replaced_confirmed"
     }
   ],
   "baseline_scope": "independent",
   "conflicts": [],
-  "distribution_sha256": "f783b9d95e307394a3c7f33394150bf8f2e9cef88875f917633c2216ca729061",
+  "distribution_sha256": "88029bf231c1db1bb1e9f497180a17c7b6f95e48fd3f491fb54eddd9de83fc8b",
   "from_version": "0.2.0-final-a",
   "items": [
     {
@@ -648,7 +648,7 @@ $ /usr/bin/python3 <base>/project/.devflow/bin/devflow.py doctor --json
     "state": "missing"
   },
   "distribution": {
-    "sha256": "f783b9d95e307394a3c7f33394150bf8f2e9cef88875f917633c2216ca729061",
+    "sha256": "88029bf231c1db1bb1e9f497180a17c7b6f95e48fd3f491fb54eddd9de83fc8b",
     "state": "verified_locally"
   },
   "files": [
@@ -704,7 +704,7 @@ $ /usr/bin/python3 <base>/project/.devflow/bin/devflow.py doctor --json
   },
   "mode": "local",
   "operation": "doctor",
-  "project_root": "/tmp/devflow-i5-final-15qc81wc/project",
+  "project_root": "/tmp/devflow-i5-final-hzp6tejl/project",
   "python": {
     "state": "available",
     "version": "3.13.5"
@@ -754,10 +754,10 @@ $ git clone --quiet <repo> <base>/fresh-clone
 (cwd <base>) -> 0
 
 ### git
-$ git -C <base>/fresh-clone checkout --detach 184ce3614ff2b606ac2274c7358492b7da58935b
+$ git -C <base>/fresh-clone checkout --detach 45a1362d9976f0e9537aade7ba30f6ca410ba200
 (cwd <base>) -> 0
 STDERR:
-HEAD is now at 184ce36 fix: close remaining installation review residuals
+HEAD is now at 45a1362 fix: enforce source payload caps before blob reads
 
 ### git
 $ git -C <base>/fresh-clone add installed-project
@@ -766,8 +766,8 @@ $ git -C <base>/fresh-clone add installed-project
 ### git
 $ git -C <base>/fresh-clone -c user.name=devflow-e2e -c user.email=e2e@example.invalid commit -m vendored install
 (cwd <base>) -> 0
-[detached HEAD 81e60e1] vendored install
- 69 files changed, 17266 insertions(+)
+[detached HEAD 4913b6d] vendored install
+ 69 files changed, 17269 insertions(+)
  create mode 100644 installed-project/.claude/skills/_shared/references/authorization-matrix.md
  create mode 100644 installed-project/.claude/skills/_shared/references/checkpoint-recovery.md
  create mode 100644 installed-project/.claude/skills/_shared/references/evidence-contract.md
@@ -819,7 +819,7 @@ hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
 hint: 'development'. The just-created branch can be renamed via this command:
 hint:
 hint: 	git branch -m <name>
-Note: switching to '81e60e136f05d15617c28bfdcc17f4b400afc967'.
+Note: switching to '4913b6deea6fb66371b99ae6a231b5af8283f5a9'.
 
 You are in 'detached HEAD' state. You can look around, make experimental
 changes and commit them, and you can discard any commits you make in this
@@ -845,7 +845,7 @@ $ /usr/bin/python3 <base>/fresh-clone-copy/installed-project/.devflow/bin/devflo
     "state": "missing"
   },
   "distribution": {
-    "sha256": "f783b9d95e307394a3c7f33394150bf8f2e9cef88875f917633c2216ca729061",
+    "sha256": "88029bf231c1db1bb1e9f497180a17c7b6f95e48fd3f491fb54eddd9de83fc8b",
     "state": "verified_locally"
   },
   "files": [
@@ -900,7 +900,7 @@ inal-b"
   },
   "mode": "local",
   "operation": "doctor",
-  "project_root": "/tmp/devflow-i5-final-15qc81wc/fresh-clone-copy/installed-project",
+  "project_root": "/tmp/devflow-i5-final-hzp6tejl/fresh-clone-copy/installed-project",
   "python": {
     "state": "available",
     "version": "3.13.5"
@@ -1045,8 +1045,8 @@ $ /usr/bin/python3 -m devflow uninstall --project-root <base>/project --prior-so
       "size": 15810
     }
   ],
-  "project_root": "/tmp/devflow-i5-final-15qc81wc/project",
-  "source_commit": "e44f42e281d9a3a8f74af3e98804a9282e735206",
+  "project_root": "/tmp/devflow-i5-final-hzp6tejl/project",
+  "source_commit": "f7081053c8089bf81fbc9393f0370a62299558f4",
   "version": "0.2.0-final-b",
   "writes_performed": true
 }
@@ -1076,7 +1076,7 @@ $ /usr/bin/python3 -m devflow uninstall --project-root <base>/project --prior-so
     ".devflow"
   ],
   "directories_preserved": true,
-  "distribution_sha256": "f783b9d95e307394a3c7f33394150bf8f2e9cef88875f917633c2216ca729061",
+  "distribution_sha256": "88029bf231c1db1bb1e9f497180a17c7b6f95e48fd3f491fb54eddd9de83fc8b",
   "items": [
     {
       "action": "skip",
@@ -1140,7 +1140,7 @@ $ /usr/bin/python3 -m devflow uninstall --project-root <base>/project --prior-so
     ".devflow/kit/devflow/transport.py",
     ".devflow/kit/devflow/write_safety.py"
   ],
-  "source_commit": "e44f42e281d9a3a8f74af3e98804a9282e735206",
+  "source_commit": "f7081053c8089bf81fbc9393f0370a62299558f4",
   "version": "0.2.0-final-b",
   "writes_performed": true
 }
