@@ -1,6 +1,6 @@
 # 项目本地安装
 
-状态：**项目本地安装已实现；本地及隔离文件系统测试通过。** Claude Code 宿主发现/调用、干净宿主 E2E、第三方共存及 A01–A28 验收尚未声明通过。见 [`validation/issue-5-acceptance-plan.md`](validation/issue-5-acceptance-plan.md)。
+状态：**项目本地安装已实现；本地、隔离文件系统、clean-host Feature/Bug 及共存测试已有证据。** A01–A28 拟定结论待独立最终验收；active board 与 High-risk merge 尚未声明。见 [`validation/issue-6-acceptance-plan.md`](validation/issue-6-acceptance-plan.md) 及 [`evidence/issue-6/`](evidence/issue-6/)。
 
 MVP 只把一个固定分发安装到一个项目：
 
@@ -121,6 +121,8 @@ python3 .devflow/bin/devflow.py upgrade \
 
 或 `--prior-inventory <path>`。不会静默把项目本地 inventory 当作独立真实性证明。只替换已验证 owned 文件；只在目标不存在时新增；被移除的 owned 文件必须经过显式预览且旧 hash 匹配才删除。修改过的文件保留，并阻止“完整成功”声明。
 
+已有项目保持其固定的项目本地 kit。新 distribution 和 CLI 修复不会自动应用；必须从已验证 distribution 显式执行 `upgrade`，并在项目跟踪 `.devflow` 时提交升级结果。fresh clone 会继续使用该项目已提交的 kit，直到执行该显式升级。
+
 ## 6. 卸载
 
 ```bash
@@ -152,5 +154,5 @@ Fresh clone 可以使用已提交的 vendored copy，或重新构建/取得固�
 
 - 本环境没有 Python 3.10；测试在 Python 3.13.5 上执行。
 - 在隔离宿主记录证据前，不声明 Claude Code discovery、invocation 或 shared-reference access 通过。
-- 完整 clean-host 流程、真实 GitHub 生命周期 E2E、插件共存、看板及 A01–A28 验收仍属 Issue #6。
+- Issue #6 证据覆盖 clean-host Feature/Bug 交付、fresh-agent 接续、共存探针及拟定 A01–A28 矩阵；active repository board 激活、Projects Status sync、High-risk merge/人工批准、公开仓库安全、其他宿主及物理跨机器恢复仍为 blocked/unexecuted/not claimed。
 - Hash 只证明字节一致，不证明发布者真实性；请使用独立审核过的 source revision/pin。

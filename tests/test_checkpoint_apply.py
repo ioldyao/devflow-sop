@@ -242,6 +242,8 @@ class CheckpointApplyTests(ApplyFixture):
         self.assertEqual(report["durable_boundary"], "remote")
         self.assertEqual(report["remote"]["actual_post_push_head"], local["manifest_commit"])
         self.assertTrue(report["claims"]["remote_recovery"])
+        self.assertIsNone(report["remote"]["push"]["error_class"])
+        self.assertIsNone(report["steps"][0]["detail"])
 
     def test_push_unknown_but_actual_remote_accepted_is_durable(self):
         local = self.apply()

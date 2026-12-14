@@ -1,6 +1,6 @@
 # Project-local installation
 
-Status: **implemented for project-local installation; local and isolated filesystem checks pass.** Claude Code host discovery/invocation, clean-host E2E, third-party coexistence, and A01–A28 acceptance are not claimed. See [`validation/issue-5-acceptance-plan.md`](validation/issue-5-acceptance-plan.md).
+Status: **implemented for project-local installation; local, isolated filesystem, clean-host Feature/Bug, and coexistence checks have evidence.** A01–A28 proposed verdicts are pending independent final acceptance; active board and High-risk merge are not claimed. See [`validation/issue-6-acceptance-plan.md`](validation/issue-6-acceptance-plan.md) and [`evidence/issue-6/`](evidence/issue-6/).
 
 The MVP installs a fixed distribution into one project:
 
@@ -121,6 +121,8 @@ python3 .devflow/bin/devflow.py upgrade \
 
 Or `--prior-inventory <path>`. There is no silent fallback to the project-local inventory as independent proof. Only verified owned files are replaced; absent new files are created; removed owned files are deleted only after explicit preview and matching prior hashes. Modified files are preserved and prevent a complete-success claim.
 
+Existing projects keep their pinned project-local kit. New distributions and CLI fixes are not applied automatically; run an explicit `upgrade` from a verified distribution and commit the result if the project tracks `.devflow`. A fresh clone keeps using the kit committed in that project until that explicit upgrade is performed.
+
 ## 6. Uninstall
 
 ```bash
@@ -152,5 +154,5 @@ A fresh clone can use the committed vendored copy, or rebuild/re-obtain the fixe
 
 - Python 3.10 was not available in this environment; the suite ran on Python 3.13.5.
 - Claude Code discovery, invocation, and shared-reference access are not claimed until an isolated host test records them.
-- Full clean-host flow, real GitHub lifecycle E2E, plugin coexistence, board, and A01–A28 acceptance remain Issue #6 work.
+- Issue #6 evidence covers clean-host Feature/Bug delivery, fresh-agent continuation, coexistence probes and a proposed A01–A28 matrix; active repository board activation, Projects Status sync, High-risk merge/human approval, public-repo safety, additional hosts and physical cross-machine recovery remain blocked/unexecuted/not claimed.
 - Hashes prove byte identity, not publisher authenticity; use a separately reviewed source revision/pin.

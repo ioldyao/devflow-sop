@@ -192,6 +192,46 @@ class CheckpointResumeCliTests(unittest.TestCase):
         self.assertEqual(code, 3)
         self.assertEqual(report["error"]["code"], "IDENTITY_MISMATCH")
 
+    def test_checkpoint_manifest_only_mode_is_normalized(self):
+        with patch("devflow.cli.apply_checkpoint") as apply, patch("devflow.cli._human_checkpoint_apply", return_value="ok"):
+            apply.return_value = {"outcome": "confirmed_success", "mode": "checkpoint_apply", "ok": True}
+            code, report = self.run_cli(
+                [
+                    "checkpoint",
+                    "--apply",
+                    "--mode", "manifest-only",
+                    "--repo-root", str(self.work),
+                    "--issue", "4",
+                    "--remote", "origin",
+                    "--actor", "owner",
+                    "--allow-empty-selected",
+                    "--json",
+                ]
+            )
+        self.assertEqual(code, 0, report)
+        self.assertEqual(apply.call_args.kwargs["request"].mode, "manifest_only")
+
+    def test_checkpoint_push_mode_does_not_require_empty_selection_flag(self):
+        with patch("devflow.cli.apply_checkpoint") as apply, patch("devflow.cli._human_checkpoint_apply", return_value="ok"):
+            apply.return_value = {"outcome": "confirmed_success", "mode": "checkpoint_apply", "ok": True}
+            code, report = self.run_cli(
+                [
+                    "checkpoint",
+                    "--apply",
+                    "--mode", "push",
+                    "--repo-root", str(self.work),
+                    "--issue", "4",
+                    "--remote", "origin",
+                    "--actor", "owner",
+                    "--expected-remote-head", "a" * 40,
+                    "--authorize-push",
+                    "--approved-outgoing-digest", "b" * 64,
+                    "--json",
+                ]
+            )
+        self.assertEqual(code, 0, report)
+        self.assertEqual(apply.call_args.kwargs["request"].mode, "push")
+
     def test_checkpoint_cli_plan_does_not_write(self):
         (self.work / "docs/design.md").write_text("changed\n", encoding="utf-8")
         head_before = self.git("rev-parse", "HEAD")

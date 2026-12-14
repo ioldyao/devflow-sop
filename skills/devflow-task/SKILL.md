@@ -145,6 +145,7 @@ python3 .devflow/bin/devflow.py issue update --config <path> --issue <number> \
 ```
 
 - `--snapshot-file` replaces only the single supported `## Current snapshot` section. A parenthetical date/qualifier is accepted and normalized to `## Current snapshot`; headings inside fenced code blocks are ignored. Fence tracking uses the actual fence character and length (a shorter inner fence cannot close a longer outer fence); an H1 or H2 heading ends the section; unclosed fences, zero candidates, or multiple candidates are refused; use an explicit full-body update if the structure is different.
+- Use the canonical structured snapshot lines (`Status:`, `Completed:`, `Remaining:`, `Blockers:`, `Next:` with comma/semicolon-separated list items) and copy manifest recovery items verbatim so resume drift checks compare the same values; see `_shared/references/progress-maintenance.md`.
 - `--body`/`--body-file` replaces the whole body only when the human explicitly wants that.
 - `--expect-updated-at` or `--expect-body-sha256` mismatch means `CONFLICT`/`STALE_SNAPSHOT`; re-read and ask before overwriting.
 - **Execution owner contract:** the authenticated actor, issue assignee, and execution owner are distinct. An assignee is not an Agent session identity. Any update checks existing ownership:
