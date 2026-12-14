@@ -136,6 +136,14 @@ class MockTransport:
         value = self._graphql_value(("repository_node", "node("), {"id": node_id})
         return value
 
+    def issue_node(self, owner: str, name: str, number: int) -> dict[str, Any]:
+        self.calls.append(("issue_node", owner, name, number))
+        value = self._graphql_value(
+            ("issue_node", "issue("),
+            {"owner": owner, "name": name, "number": number},
+        )
+        return value
+
     def issue_closing_prs(self, owner: str, name: str, number: int) -> dict[str, Any]:
         self.calls.append(("issue_closing_prs", owner, name, number))
         value = self._graphql_value(

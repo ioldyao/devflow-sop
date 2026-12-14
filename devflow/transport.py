@@ -77,6 +77,18 @@ query($id: ID!) {
   }
 }
 """.strip(),
+    "issue_node": """
+query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) {
+      id
+      number
+      updatedAt
+      state
+    }
+  }
+}
+""".strip(),
     "issue_closing_prs": """
 query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
@@ -129,6 +141,10 @@ GRAPHQL_OPERATIONS = {
     "repository_node": {
         "variables": {"id": str},
         "required": {"id"},
+    },
+    "issue_node": {
+        "variables": {"owner": str, "name": str, "number": int},
+        "required": {"owner", "name", "number"},
     },
     "issue_closing_prs": {
         "variables": {"owner": str, "name": str, "number": int},
@@ -200,6 +216,9 @@ class Transport(Protocol):
         ...
 
     def repository_node(self, node_id: str) -> dict[str, Any]:
+        ...
+
+    def issue_node(self, owner: str, name: str, number: int) -> dict[str, Any]:
         ...
 
     def issue_closing_prs(self, owner: str, name: str, number: int) -> dict[str, Any]:
@@ -781,6 +800,9 @@ class GhTransport:
 
     def repository_node(self, node_id: str) -> dict[str, Any]:
         return self._graphql_operation("repository_node", {"id": node_id})
+
+    def issue_node(self, owner: str, name: str, number: int) -> dict[str, Any]:
+        return self._graphql_operation("issue_node", {"owner": owner, "name": name, "number": number})
 
     def issue_closing_prs(self, owner: str, name: str, number: int) -> dict[str, Any]:
         data = self._graphql_operation(

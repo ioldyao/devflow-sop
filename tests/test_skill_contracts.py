@@ -19,6 +19,7 @@ NEW_SKILLS = {
     "devflow-implement": "implement",
     "devflow-review": "review",
     "devflow-deliver": "deliver",
+    "devflow-checkpoint-resume": "checkpoint-resume",
 }
 EXISTING_SKILLS = {
     "devflow-status": "status",
@@ -177,6 +178,19 @@ class SkillContractTests(unittest.TestCase):
         for ref in CANONICAL_REFERENCES:
             with self.subTest(reference=ref):
                 self.assertTrue((SHARED / ref).is_file())
+        self.assertTrue((SHARED / "checkpoint-recovery.md").is_file())
+
+    def test_checkpoint_skill_links_shared_recovery_reference(self) -> None:
+        text = skill_text("devflow-checkpoint-resume")
+        self.assertIn("../_shared/references/checkpoint-recovery.md", text)
+        reference = (SKILLS / "devflow-checkpoint-resume" / "references" / "resume.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("remote_recoverable_confirmed", reference)
+        for marker in ("FETCH_REQUIRED", "accept_pending_persistence",
+                       "partial_success", "force-with-lease"):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, text)
 
     def test_new_skills_link_canonical_shared_references(self) -> None:
         for name in NEW_SKILLS:
@@ -202,7 +216,7 @@ class SkillContractTests(unittest.TestCase):
             self.assertIsInstance(stage, str)
             self.assertNotIn(stage, stages, "duplicate stage %s" % stage)
             stages[stage] = name
-        self.assertEqual(len(stages), 6)
+        self.assertEqual(len(stages), 7)
 
     def test_status_has_read_only_views(self) -> None:
         text = skill_text("devflow-status")
@@ -298,6 +312,29 @@ class SkillContractTests(unittest.TestCase):
         ):
             with self.subTest(scenario=name):
                 self.assertTrue((ROOT / "tests" / "skill_scenarios" / name).is_file())
+
+
+    def test_checkpoint_resume_scenarios_exist(self) -> None:
+        scenario_dir = ROOT / "tests" / "skill_scenarios"
+        for name, markers in {
+            "checkpoint-resume-fresh-clone.md": (
+                "remote_recoverable_confirmed",
+                "historical manifest",
+                "Does not recommend unconditional",
+            ),
+            "checkpoint-resume-partial-unknown.md": (
+                "partial_success",
+                "unknown",
+                "force-pushes",
+                "ISSUE_DRIFT",
+            ),
+        }.items():
+            path = scenario_dir / name
+            self.assertTrue(path.is_file(), name)
+            text = path.read_text(encoding="utf-8")
+            for marker in markers:
+                with self.subTest(scenario=name, marker=marker):
+                    self.assertIn(marker, text)
 
 
 ALL_SKILLS = list(NEW_SKILLS) + list(EXISTING_SKILLS)

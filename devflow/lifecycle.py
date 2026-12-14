@@ -201,6 +201,56 @@ def _scan_heading_offsets(
     return offsets, fence_char is None
 
 
+def extract_snapshot_section(body: str) -> str | None:
+    """Return the text of the single Current snapshot section, if unambiguous."""
+    if not isinstance(body, str):
+        return None
+    candidates, closed = _scan_heading_offsets(body, SNAPSHOT_HEADING_RE)
+    if not closed or len(candidates) != 1:
+        return None
+    _start, heading_end = candidates[0]
+    next_headings, next_closed = _scan_heading_offsets(body, SECTION_END_HEADING_RE)
+    if not next_closed:
+        return None
+    next_headings = [offset for offset in next_headings if offset[0] >= heading_end]
+    end = next_headings[0][0] if next_headings else len(body)
+    return body[heading_end:end].strip()
+
+
+def parse_snapshot_section(body: str) -> dict[str, Any] | None:
+    """Parse only the devflow structured snapshot; opaque prose remains unknown."""
+    text = extract_snapshot_section(body)
+    if not text:
+        return None
+    values: dict[str, Any] = {}
+    labels = {
+        "completed": "completed",
+        "remaining": "remaining",
+        "blockers": "blockers",
+        "next": "next",
+        "checkpoint": "checkpoint_sha",
+        "manifest": "manifest_sha",
+        "branch": "branch",
+        "status": "status",
+        "owner": "owner",
+        "handoff": "handoff",
+    }
+    for line in text.splitlines():
+        candidate = re.sub(r"^\s*(?:[-*+]|\d+\.)\s+", "", line)
+        if ":" not in candidate:
+            continue
+        key, value = candidate.split(":", 1)
+        normalized = key.strip().strip("*_` ").casefold().replace(" ", "_")
+        if normalized in labels:
+            values[labels[normalized]] = value.strip().strip("*_` ")
+    if not values:
+        return None
+    for key in ("completed", "remaining", "blockers"):
+        if key in values:
+            values[key] = [item.strip() for item in values[key].split(",") if item.strip()]
+    return values
+
+
 def replace_snapshot(body: str, snapshot: str) -> str:
     """Replace the single supported ``## Current snapshot`` section.
 
