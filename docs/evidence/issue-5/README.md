@@ -5,6 +5,7 @@ Status: **local and isolated filesystem evidence; no real user project, global h
 - Design review HEAD: `14e060cfd668d01797d60dacb388e4f54b67faed`
 - Design closeout commit: `18606d85fe000c67cdf6373c15c98bb7a97040be`
 - Implementation and P1–P8 safety commit: `965468a1657fa6e098b55d3c0b97d65849a6c144`
+- Final P1–P8 reviewer-fix commit: `a6ad597876fc7be0445f5075dcf5fd1ea5b52538`
 - Environment: Linux/WSL2, Python 3.13.5, Git 2.47.3, `gh` 2.46.0, Claude Code 2.1.296
 - Python 3.10: **not available** on this host; no Python 3.10 execution is claimed.
 
@@ -12,9 +13,12 @@ Status: **local and isolated filesystem evidence; no real user project, global h
 
 | File | Contents |
 |---|---|
-| `unittest.log` | Full `python3 -m unittest discover -s tests -v` run: 448 tests, `OK` |
-| `e2e-summary.json` | Machine-readable isolated lifecycle summary |
-| `e2e-commands.log` | Commands, cwd, exit codes, and captured output for the isolated lifecycle |
+| `unittest.log` | Historical full run: 448 tests, `OK` |
+| `unittest-final.log` | Final full `python3 -m unittest discover -s tests -v` at `a6ad597`: 464 tests, `OK` |
+| `e2e-summary.json` | Historical machine-readable isolated lifecycle summary |
+| `e2e-commands.log` | Historical commands, cwd, exit codes, and captured output |
+| `e2e-final-summary.json` | Final isolated lifecycle summary at `a6ad597` |
+| `e2e-final-commands.log` | Final commands, cwd, exit codes, and captured output (large build listings truncated; key fields in the summary) |
 | `host-probe.txt` | Isolated Claude Code project Skill discovery/reference-access probe |
 
 ## Deterministic lifecycle result
@@ -41,6 +45,17 @@ These are local fixed-build digests, not release signatures or publisher attesta
 
 Final exact-commit host-probe distribution: `0.2.0-i5-final3`, digest `24a49fa903ec7c998214aca6a108a786768cbb88644649863b19d793bd1c9e88`.
 
+## Final exact-commit lifecycle (`a6ad597`)
+
+The final harness cloned the repository locally to a new temporary directory, detached at `a6ad597876fc7be0445f5075dcf5fd1ea5b52538`, and built both distributions from that clone. The second revision is a disposable commit inside the clone, not a repository change.
+
+- A: `0.2.0-final-a`, digest `7b544e2f381de76b011a726f82e7f23554037ebc6a22745772dfce248a09f641`
+- B: `0.2.0-final-b`, digest `e434117f628ee52b5d355499562ea9405db4645622997c330738b51c9ad0a7bb`, source commit `75ac1da1d068d611c61a07fb0c4c36a4e83fc543`
+
+Result: install with the expected digest pin `confirmed_success`; installed launcher Doctor `local_consistency: valid` with seven Skills and valid static links; nested-directory launcher resolved the project root; template init dry run wrote nothing (`initialized: false`); upgrade to B `confirmed_success` with `baseline_scope: independent`; Doctor `valid` at B; fresh Git clone of the vendored project `valid`; uninstall with one user-modified Skill `partial_success` preserving the file plus manifest/journal, then explicit `--resume-journal` completion `confirmed_success`; empty managed directories and `.devflow` preserved; user file unchanged; no project `__pycache__`.
+
+The full command log and 464-test log accompany this record; `python3 -m compileall -q devflow tests` exited 0 at the same HEAD. These remain local isolated results.
+
 ## Test coverage highlights
 
 - unowned identical bytes are not adopted;
@@ -57,8 +72,13 @@ Final exact-commit host-probe distribution: `0.2.0-i5-final3`, digest `24a49fa90
 - install refuses a different pin instead of replacing it; same-pin reinstall is a verified no-op;
 - symlinked `.devflow`/metadata and post-preflight manifest appearance are refused;
 - explicit journal resume skips re-verified completed steps and blocks attempted/unknown state;
-- partial failures retain applied, unknown, and not-attempted paths;
-- uninstall preserves unlisted directories and files.
+- install/upgrade/uninstall journal-only completion re-verifies the whole target before removing the journal;
+- install interrupted after `distribution.json` continues only for a byte-identical target inventory;
+- non-canonical, duplicate, metadata-claiming, or externally changed journals are refused without overwrite;
+- source paths with unsafe components and extraction escapes are refused;
+- Doctor compares manifest records with the project-local inventory and reports project-local baselines as not independent;
+- partial failures retain applied, unknown, and not-attempted paths plus the metadata boundary;
+- uninstall preserves all directories, including empty managed directories and `.devflow`.
 - installed launcher works from project root, nested directory, and explicit other target;
 - fresh-clone vendored copy verifies without the source checkout.
 

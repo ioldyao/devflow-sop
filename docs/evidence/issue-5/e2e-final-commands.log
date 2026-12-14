@@ -1,0 +1,1147 @@
+### git
+$ git clone --quiet <repo> <base>/src
+(cwd <base>) -> 0
+
+### git
+$ git -C <base>/src checkout --detach a6ad597876fc7be0445f5075dcf5fd1ea5b52538
+(cwd <base>) -> 0
+STDERR:
+HEAD is now at a6ad597 fix: harden Issue 5 recovery and source provenance
+
+### git
+$ git -C <base>/src rev-parse HEAD
+(cwd <base>) -> 0
+a6ad597876fc7be0445f5075dcf5fd1ea5b52538
+
+### /usr/bin/python3
+$ /usr/bin/python3 -m devflow distribution build --root <base>/src --output <base>/dist-a --version 0.2.0-final-a --source-commit a6ad597876fc7be0445f5075dcf5fd1ea5b52538 --json
+(cwd <base>/src) -> 0
+{
+  "distribution_sha256": "7b544e2f381de76b011a726f82e7f23554037ebc6a22745772dfce248a09f641",
+  "files": [
+    {
+      "path": ".claude/skills/_shared/references/authorization-matrix.md",
+      "role": "shared_reference",
+      "sha256": "c3901e468dd2c3e90ab2e4ba4111bec2ad74e734a30c0a25381ab472c6a3137e",
+      "size": 7206
+    },
+    {
+      "path": ".claude/skills/_shared/references/checkpoint-recovery.md",
+      "role": "shared_reference",
+      "sha256": "3faa075694cdfc1ab6ae07748d97f09fb5dd010281d368faabdad3f747e12c96",
+      "size": 2595
+    },
+    {
+      "path": ".claude/skills/_shared/references/evidence-contract.md",
+      "role": "shared_reference",
+      "sha256": "14530aee6ff89c396b6e46ea73423bdb925a94c34d58166bf6694c1e24c82cdc",
+      "size": 4075
+    },
+    {
+      "path": ".claude/skills/_shared/references/progress-maintenance.md",
+      "role": "shared_reference",
+      "sha256": "c08a8a7ea6b3b5533bf5da79b0b0a4e33fd108d00cf0912950b80b88bf1951cd",
+      "size": 2783
+    },
+    {
+      "path": ".claude/skills/_shared/references/risk-matrix.md",
+      "role": "shared_reference",
+      "sha256": "7f3cf03edb1d2a4f3f88c7127fd927fa0b012678a89354ffcdb2ab55de5c0fb6",
+      "size": 4216
+    },
+    {
+      "path": ".claude/skills/_shared/references/spec-contract.md",
+      "role": "shared_reference",
+      "sha256": "eb8d1b8415a533f7d30ed37266bba7d95601221051b225fb24ce2957b75d0df7",
+      "size": 3139
+    },
+    {
+      "path": ".claude/skills/_shared/references/stage-ownership.md",
+      "role": "shared_reference",
+      "sha256": "d4ab3f5eb558256ea175b0a1e5adf85ae5b42794fc61d813d9ecd2926bd8271b",
+      "size": 3208
+    },
+    {
+      "path": ".claude/skills/_shared/references/tool-invocation.md",
+      "role": "shared_reference",
+      "sha256": "744fbab707cfe12
+... [output truncated; summary fields recorded in e2e-final-summary.json] ...
+ze": 7360
+    },
+    {
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648
+    },
+    {
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266
+    },
+    {
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980
+    },
+    {
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868
+    },
+    {
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805
+    }
+  ],
+  "output": "/tmp/devflow-i5-final-7a4zxiha/dist-a",
+  "root": "/tmp/devflow-i5-final-7a4zxiha/dist-a",
+  "schema": "devflow.distribution/v1",
+  "source_commit": "a6ad597876fc7be0445f5075dcf5fd1ea5b52538",
+  "version": "0.2.0-final-a"
+}
+
+### git
+$ git -C <base>/src -c user.name=devflow-e2e -c user.email=e2e@example.invalid commit -am e2e second revision
+(cwd <base>) -> 0
+[detached HEAD 75ac1da] e2e second revision
+ 2 files changed, 2 insertions(+), 22 deletions(-)
+ delete mode 100644 skills/devflow-review/references/finding-dispositions.md
+
+### git
+$ git -C <base>/src rev-parse HEAD
+(cwd <base>) -> 0
+75ac1da1d068d611c61a07fb0c4c36a4e83fc543
+
+### /usr/bin/python3
+$ /usr/bin/python3 -m devflow distribution build --root <base>/src --output <base>/dist-b --version 0.2.0-final-b --source-commit 75ac1da1d068d611c61a07fb0c4c36a4e83fc543 --json
+(cwd <base>/src) -> 0
+{
+  "distribution_sha256": "e434117f628ee52b5d355499562ea9405db4645622997c330738b51c9ad0a7bb",
+  "files": [
+    {
+      "path": ".claude/skills/_shared/references/authorization-matrix.md",
+      "role": "shared_reference",
+      "sha256": "c3901e468dd2c3e90ab2e4ba4111bec2ad74e734a30c0a25381ab472c6a3137e",
+      "size": 7206
+    },
+    {
+      "path": ".claude/skills/_shared/references/checkpoint-recovery.md",
+      "role": "shared_reference",
+      "sha256": "3faa075694cdfc1ab6ae07748d97f09fb5dd010281d368faabdad3f747e12c96",
+      "size": 2595
+    },
+    {
+      "path": ".claude/skills/_shared/references/evidence-contract.md",
+      "role": "shared_reference",
+      "sha256": "14530aee6ff89c396b6e46ea73423bdb925a94c34d58166bf6694c1e24c82cdc",
+      "size": 4075
+    },
+    {
+      "path": ".claude/skills/_shared/references/progress-maintenance.md",
+      "role": "shared_reference",
+      "sha256": "c08a8a7ea6b3b5533bf5da79b0b0a4e33fd108d00cf0912950b80b88bf1951cd",
+      "size": 2783
+    },
+    {
+      "path": ".claude/skills/_shared/references/risk-matrix.md",
+      "role": "shared_reference",
+      "sha256": "7f3cf03edb1d2a4f3f88c7127fd927fa0b012678a89354ffcdb2ab55de5c0fb6",
+      "size": 4216
+    },
+    {
+      "path": ".claude/skills/_shared/references/spec-contract.md",
+      "role": "shared_reference",
+      "sha256": "eb8d1b8415a533f7d30ed37266bba7d95601221051b225fb24ce2957b75d0df7",
+      "size": 3139
+    },
+    {
+      "path": ".claude/skills/_shared/references/stage-ownership.md",
+      "role": "shared_reference",
+      "sha256": "d4ab3f5eb558256ea175b0a1e5adf85ae5b42794fc61d813d9ecd2926bd8271b",
+      "size": 3208
+    },
+    {
+      "path": ".claude/skills/_shared/references/tool-invocation.md",
+      "role": "shared_reference",
+      "sha256": "744fbab707cfe12
+... [output truncated; summary fields recorded in e2e-final-summary.json] ...
+ze": 7360
+    },
+    {
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648
+    },
+    {
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266
+    },
+    {
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980
+    },
+    {
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868
+    },
+    {
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805
+    }
+  ],
+  "output": "/tmp/devflow-i5-final-7a4zxiha/dist-b",
+  "root": "/tmp/devflow-i5-final-7a4zxiha/dist-b",
+  "schema": "devflow.distribution/v1",
+  "source_commit": "75ac1da1d068d611c61a07fb0c4c36a4e83fc543",
+  "version": "0.2.0-final-b"
+}
+
+### /usr/bin/python3
+$ /usr/bin/python3 -m devflow install --project-root <base>/project --source <base>/dist-a --version 0.2.0-final-a --source-commit a6ad597876fc7be0445f5075dcf5fd1ea5b52538 --distribution-sha256 7b544e2f381de76b011a726f82e7f23554037ebc6a22745772dfce248a09f641 --apply --json
+(cwd <base>/src) -> 0
+{
+  "applied": [
+    {
+      "path": ".claude/skills/_shared/references/authorization-matrix.md",
+      "sha256": "c3901e468dd2c3e90ab2e4ba4111bec2ad74e734a30c0a25381ab472c6a3137e",
+      "state": "created_confirmed"
+    },
+    {
+      "path": ".claude/skills/_shared/references/checkpoint-recovery.md",
+      "sha256": "3faa075694cdfc1ab6ae07748d97f09fb5dd010281d368faabdad3f747e12c96",
+      "state": "created_confirmed"
+    },
+    {
+      "path": ".claude/skills/_shared/references/evidence-contract.md",
+      "sha256": "14530aee6ff89c396b6e46ea73423bdb925a94c34d58166bf6694c1e24c82cdc",
+      "state": "created_confirmed"
+    },
+    {
+      "path": ".claude/skills/_shared/references/progress-maintenance.md",
+      "sha256": "c08a8a7ea6b3b5533bf5da79b0b0a4e33fd108d00cf0912950b80b88bf1951cd",
+      "state": "created_confirmed"
+    },
+    {
+      "path": ".claude/skills/_shared/references/risk-matrix.md",
+      "sha256": "7f3cf03edb1d2a4f3f88c7127fd927fa0b012678a89354ffcdb2ab55de5c0fb6",
+      "state": "created_confirmed"
+    },
+    {
+      "path": ".claude/skills/_shared/references/spec-contract.md",
+      "sha256": "eb8d1b8415a533f7d30ed37266bba7d95601221051b225fb24ce2957b75d0df7",
+      "state": "created_confirmed"
+    },
+    {
+      "path": ".claude/skills/_shared/references/stage-ownership.md",
+      "sha256": "d4ab3f5eb558256ea175b0a1e5adf85ae5b42794fc61d813d9ecd2926bd8271b",
+      "state": "created_confirmed"
+    },
+    {
+      "path": ".claude/skills/_shared/references/tool-invocation.md",
+      "sha256": "744fbab707cfe12e58a931eb0159969d9861c5157d6cd6d81eb30b51e61750fb",
+      "state": "created_confirmed"
+    },
+    {
+      "path": ".claude/skills/devflow-checkpoint-resume/SKILL.md",
+      "sha256": "6f2ec1585fd0516fcafc8baf17da6202a4e11f9801da649fded70f11990657db",
+
+... [output truncated; summary fields recorded in e2e-final-summary.json] ...
+ba70",
+      "size": 7360,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805,
+      "state": "verified"
+    }
+  ],
+  "version": "0.2.0-final-a",
+  "writes_performed": true
+}
+
+### /usr/bin/python3
+$ /usr/bin/python3 <base>/project/.devflow/bin/devflow.py doctor --json
+(cwd <base>) -> 0
+{
+  "configuration": {
+    "path": ".devflow/config.json",
+    "state": "missing"
+  },
+  "distribution": {
+    "sha256": "7b544e2f381de76b011a726f82e7f23554037ebc6a22745772dfce248a09f641",
+    "state": "verified_locally"
+  },
+  "files": [
+    {
+      "path": ".claude/skills/_shared/references/authorization-matrix.md",
+      "role": "shared_reference",
+      "sha256": "c3901e468dd2c3e90ab2e4ba4111bec2ad74e734a30c0a25381ab472c6a3137e",
+      "size": 7206,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/checkpoint-recovery.md",
+      "role": "shared_reference",
+      "sha256": "3faa075694cdfc1ab6ae07748d97f09fb5dd010281d368faabdad3f747e12c96",
+      "size": 2595,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/evidence-contract.md",
+      "role": "shared_reference",
+      "sha256": "14530aee6ff89c396b6e46ea73423bdb925a94c34d58166bf6694c1e24c82cdc",
+      "size": 4075,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/progress-maintenance.md",
+      "role": "shared_reference",
+      "sha256": "c08a8a7ea6b3b5533bf5da79b0b0a4e33fd108d00cf0912950b80b88bf1951cd",
+      "size": 2783,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/risk-matrix.md",
+      "role": "shared_reference",
+      "sha256": "7f3cf03edb1d2a4f3f88c7127fd927fa0b012678a89354ffcdb2ab55de5c0fb6",
+      "size": 4216,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/spec-contract.md",
+      "role": "shared_reference",
+      "sha256": "eb8d1b8415a533f7d30ed37266bba7d95601221051b225fb24ce2957b75d0df7",
+      "size": 3139,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/stage-ownershi
+... [output truncated; summary fields recorded in e2e-final-summary.json] ...
+: {
+    "kit": {
+      "distribution_sha256": "7b544e2f381de76b011a726f82e7f23554037ebc6a22745772dfce248a09f641",
+      "source_commit": "a6ad597876fc7be0445f5075dcf5fd1ea5b52538",
+      "version": "0.2.0-final-a"
+    },
+    "state": "schema_valid"
+  },
+  "mode": "local",
+  "operation": "doctor",
+  "project_root": "/tmp/devflow-i5-final-7a4zxiha/project",
+  "python": {
+    "state": "available",
+    "version": "3.13.5"
+  },
+  "skills": {
+    "expected": [
+      "devflow-status",
+      "devflow-task",
+      "devflow-design-plan",
+      "devflow-implement",
+      "devflow-review",
+      "devflow-deliver",
+      "devflow-checkpoint-resume"
+    ],
+    "links": {
+      "broken": [],
+      "state": "valid"
+    },
+    "missing": [],
+    "present": [
+      "devflow-status",
+      "devflow-task",
+      "devflow-design-plan",
+      "devflow-implement",
+      "devflow-review",
+      "devflow-deliver",
+      "devflow-checkpoint-resume"
+    ],
+    "skill_files_present": {
+      "evidence_source": "project filesystem and static links",
+      "limitation": "does not prove Claude Code discovery or invocation",
+      "state": "available"
+    },
+    "unexpected": []
+  },
+  "writes_performed": false
+}
+
+### /usr/bin/python3
+$ /usr/bin/python3 <base>/project/.devflow/bin/devflow.py doctor --json
+(cwd <base>/project/nested/deeper) -> 0
+{
+  "configuration": {
+    "path": ".devflow/config.json",
+    "state": "missing"
+  },
+  "distribution": {
+    "sha256": "7b544e2f381de76b011a726f82e7f23554037ebc6a22745772dfce248a09f641",
+    "state": "verified_locally"
+  },
+  "files": [
+    {
+      "path": ".claude/skills/_shared/references/authorization-matrix.md",
+      "role": "shared_reference",
+      "sha256": "c3901e468dd2c3e90ab2e4ba4111bec2ad74e734a30c0a25381ab472c6a3137e",
+      "size": 7206,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/checkpoint-recovery.md",
+      "role": "shared_reference",
+      "sha256": "3faa075694cdfc1ab6ae07748d97f09fb5dd010281d368faabdad3f747e12c96",
+      "size": 2595,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/evidence-contract.md",
+      "role": "shared_reference",
+      "sha256": "14530aee6ff89c396b6e46ea73423bdb925a94c34d58166bf6694c1e24c82cdc",
+      "size": 4075,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/progress-maintenance.md",
+      "role": "shared_reference",
+      "sha256": "c08a8a7ea6b3b5533bf5da79b0b0a4e33fd108d00cf0912950b80b88bf1951cd",
+      "size": 2783,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/risk-matrix.md",
+      "role": "shared_reference",
+      "sha256": "7f3cf03edb1d2a4f3f88c7127fd927fa0b012678a89354ffcdb2ab55de5c0fb6",
+      "size": 4216,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/spec-contract.md",
+      "role": "shared_reference",
+      "sha256": "eb8d1b8415a533f7d30ed37266bba7d95601221051b225fb24ce2957b75d0df7",
+      "size": 3139,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/stage-ownershi
+... [output truncated; summary fields recorded in e2e-final-summary.json] ...
+: {
+    "kit": {
+      "distribution_sha256": "7b544e2f381de76b011a726f82e7f23554037ebc6a22745772dfce248a09f641",
+      "source_commit": "a6ad597876fc7be0445f5075dcf5fd1ea5b52538",
+      "version": "0.2.0-final-a"
+    },
+    "state": "schema_valid"
+  },
+  "mode": "local",
+  "operation": "doctor",
+  "project_root": "/tmp/devflow-i5-final-7a4zxiha/project",
+  "python": {
+    "state": "available",
+    "version": "3.13.5"
+  },
+  "skills": {
+    "expected": [
+      "devflow-status",
+      "devflow-task",
+      "devflow-design-plan",
+      "devflow-implement",
+      "devflow-review",
+      "devflow-deliver",
+      "devflow-checkpoint-resume"
+    ],
+    "links": {
+      "broken": [],
+      "state": "valid"
+    },
+    "missing": [],
+    "present": [
+      "devflow-status",
+      "devflow-task",
+      "devflow-design-plan",
+      "devflow-implement",
+      "devflow-review",
+      "devflow-deliver",
+      "devflow-checkpoint-resume"
+    ],
+    "skill_files_present": {
+      "evidence_source": "project filesystem and static links",
+      "limitation": "does not prove Claude Code discovery or invocation",
+      "state": "available"
+    },
+    "unexpected": []
+  },
+  "writes_performed": false
+}
+
+### /usr/bin/python3
+$ /usr/bin/python3 <base>/project/.devflow/bin/devflow.py init --template --project-root <base>/project --json
+(cwd <base>) -> 0
+{
+  "initialized": false,
+  "missing": [
+    "repository.id",
+    "repository.full_name",
+    "repository.integration_branch",
+    "lifecycle_authority",
+    "classification.mode"
+  ],
+  "mode": "template",
+  "operation": "init",
+  "outcome": "planned",
+  "path": ".devflow/config.template.json",
+  "template_created": false,
+  "writes_performed": false
+}
+
+### /usr/bin/python3
+$ /usr/bin/python3 -m devflow upgrade --project-root <base>/project --source <base>/dist-b --version 0.2.0-final-b --source-commit 75ac1da1d068d611c61a07fb0c4c36a4e83fc543 --prior-source <base>/dist-a --distribution-sha256 e434117f628ee52b5d355499562ea9405db4645622997c330738b51c9ad0a7bb --apply --json
+(cwd <base>/src) -> 0
+{
+  "applied": [
+    {
+      "path": ".claude/skills/devflow-review/references/finding-dispositions.md",
+      "state": "deleted_confirmed"
+    },
+    {
+      "path": ".claude/skills/devflow-status/SKILL.md",
+      "sha256": "ad02e2990ed3cd168321d7de4a8ced579cb7be738e9e02c6509a7ddfe2d4a3e9",
+      "state": "replaced_confirmed"
+    },
+    {
+      "path": ".devflow/METADATA.json",
+      "sha256": "e103cd18a25adc5978eee7905c9b7acfbcfb805bd59a236dda26b2079c15b5ba",
+      "state": "replaced_confirmed"
+    },
+    {
+      "path": ".devflow/distribution.json",
+      "sha256": "e434117f628ee52b5d355499562ea9405db4645622997c330738b51c9ad0a7bb",
+      "state": "replaced_confirmed"
+    }
+  ],
+  "baseline_scope": "independent",
+  "conflicts": [],
+  "distribution_sha256": "e434117f628ee52b5d355499562ea9405db4645622997c330738b51c9ad0a7bb",
+  "from_version": "0.2.0-final-a",
+  "items": [
+    {
+      "action": "noop",
+      "path": ".claude/skills/_shared/references/authorization-matrix.md",
+      "role": "shared_reference",
+      "sha256": "c3901e468dd2c3e90ab2e4ba4111bec2ad74e734a30c0a25381ab472c6a3137e",
+      "size": 7206
+    },
+    {
+      "action": "noop",
+      "path": ".claude/skills/_shared/references/checkpoint-recovery.md",
+      "role": "shared_reference",
+      "sha256": "3faa075694cdfc1ab6ae07748d97f09fb5dd010281d368faabdad3f747e12c96",
+      "size": 2595
+    },
+    {
+      "action": "noop",
+      "path": ".claude/skills/_shared/references/evidence-contract.md",
+      "role": "shared_reference",
+      "sha256": "14530aee6ff89c396b6e46ea73423bdb925a94c34d58166bf6694c1e24c82cdc",
+      "size": 4075
+    },
+    {
+      "action": "noop",
+      "path": ".claude/skills/_shared/references/progress-maintenance.md",
+      "role": "shared_reference",
+      "sha256": "c08a8a7ea6b3b553
+... [output truncated; summary fields recorded in e2e-final-summary.json] ...
+0b0485caec0e4a8d621a376514a659ba70",
+      "size": 7360,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805,
+      "state": "verified"
+    }
+  ],
+  "writes_performed": true
+}
+
+### /usr/bin/python3
+$ /usr/bin/python3 <base>/project/.devflow/bin/devflow.py doctor --json
+(cwd <base>) -> 0
+{
+  "configuration": {
+    "path": ".devflow/config.json",
+    "state": "missing"
+  },
+  "distribution": {
+    "sha256": "e434117f628ee52b5d355499562ea9405db4645622997c330738b51c9ad0a7bb",
+    "state": "verified_locally"
+  },
+  "files": [
+    {
+      "path": ".claude/skills/_shared/references/authorization-matrix.md",
+      "role": "shared_reference",
+      "sha256": "c3901e468dd2c3e90ab2e4ba4111bec2ad74e734a30c0a25381ab472c6a3137e",
+      "size": 7206,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/checkpoint-recovery.md",
+      "role": "shared_reference",
+      "sha256": "3faa075694cdfc1ab6ae07748d97f09fb5dd010281d368faabdad3f747e12c96",
+      "size": 2595,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/evidence-contract.md",
+      "role": "shared_reference",
+      "sha256": "14530aee6ff89c396b6e46ea73423bdb925a94c34d58166bf6694c1e24c82cdc",
+      "size": 4075,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/progress-maintenance.md",
+      "role": "shared_reference",
+      "sha256": "c08a8a7ea6b3b5533bf5da79b0b0a4e33fd108d00cf0912950b80b88bf1951cd",
+      "size": 2783,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/risk-matrix.md",
+      "role": "shared_reference",
+      "sha256": "7f3cf03edb1d2a4f3f88c7127fd927fa0b012678a89354ffcdb2ab55de5c0fb6",
+      "size": 4216,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/spec-contract.md",
+      "role": "shared_reference",
+      "sha256": "eb8d1b8415a533f7d30ed37266bba7d95601221051b225fb24ce2957b75d0df7",
+      "size": 3139,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/stage-ownershi
+... [output truncated; summary fields recorded in e2e-final-summary.json] ...
+,
+      "version": "0.2.0-final-b"
+    },
+    "state": "schema_valid"
+  },
+  "mode": "local",
+  "operation": "doctor",
+  "project_root": "/tmp/devflow-i5-final-7a4zxiha/project",
+  "python": {
+    "state": "available",
+    "version": "3.13.5"
+  },
+  "skills": {
+    "expected": [
+      "devflow-status",
+      "devflow-task",
+      "devflow-design-plan",
+      "devflow-implement",
+      "devflow-review",
+      "devflow-deliver",
+      "devflow-checkpoint-resume"
+    ],
+    "links": {
+      "broken": [
+        {
+          "reason": "missing",
+          "source": ".claude/skills/devflow-review/SKILL.md",
+          "target": "references/finding-dispositions.md"
+        }
+      ],
+      "state": "invalid"
+    },
+    "missing": [],
+    "present": [
+      "devflow-status",
+      "devflow-task",
+      "devflow-design-plan",
+      "devflow-implement",
+      "devflow-review",
+      "devflow-deliver",
+      "devflow-checkpoint-resume"
+    ],
+    "skill_files_present": {
+      "evidence_source": "project filesystem and static links",
+      "limitation": "does not prove Claude Code discovery or invocation",
+      "state": "available"
+    },
+    "unexpected": []
+  },
+  "writes_performed": false
+}
+
+### git
+$ git clone --quiet <repo> <base>/fresh-clone
+(cwd <base>) -> 0
+
+### git
+$ git -C <base>/fresh-clone checkout --detach a6ad597876fc7be0445f5075dcf5fd1ea5b52538
+(cwd <base>) -> 0
+STDERR:
+HEAD is now at a6ad597 fix: harden Issue 5 recovery and source provenance
+
+### git
+$ git -C <base>/fresh-clone add installed-project
+(cwd <base>) -> 0
+
+### git
+$ git -C <base>/fresh-clone -c user.name=devflow-e2e -c user.email=e2e@example.invalid commit -m vendored install
+(cwd <base>) -> 0
+[detached HEAD faacbb7] vendored install
+ 69 files changed, 17232 insertions(+)
+ create mode 100644 installed-project/.claude/skills/_shared/references/authorization-matrix.md
+ create mode 100644 installed-project/.claude/skills/_shared/references/checkpoint-recovery.md
+ create mode 100644 installed-project/.claude/skills/_shared/references/evidence-contract.md
+ create mode 100644 installed-project/.claude/skills/_shared/references/progress-maintenance.md
+ create mode 100644 installed-project/.claude/skills/_shared/references/risk-matrix.md
+ create mode 100644 installed-project/.claude/skills/_shared/references/spec-contract.md
+ create mode 100644 installed-project/.claude/skills/_shared/references/stage-ownership.md
+ create mode 100644 installed-project/.claude/skills/_shared/references/tool-invocation.md
+ create mode 100644 installed-project/.claude/skills/devflow-checkpoint-resume/SKILL.md
+ create mode 100644 installed-project/.claude/skills/devflow-checkpoint-resume/references/checkpoint-protocol.md
+ create mode 100644 installed-project/.claude/skills/devflow-checkpoint-resume/references/handoff.md
+ create mode 100644 installed-project/.claude/skills/devflow-checkpoint-resume/references/manifest-schema.md
+ create mode 100644 installed-project/.claude/skills/devflow-checkpoint-resume/references/partial-failure.md
+ create mode 100644 installed-project/.claude/skills/devflow-checkpoint-resume/references/resume.md
+ create mode 100644 installed-project/.claude/skills/devflow-deliver/SKILL.md
+ create mode 100644 installed-project/.claude/skills/devflow-deliver/references/delivery-modes.md
+ create mode 100644 installed-project/.claude/skills/devflow-design-plan/SKILL.md
+ create mode 100644 installed-project/.claude/skills/devflow-design-plan/references/change-note-template
+... [output truncated; summary fields recorded in e2e-final-summary.json] ...
+alled-project/.devflow/kit/devflow/installation_fs.py
+ create mode 100644 installed-project/.devflow/kit/devflow/installation_init.py
+ create mode 100644 installed-project/.devflow/kit/devflow/installation_manifest.py
+ create mode 100644 installed-project/.devflow/kit/devflow/installation_plan.py
+ create mode 100644 installed-project/.devflow/kit/devflow/issues.py
+ create mode 100644 installed-project/.devflow/kit/devflow/labels.py
+ create mode 100644 installed-project/.devflow/kit/devflow/lifecycle.py
+ create mode 100644 installed-project/.devflow/kit/devflow/manifest.py
+ create mode 100644 installed-project/.devflow/kit/devflow/normalize.py
+ create mode 100644 installed-project/.devflow/kit/devflow/outcomes.py
+ create mode 100644 installed-project/.devflow/kit/devflow/ownership.py
+ create mode 100644 installed-project/.devflow/kit/devflow/redact.py
+ create mode 100644 installed-project/.devflow/kit/devflow/resume.py
+ create mode 100644 installed-project/.devflow/kit/devflow/status.py
+ create mode 100644 installed-project/.devflow/kit/devflow/transport.py
+ create mode 100644 installed-project/.devflow/kit/devflow/write_safety.py
+ create mode 100644 installed-project/user-notes.txt
+
+### git
+$ git clone --quiet <base>/fresh-clone <base>/fresh-clone-copy
+(cwd <base>) -> 0
+STDERR:
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: is subject to change. To configure the initial branch name to use in all
+hint: of your new repositories, which will suppress this warning, call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+Note: switching to 'faacbb709679a443cd2f76d367ba5bff4d166fb5'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+### /usr/bin/python3
+$ /usr/bin/python3 <base>/fresh-clone-copy/installed-project/.devflow/bin/devflow.py doctor --json
+(cwd <base>) -> 0
+{
+  "configuration": {
+    "path": ".devflow/config.json",
+    "state": "missing"
+  },
+  "distribution": {
+    "sha256": "e434117f628ee52b5d355499562ea9405db4645622997c330738b51c9ad0a7bb",
+    "state": "verified_locally"
+  },
+  "files": [
+    {
+      "path": ".claude/skills/_shared/references/authorization-matrix.md",
+      "role": "shared_reference",
+      "sha256": "c3901e468dd2c3e90ab2e4ba4111bec2ad74e734a30c0a25381ab472c6a3137e",
+      "size": 7206,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/checkpoint-recovery.md",
+      "role": "shared_reference",
+      "sha256": "3faa075694cdfc1ab6ae07748d97f09fb5dd010281d368faabdad3f747e12c96",
+      "size": 2595,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/evidence-contract.md",
+      "role": "shared_reference",
+      "sha256": "14530aee6ff89c396b6e46ea73423bdb925a94c34d58166bf6694c1e24c82cdc",
+      "size": 4075,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/progress-maintenance.md",
+      "role": "shared_reference",
+      "sha256": "c08a8a7ea6b3b5533bf5da79b0b0a4e33fd108d00cf0912950b80b88bf1951cd",
+      "size": 2783,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/risk-matrix.md",
+      "role": "shared_reference",
+      "sha256": "7f3cf03edb1d2a4f3f88c7127fd927fa0b012678a89354ffcdb2ab55de5c0fb6",
+      "size": 4216,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/spec-contract.md",
+      "role": "shared_reference",
+      "sha256": "eb8d1b8415a533f7d30ed37266bba7d95601221051b225fb24ce2957b75d0df7",
+      "size": 3139,
+      "state": "verified"
+    },
+    {
+      "path": ".claude/skills/_shared/references/stage-ownershi
+... [output truncated; summary fields recorded in e2e-final-summary.json] ...
+inal-b"
+    },
+    "state": "schema_valid"
+  },
+  "mode": "local",
+  "operation": "doctor",
+  "project_root": "/tmp/devflow-i5-final-7a4zxiha/fresh-clone-copy/installed-project",
+  "python": {
+    "state": "available",
+    "version": "3.13.5"
+  },
+  "skills": {
+    "expected": [
+      "devflow-status",
+      "devflow-task",
+      "devflow-design-plan",
+      "devflow-implement",
+      "devflow-review",
+      "devflow-deliver",
+      "devflow-checkpoint-resume"
+    ],
+    "links": {
+      "broken": [
+        {
+          "reason": "missing",
+          "source": ".claude/skills/devflow-review/SKILL.md",
+          "target": "references/finding-dispositions.md"
+        }
+      ],
+      "state": "invalid"
+    },
+    "missing": [],
+    "present": [
+      "devflow-status",
+      "devflow-task",
+      "devflow-design-plan",
+      "devflow-implement",
+      "devflow-review",
+      "devflow-deliver",
+      "devflow-checkpoint-resume"
+    ],
+    "skill_files_present": {
+      "evidence_source": "project filesystem and static links",
+      "limitation": "does not prove Claude Code discovery or invocation",
+      "state": "available"
+    },
+    "unexpected": []
+  },
+  "writes_performed": false
+}
+
+### /usr/bin/python3
+$ /usr/bin/python3 -m devflow uninstall --project-root <base>/project --prior-source <base>/dist-b --apply --json
+(cwd <base>/src) -> 0
+{
+  "applied": [
+    {
+      "path": ".claude/skills/_shared/references/authorization-matrix.md",
+      "state": "deleted_confirmed"
+    },
+    {
+      "path": ".claude/skills/_shared/references/checkpoint-recovery.md",
+      "state": "deleted_confirmed"
+    },
+    {
+      "path": ".claude/skills/_shared/references/evidence-contract.md",
+      "state": "deleted_confirmed"
+    },
+    {
+      "path": ".claude/skills/_shared/references/progress-maintenance.md",
+      "state": "deleted_confirmed"
+    },
+    {
+      "path": ".claude/skills/_shared/references/risk-matrix.md",
+      "state": "deleted_confirmed"
+    },
+    {
+      "path": ".claude/skills/_shared/references/spec-contract.md",
+      "state": "deleted_confirmed"
+    },
+    {
+      "path": ".claude/skills/_shared/references/stage-ownership.md",
+      "state": "deleted_confirmed"
+    },
+    {
+      "path": ".claude/skills/_shared/references/tool-invocation.md",
+      "state": "deleted_confirmed"
+    },
+    {
+      "path": ".claude/skills/devflow-checkpoint-resume/SKILL.md",
+      "state": "deleted_confirmed"
+    },
+    {
+      "path": ".claude/skills/devflow-checkpoint-resume/references/checkpoint-protocol.md",
+      "state": "deleted_confirmed"
+    },
+    {
+      "path": ".claude/skills/devflow-checkpoint-resume/references/handoff.md",
+      "state": "deleted_confirmed"
+    },
+    {
+      "path": ".claude/skills/devflow-checkpoint-resume/references/manifest-schema.md",
+      "state": "deleted_confirmed"
+    },
+    {
+      "path": ".claude/skills/devflow-checkpoint-resume/references/partial-failure.md",
+      "state": "deleted_confirmed"
+    },
+    {
+      "path": ".claude/skills/devflow-checkpoint-resume/references/resume.md",
+      "state": "deleted_confirmed"
+    },
+    {
+      "path": ".claude/skills/devflow-del
+... [output truncated; summary fields recorded in e2e-final-summary.json] ...
+131eefe",
+      "size": 39980
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805
+    }
+  ],
+  "journal": ".devflow/installation.pending.json",
+  "manifest": {
+    "action": "preserve",
+    "path": ".devflow/installation.json"
+  },
+  "manifest_preserved": true,
+  "operation": "uninstall",
+  "outcome": "partial_success",
+  "preserved": [
+    {
+      "action": "preserve",
+      "path": ".claude/skills/devflow-task/SKILL.md",
+      "reason": "modified or unsafe; not owned for deletion",
+      "role": "portable_skill",
+      "sha256": "07c7163d090353759c6d5549707b5524bc0e6715a5e231b1d5198c87b9a798d1",
+      "size": 15810
+    }
+  ],
+  "project_root": "/tmp/devflow-i5-final-7a4zxiha/project",
+  "source_commit": "75ac1da1d068d611c61a07fb0c4c36a4e83fc543",
+  "version": "0.2.0-final-b",
+  "writes_performed": true
+}
+
+### /usr/bin/python3
+$ /usr/bin/python3 -m devflow uninstall --project-root <base>/project --prior-source <base>/dist-b --resume-journal --apply --json
+(cwd <base>/src) -> 0
+{
+  "applied": [
+    {
+      "path": ".claude/skills/devflow-task/SKILL.md",
+      "state": "deleted_confirmed"
+    },
+    {
+      "path": ".devflow/distribution.json",
+      "state": "deleted_confirmed"
+    },
+    {
+      "path": ".devflow/installation.json",
+      "state": "deleted_confirmed"
+    }
+  ],
+  "baseline_scope": "independent",
+  "conflicts": [],
+  "directories": [
+    ".claude/skills/devflow-task",
+    ".devflow"
+  ],
+  "directories_preserved": true,
+  "distribution_sha256": "e434117f628ee52b5d355499562ea9405db4645622997c330738b51c9ad0a7bb",
+  "items": [
+    {
+      "action": "skip",
+      "path": ".claude/skills/_shared/references/authorization-matrix.md",
+      "role": "shared_reference",
+      "sha256": "c3901e468dd2c3e90ab2e4ba4111bec2ad74e734a30c0a25381ab472c6a3137e",
+      "size": 7206
+    },
+    {
+      "action": "skip",
+      "path": ".claude/skills/_shared/references/checkpoint-recovery.md",
+      "role": "shared_reference",
+      "sha256": "3faa075694cdfc1ab6ae07748d97f09fb5dd010281d368faabdad3f747e12c96",
+      "size": 2595
+    },
+    {
+      "action": "skip",
+      "path": ".claude/skills/_shared/references/evidence-contract.md",
+      "role": "shared_reference",
+      "sha256": "14530aee6ff89c396b6e46ea73423bdb925a94c34d58166bf6694c1e24c82cdc",
+      "size": 4075
+    },
+    {
+      "action": "skip",
+      "path": ".claude/skills/_shared/references/progress-maintenance.md",
+      "role": "shared_reference",
+      "sha256": "c08a8a7ea6b3b5533bf5da79b0b0a4e33fd108d00cf0912950b80b88bf1951cd",
+      "size": 2783
+    },
+    {
+      "action": "skip",
+      "path": ".claude/skills/_shared/references/risk-matrix.md",
+      "role": "shared_reference",
+      "sha256": "7f3cf03edb1d2a4f3f88c7127fd927fa0b012678a89354ffcdb2ab55de5c0fb6",
+      "size": 4216
+ 
+... [output truncated; summary fields recorded in e2e-final-summary.json] ...
+.devflow/kit/devflow/distribution.py",
+    ".devflow/kit/devflow/errors.py",
+    ".devflow/kit/devflow/gitfacts.py",
+    ".devflow/kit/devflow/gitwrite.py",
+    ".devflow/kit/devflow/identity.py",
+    ".devflow/kit/devflow/installation_apply.py",
+    ".devflow/kit/devflow/installation_cli.py",
+    ".devflow/kit/devflow/installation_contract.py",
+    ".devflow/kit/devflow/installation_doctor.py",
+    ".devflow/kit/devflow/installation_fs.py",
+    ".devflow/kit/devflow/installation_init.py",
+    ".devflow/kit/devflow/installation_manifest.py",
+    ".devflow/kit/devflow/installation_plan.py",
+    ".devflow/kit/devflow/issues.py",
+    ".devflow/kit/devflow/labels.py",
+    ".devflow/kit/devflow/lifecycle.py",
+    ".devflow/kit/devflow/manifest.py",
+    ".devflow/kit/devflow/normalize.py",
+    ".devflow/kit/devflow/outcomes.py",
+    ".devflow/kit/devflow/ownership.py",
+    ".devflow/kit/devflow/redact.py",
+    ".devflow/kit/devflow/resume.py",
+    ".devflow/kit/devflow/status.py",
+    ".devflow/kit/devflow/transport.py",
+    ".devflow/kit/devflow/write_safety.py"
+  ],
+  "source_commit": "75ac1da1d068d611c61a07fb0c4c36a4e83fc543",
+  "version": "0.2.0-final-b",
+  "writes_performed": true
+}
+

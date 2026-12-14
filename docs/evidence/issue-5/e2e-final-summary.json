@@ -1,0 +1,173 @@
+{
+  "base": "<temp>",
+  "checks": [
+    {
+      "detail": null,
+      "name": "clone source",
+      "ok": true
+    },
+    {
+      "detail": "a6ad597876fc7be0445f5075dcf5fd1ea5b52538",
+      "name": "source HEAD is exact commit",
+      "ok": true
+    },
+    {
+      "detail": "7b544e2f381de76b011a726f82e7f23554037ebc6a22745772dfce248a09f641",
+      "name": "build dist-a",
+      "ok": true
+    },
+    {
+      "detail": "e434117f628ee52b5d355499562ea9405db4645622997c330738b51c9ad0a7bb",
+      "name": "build dist-b",
+      "ok": true
+    },
+    {
+      "detail": "confirmed_success",
+      "name": "install confirmed_success",
+      "ok": true
+    },
+    {
+      "detail": "valid",
+      "name": "launcher doctor valid",
+      "ok": true
+    },
+    {
+      "detail": [
+        "devflow-status",
+        "devflow-task",
+        "devflow-design-plan",
+        "devflow-implement",
+        "devflow-review",
+        "devflow-deliver",
+        "devflow-checkpoint-resume"
+      ],
+      "name": "seven skills present",
+      "ok": true
+    },
+    {
+      "detail": {
+        "broken": [],
+        "state": "valid"
+      },
+      "name": "static links valid",
+      "ok": true
+    },
+    {
+      "detail": null,
+      "name": "nested launcher resolves project root",
+      "ok": true
+    },
+    {
+      "detail": {
+        "initialized": false,
+        "missing": [
+          "repository.id",
+          "repository.full_name",
+          "repository.integration_branch",
+          "lifecycle_authority",
+          "classification.mode"
+        ],
+        "mode": "template",
+        "operation": "init",
+        "outcome": "planned",
+        "path": ".devflow/config.template.json",
+        "template_created": false,
+        "writes_performed": false
+      },
+      "name": "template init is explicit incomplete",
+      "ok": true
+    },
+    {
+      "detail": "confirmed_success",
+      "name": "upgrade confirmed_success",
+      "ok": true
+    },
+    {
+      "detail": "independent",
+      "name": "upgrade baseline scope independent",
+      "ok": true
+    },
+    {
+      "detail": "valid",
+      "name": "doctor after upgrade valid",
+      "ok": true
+    },
+    {
+      "detail": {
+        "distribution_sha256": "e434117f628ee52b5d355499562ea9405db4645622997c330738b51c9ad0a7bb",
+        "source_commit": "75ac1da1d068d611c61a07fb0c4c36a4e83fc543",
+        "version": "0.2.0-final-b"
+      },
+      "name": "upgraded pin visible",
+      "ok": true
+    },
+    {
+      "detail": "valid",
+      "name": "fresh Git clone doctor valid",
+      "ok": true
+    },
+    {
+      "detail": "partial_success",
+      "name": "partial uninstall preserves modified file",
+      "ok": true
+    },
+    {
+      "detail": null,
+      "name": "partial uninstall keeps manifest and journal",
+      "ok": true
+    },
+    {
+      "detail": "confirmed_success",
+      "name": "resumed uninstall confirmed_success",
+      "ok": true
+    },
+    {
+      "detail": null,
+      "name": "uninstall preserves directories",
+      "ok": true
+    },
+    {
+      "detail": null,
+      "name": "user file survives",
+      "ok": true
+    },
+    {
+      "detail": [],
+      "name": "no project pycache",
+      "ok": true
+    }
+  ],
+  "commit": "a6ad597876fc7be0445f5075dcf5fd1ea5b52538",
+  "commit_b": "75ac1da1d068d611c61a07fb0c4c36a4e83fc543",
+  "dist_a": {
+    "digest": "7b544e2f381de76b011a726f82e7f23554037ebc6a22745772dfce248a09f641",
+    "version": "0.2.0-final-a"
+  },
+  "dist_b": {
+    "digest": "e434117f628ee52b5d355499562ea9405db4645622997c330738b51c9ad0a7bb",
+    "version": "0.2.0-final-b"
+  },
+  "doctor_a": {
+    "links": "valid",
+    "local_consistency": "valid",
+    "skills_missing": []
+  },
+  "doctor_b": {
+    "local_consistency": "valid",
+    "version": "0.2.0-final-b"
+  },
+  "fresh_clone": "valid",
+  "init_template": {
+    "config_created": false,
+    "initialized": false
+  },
+  "install": "confirmed_success",
+  "ok": true,
+  "pycache_dirs": [],
+  "uninstall": {
+    "directories_preserved": true,
+    "partial": "partial_success",
+    "resume": "confirmed_success"
+  },
+  "upgrade": "confirmed_success"
+}
