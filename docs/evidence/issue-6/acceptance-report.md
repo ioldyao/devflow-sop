@@ -149,7 +149,7 @@ Retained from the first round:
 
 ## 9. Board and capability result
 
-Observed:
+API capability facts:
 
 ```text
 lifecycle_available: true
@@ -160,16 +160,18 @@ projects: unauthorized (read:project missing)
 repository_board: unknown ("repository boards are UI-created and not API-discoverable")
 ```
 
-The classic repository Projects REST probe returned HTTP 404. No scope or
-account/org setting was changed. The final claim is therefore **native lifecycle
-+ compatible Issues task list, no verified board**. A27 is partial, not passed.
+Human UI observation (separate from API facts): the fixture's GitHub Issues UI
+has a Shared Saved View `DevFlow Board` with Visibility Shared, Filter `is:issue`,
+Layout Board, Column by Status; columns Backlog, Todo, In progress, In review,
+Done. High-risk Issue #3 sits in Todo and was not moved; Done shows 7 tasks. This
+is a native repository Issues Board Preview, not a GitHub Project. No Project,
+`read:project` scope, or account/org resource was created. See
+`board-observation.md`.
 
-Pending human action if a board is required: open the private fixture
-`https://github.com/ioldyao/devflow-mvp-acceptance-20261214T075036Z-7779/projects`
-as `ioldyao`, activate a repository board, and map Backlog/Todo/In progress/In
-review/Done. After activation, verify native status→column, drag→native status,
-tool update→movement, no dual entry, and `board_available`/`board_verified`.
-Nothing in this run may be used as evidence that those checks happened.
+Still unverified: saved Board URL; drag→native status read-back; CLI/API
+status update→card movement; no dual Project Status. A low-risk test Issue #14
+was created for the bidirectional check, with native `Todo` baseline read by the
+CLI. A09 and A27 remain **partial**, not passed.
 
 ## 10. Claude Code Skill discovery/activation
 
@@ -240,8 +242,9 @@ Remaining UX observations:
 
 ## 14. What remains blocked or not claimed
 
-- Active repository board/Projects sync (A09/A25; A27 partial) — human UI action
-  and/or scope decision required.
+- Native Board: human UI observation exists (`DevFlow Board` Saved View, Board
+  Preview, Column by Status), but Board URL and bidirectional drag/CLI sync are
+  unverified. A09/A27 remain partial; no Project Status or dual entry.
 - High-risk Issue #3 — real human approval pending; revision 4
   `d6c0479...` is reviewability PASS / approval BLOCK with one Important
   rollback-divergence contradiction and minor lock/record/empty-v2 clarifications.

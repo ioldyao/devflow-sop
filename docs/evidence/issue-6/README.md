@@ -11,6 +11,8 @@ Date: 2026-12-14.
 - [A07 two-writer conflict evidence](a07-two-writer.md)
 - [A12 failure-boundary evidence](a12-failure-boundary.md)
 - [Independent review record retention](review-records.md)
+- [Native Board observation and minimal acceptance](board-observation.md)
+- [Limited final integration check](final-integration-check.md)
 
 Key identifiers:
 
