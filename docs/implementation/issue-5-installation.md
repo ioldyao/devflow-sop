@@ -36,7 +36,7 @@ Status: **implemented locally; independent final review pending.** Implementatio
 
 ## Verification
 
-Full `python3 -m compileall -q devflow tests` and `python3 -m unittest discover -s tests -v`: **475 tests passed** on Python 3.13.5. Isolated lifecycle and failure-injection evidence is in [`../evidence/issue-5/`](../evidence/issue-5/README.md).
+Full `python3 -m compileall -q devflow tests` and `python3 -m unittest discover -s tests -v`: **477 tests passed** on Python 3.13.5. Isolated lifecycle and failure-injection evidence is in [`../evidence/issue-5/`](../evidence/issue-5/README.md).
 
 Not verified: Python 3.10 (not installed), full clean-host flow, real GitHub lifecycle E2E, actual third-party plugin coexistence, board activation/observation, and A01–A28 acceptance. One isolated Claude Code project Skill discovery/reference probe is recorded; it is not a general host-compatibility claim.
 

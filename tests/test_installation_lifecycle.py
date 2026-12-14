@@ -1003,6 +1003,42 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(json.loads(run.stdout)["error"]["code"], "INSTALL_INVENTORY_MISMATCH")
         self.assertEqual(target.read_text(encoding="utf-8"), "user edit claimed by forged upgrade manifest\n")
 
+    def test_uninstall_resume_rejects_action_status_mismatch(self) -> None:
+        project = self.project("resume-uninstall-mismatch")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        manifest = json.loads((project / ".devflow" / "installation.json").read_text())
+        journal = _new_journal("uninstall", plan_uninstall(project, manifest, a["inventory"]), manifest_bytes(manifest))
+        for entry in journal["paths"]:
+            entry["status"] = "replaced_confirmed"
+            entry["completed_at"] = "2026-12-14T00:00:00Z"
+            entry["observed_after"] = entry["expected_sha256"]
+        _write_journal(project, journal, create=True)
+        result = apply_uninstall(project, manifest, a["inventory"], resume=True)
+        self.assertEqual(result["outcome"], "confirmed_failure")
+        self.assertEqual(result["error"]["code"], "INSTALL_JOURNAL_INVALID")
+        self.assertTrue((project / ".devflow" / "installation.json").exists())
+        self.assertTrue((project / ".devflow" / "installation.pending.json").exists())
+        self.assertTrue((project / ".claude" / "skills" / "devflow-status" / "SKILL.md").exists())
+
+    def test_uninstall_resume_does_not_skip_payload_via_forged_create_status(self) -> None:
+        project = self.project("resume-uninstall-skip")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        manifest = json.loads((project / ".devflow" / "installation.json").read_text())
+        journal = _new_journal("uninstall", plan_uninstall(project, manifest, a["inventory"]), manifest_bytes(manifest))
+        entry = journal["paths"][0]
+        entry["action"] = "create"
+        entry["status"] = "created_confirmed"
+        entry["completed_at"] = "2026-12-14T00:00:00Z"
+        entry["observed_after"] = entry["expected_sha256"]
+        _write_journal(project, journal, create=True)
+        result = apply_uninstall(project, manifest, a["inventory"], resume=True)
+        self.assertEqual(result["outcome"], "partial_success")
+        self.assertEqual(result["error"], "INSTALL_RECOVERY_REQUIRED")
+        self.assertTrue((project / ".devflow" / "installation.json").exists())
+        self.assertTrue((project / entry["path"]).exists())
+
     def test_resume_unknown_journal_is_blocked(self) -> None:
         project = self.project("resume-unknown")
         a = self.dist("a")

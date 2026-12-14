@@ -93,7 +93,7 @@ Role mapping:
 | `launcher` | `.devflow/bin/devflow.py` | Installed CLI entrypoint |
 | `tool` | `.devflow/kit/devflow/**` and ends `.py` | Pinned deterministic package source |
 | `distribution_metadata` | `.devflow/distribution.json` | Verified by the distribution digest, not a self-record |
-| `portable_skill` | `.claude/skills/devflow-*/**` | Canonical Skill, local references, assets |
+| `portable_skill` | `.claude/skills/devflow-*/**` and ends `.md` | Canonical Skill Markdown and local Markdown references |
 | `shared_reference` | `.claude/skills/_shared/references/**` and ends `.md` | Shared reference files, installed once |
 | `license` | `.devflow/LICENSE` | MIT license text |
 | `notice` | `.devflow/THIRD_PARTY_NOTICES.md` | Attribution and upstream-notice text |

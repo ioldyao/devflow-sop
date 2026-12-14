@@ -87,6 +87,7 @@ def _read_journal(root: Path) -> dict[str, Any] | None:
     if not isinstance(data["paths"], list) or not data["paths"] or len(data["paths"]) > 2000:
         raise DevflowError(INSTALL_JOURNAL_INVALID, "installation journal path list is invalid", {})
     allowed_status = {"planned", "attempted", "created_confirmed", "replaced_confirmed", "deleted_confirmed", "conflict", "unknown"}
+    completed_status = {"create": "created_confirmed", "replace": "replaced_confirmed", "delete": "deleted_confirmed"}
     seen_paths: set[str] = set()
     for entry in data["paths"]:
         if not isinstance(entry, dict) or set(entry) != {
@@ -106,6 +107,8 @@ def _read_journal(root: Path) -> dict[str, Any] | None:
             raise DevflowError(INSTALL_JOURNAL_INVALID, "journal path/role/action is invalid", {"path": path})
         if entry["status"] not in allowed_status:
             raise DevflowError(INSTALL_JOURNAL_INVALID, "journal status is invalid", {"path": path})
+        if entry["status"] in {"created_confirmed", "replaced_confirmed", "deleted_confirmed"} and entry["status"] != completed_status[entry["action"]]:
+            raise DevflowError(INSTALL_JOURNAL_INVALID, "journal completion status does not match its action", {"path": path})
         validate_digest(entry["expected_sha256"])
         if not isinstance(entry["pre_state"], str) or not entry["pre_state"]:
             raise DevflowError(INSTALL_JOURNAL_INVALID, "journal pre-state is invalid", {"path": path})
@@ -388,7 +391,7 @@ def _completed_entry_matches(root: Path, entry: dict[str, Any]) -> bool:
     if status in {"created_confirmed", "replaced_confirmed"}:
         return state == "regular" and hash_file(path) == entry.get("expected_sha256")
     if status == "deleted_confirmed":
-        return not path.exists()
+        return state == "absent"
     return False
 
 
@@ -741,6 +744,14 @@ def apply_uninstall(
                 "manifest_preserved": True,
                 "directories_preserved": True,
             }
+        remaining = [
+            record["path"]
+            for record in manifest["files"]
+            if record["path"] != DISTRIBUTION_PATH
+            and regular_file_state(safe_join(project_root, record["path"]))[0] != "absent"
+        ]
+        if remaining:
+            raise DevflowError(INSTALL_RECOVERY_REQUIRED, "uninstall payload remains", {"paths": remaining[:20]})
         metadata_started = True
         metadata = next((r for r in manifest["files"] if r["path"] == DISTRIBUTION_PATH), None)
         if metadata:

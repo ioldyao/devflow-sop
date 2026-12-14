@@ -198,6 +198,8 @@ def validate_rel_path(path: Any, role: str | None = None) -> str:
             "role does not match path",
             {"path": path, "role": role, "expected_role": observed},
         )
+    if any(part == "__pycache__" or part.startswith(".") for part in path.split("/")[2:]):
+        raise DevflowError(INSTALL_PATH_UNSAFE, "payload path contains a cache or hidden component", {"path": path})
     return path
 
 

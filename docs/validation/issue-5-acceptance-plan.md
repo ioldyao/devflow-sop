@@ -227,7 +227,7 @@ Implementing commit evidence is recorded under [`../evidence/issue-5/`](../evide
 
 | Layer | Result |
 |---|---|
-| Compileall + full unittest | 475 tests, `OK`, Python 3.13.5 |
+| Compileall + full unittest | 477 tests, `OK`, Python 3.13.5 |
 | Distribution build/verify | Two fixed local distributions; hash/path/role verification passed |
 | Install dry-run/apply | Dry-run created nothing; apply `confirmed_success`; 69 files verified |
 | Launcher | Installed launcher ran from root, nested directory, explicit other target; no `PYTHONPATH` |
@@ -278,5 +278,7 @@ A01–A28 statuses remain unchanged.
 | P-27 | Cache/credential-like or non-text source payload | `.pem`/`.bin`/`__pycache__`/binary/non-UTF-8/known token patterns are refused; only `.py` tools and `.md` Skills/references are accepted |
 | P-28 | Non-`.md` file under an installed Skill | Distribution/installation path policy refuses it |
 | P-29 | Hidden/cache path or known token/private-key marker | Build refuses before publication; scanner is not exhaustive secret detection |
+| P-30 | Journal completion status mismatches its action | `INSTALL_JOURNAL_INVALID`; manifest/distribution evidence retained |
+| P-31 | Uninstall completion with any manifest payload still present | No `confirmed_success`; metadata is not removed first |
 
 These are local deterministic checks; they do not change A01–A28.
