@@ -15,6 +15,7 @@ from typing import Any
 from .errors import (
     INSTALL_MANIFEST_INVALID,
     INSTALL_METADATA_INVALID,
+    INSTALL_METADATA_MISSING,
     INSTALL_PATH_UNSAFE,
     INSTALL_SCHEMA_UNSUPPORTED,
     DevflowError,

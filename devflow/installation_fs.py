@@ -245,27 +245,3 @@ def unlink_verified(root: str | Path, relative: str, expected_hash: str) -> dict
         raise DevflowError(INSTALL_CONFLICT, "owned file hash changed before deletion", {"path": relative})
     destination.unlink()
     return {"path": relative, "state": "deleted_confirmed"}
-
-
-def copy_metadata_no_clobber(root: str | Path, relative: str, payload: bytes) -> dict[str, Any]:
-    temp_fd, temp_name = tempfile.mkstemp(prefix=".devflow-meta-", dir=str(Path(root)))
-    temp_path = Path(temp_name)
-    try:
-        with os.fdopen(temp_fd, "wb") as handle:
-            handle.write(payload)
-            handle.flush()
-            os.fsync(handle.fileno())
-        return create_no_clobber(root, relative, temp_path)
-    finally:
-        try:
-            temp_path.unlink()
-        except FileNotFoundError:
-            pass
-
-
-def remove_empty_directory(path: Path) -> bool:
-    try:
-        path.rmdir()
-        return True
-    except OSError:
-        return False

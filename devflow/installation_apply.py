@@ -358,7 +358,7 @@ def _finalize(
     manifest: dict[str, Any],
     prior_distribution_hash: str | None,
     previous_manifest: bytes | None,
-    journal: dict[str, Any],
+    journal: dict[str, Any] | None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     dist_result = _write_distribution_metadata(root, source, distribution, prior_distribution_hash)
     manifest["installed_at"] = now_utc()
@@ -367,9 +367,10 @@ def _finalize(
     bad = [record for record in verified if record["state"] != "verified"]
     if bad:
         raise DevflowError(INSTALL_RECOVERY_REQUIRED, "post-operation verification failed", {"paths": [x["path"] for x in bad]})
-    if _read_journal_bytes(root) != canonical_json_bytes(journal):
-        raise DevflowError(INSTALL_RECOVERY_REQUIRED, "installation journal changed before completion", {})
-    _journal_path(root).unlink()
+    if journal is not None:
+        if _read_journal_bytes(root) != canonical_json_bytes(journal):
+            raise DevflowError(INSTALL_RECOVERY_REQUIRED, "installation journal changed before completion", {})
+        _journal_path(root).unlink()
     return dist_result, verified
 
 
@@ -550,7 +551,7 @@ def apply_install(
     if journal_error is not None:
         return _journal_refusal(plan, journal_error)
     pin = _target_pin(distribution)
-    if existing and existing.get("operation") == "install" and prior_manifest is not None and prior_manifest["kit"] == pin:
+    if resume and existing and existing.get("operation") == "install" and prior_manifest is not None and prior_manifest["kit"] == pin:
         verified = verify_installed_files(project_root, prior_manifest)
         if all(item["state"] == "verified" for item in verified):
             try:
@@ -573,7 +574,10 @@ def apply_install(
         if plan["conflicts"]:
             return {**_copy_result(plan), "outcome": "confirmed_failure", "writes_performed": False, "applied": []}
         journal = _new_journal("install", plan, previous_bytes)
-        _write_journal(project_root, journal, create=True)
+        if journal["paths"]:
+            _write_journal(project_root, journal, create=True)
+        else:
+            journal = None
     applied: list[dict[str, Any]] = []
     metadata_started = False
     try:
@@ -612,7 +616,7 @@ def apply_upgrade(
     previous_bytes = _read_manifest_bytes(project_root)
     existing, journal_error = _existing_journal(project_root)
     pin = _target_pin(new_distribution)
-    if existing and existing.get("operation") == "upgrade" and old_manifest["kit"] == pin:
+    if resume and existing and existing.get("operation") == "upgrade" and old_manifest["kit"] == pin:
         try:
             validate_manifest(
                 old_manifest,
@@ -641,7 +645,10 @@ def apply_upgrade(
         if plan["conflicts"]:
             return {**_copy_result(plan), "outcome": "confirmed_failure", "writes_performed": False, "applied": []}
         journal = _new_journal("upgrade", plan, previous_bytes)
-        _write_journal(project_root, journal, create=True)
+        if journal["paths"]:
+            _write_journal(project_root, journal, create=True)
+        else:
+            journal = None
     applied: list[dict[str, Any]] = []
     metadata_started = False
     try:
@@ -706,7 +713,10 @@ def apply_uninstall(
         journal = existing
     else:
         journal = _new_journal("uninstall", plan, previous_bytes)
-        _write_journal(project_root, journal, create=True)
+        if journal["paths"]:
+            _write_journal(project_root, journal, create=True)
+        else:
+            journal = None
     applied: list[dict[str, Any]] = []
     metadata_started = False
     try:
@@ -722,19 +732,33 @@ def apply_uninstall(
             _write_journal(project_root, journal, create=False, expected_previous=previous)
             applied.append(result)
         if any(item["action"] == "preserve" for item in plan["items"]):
-            return {**plan, "outcome": "partial_success", "writes_performed": True, "applied": applied, "journal": JOURNAL_PATH, "manifest_preserved": True}
+            return {
+                **plan,
+                "outcome": "partial_success",
+                "writes_performed": bool(applied),
+                "applied": applied,
+                "journal": JOURNAL_PATH if journal is not None else None,
+                "manifest_preserved": True,
+            }
         metadata_started = True
         metadata = next((r for r in manifest["files"] if r["path"] == DISTRIBUTION_PATH), None)
         if metadata:
-            applied.append(unlink_verified(project_root, DISTRIBUTION_PATH, metadata["sha256"]))
+            state, _ = regular_file_state(safe_join(project_root, DISTRIBUTION_PATH))
+            if state == "regular":
+                applied.append(unlink_verified(project_root, DISTRIBUTION_PATH, metadata["sha256"]))
+            elif state == "absent":
+                applied.append({"path": DISTRIBUTION_PATH, "state": "absent_confirmed"})
+            else:
+                raise DevflowError(INSTALL_CONFLICT, "distribution metadata is modified or unsafe", {"path": DISTRIBUTION_PATH})
         manifest_path = safe_metadata_join(project_root, INSTALL_MANIFEST_PATH)
         if previous_bytes is None or manifest_path.read_bytes() != previous_bytes:
             raise DevflowError(INSTALL_CONFLICT, "installation manifest changed during uninstall", {})
         manifest_path.unlink()
         applied.append({"path": INSTALL_MANIFEST_PATH, "state": "deleted_confirmed"})
-        if _read_journal_bytes(project_root) != canonical_json_bytes(journal):
-            raise DevflowError(INSTALL_RECOVERY_REQUIRED, "installation journal changed before completion", {})
-        _journal_path(project_root).unlink()
+        if journal is not None:
+            if _read_journal_bytes(project_root) != canonical_json_bytes(journal):
+                raise DevflowError(INSTALL_RECOVERY_REQUIRED, "installation journal changed before completion", {})
+            _journal_path(project_root).unlink()
         return {**plan, "outcome": "confirmed_success", "writes_performed": True, "applied": applied, "directories_preserved": True}
     except Exception as exc:
         return _failure(plan, exc, journal=journal, applied=applied, metadata_started=metadata_started)

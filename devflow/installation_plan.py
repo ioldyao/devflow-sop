@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .errors import DevflowError
+from .errors import INSTALL_CONFLICT, DevflowError
 from .installation_contract import (
     DISTRIBUTION_PATH,
     INSTALL_MANIFEST_PATH,
@@ -51,11 +51,6 @@ def plan_install(
 ) -> dict[str, Any]:
     project_root = Path(root)
     if prior_manifest is not None:
-        validate_manifest(
-            prior_manifest,
-            inventory=distribution["inventory"],
-            distribution_digest=distribution["distribution_sha256"],
-        )
         if (
             prior_manifest["kit"]["version"] != distribution["version"]
             or prior_manifest["kit"]["source_commit"] != distribution["source_commit"]
@@ -66,6 +61,11 @@ def plan_install(
                 "a different installed version requires an explicit upgrade",
                 {"installed": prior_manifest["kit"], "requested": distribution["version"]},
             )
+        validate_manifest(
+            prior_manifest,
+            inventory=distribution["inventory"],
+            distribution_digest=distribution["distribution_sha256"],
+        )
     manifest = manifest_from_distribution(distribution, installed_at="1970-01-01T00:00:00Z")
     prior = _prior_manifest_records(prior_manifest) if prior_manifest else {}
     items: list[dict[str, Any]] = []
@@ -227,6 +227,6 @@ def plan_uninstall(
         "preserved": preserved,
         "directories": dirs,
         "manifest": {"path": INSTALL_MANIFEST_PATH, "action": manifest_action},
-        "outcome": "ready" if not preserved else "partial",
+        "outcome": "partial" if any(item["action"] == "preserve" for item in items) else "ready",
     }
 

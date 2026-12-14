@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
-from devflow.distribution import build_distribution, verify_distribution
+from devflow.distribution import (
+    build_distribution,
+    load_prior_inventory,
+    verify_distribution,
+    verify_installed_distribution,
+)
 from devflow.errors import DevflowError
 from devflow.installation_contract import (
     canonical_json_bytes,
@@ -109,6 +115,20 @@ class DistributionTests(unittest.TestCase):
         import shutil
 
         shutil.rmtree(cls.temp, ignore_errors=True)
+
+    def test_prior_inventory_and_installed_tree_errors_are_typed(self) -> None:
+        bad = self.temp / "bad-inventory.json"
+        bad.write_text('{"schema": "devflow.distribution/v0"}', encoding="utf-8")
+        with self.assertRaises(DevflowError) as raised:
+            load_prior_inventory(bad)
+        self.assertEqual(raised.exception.code, "INSTALL_SCHEMA_UNSUPPORTED")
+
+        copy = self.temp / "dist-missing-file"
+        shutil.copytree(self.dist_a, copy)
+        (copy / ".claude" / "skills" / "devflow-status" / "SKILL.md").unlink()
+        with self.assertRaises(DevflowError) as missing:
+            verify_installed_distribution(copy)
+        self.assertEqual(missing.exception.code, "INSTALL_FILE_MISSING")
 
     def test_verify_and_determinism(self) -> None:
         first = verify_distribution(self.dist_a, version="0.0.1-test", source_commit=self.commit_a)

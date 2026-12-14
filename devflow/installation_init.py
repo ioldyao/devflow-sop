@@ -115,10 +115,10 @@ def configured_config(
     observed_name = identity.repository.get("full_name")
     observed_id = identity.repository.get("id")
     if not isinstance(observed_name, str) or not isinstance(observed_id, str):
-        raise DevFlowError(IDENTITY_MISMATCH, "read-only repository identity lacks required facts", {})
+        raise DevflowError(IDENTITY_MISMATCH, "read-only repository identity lacks required facts", {})
     branch = integration_branch or identity.repository.get("default_branch")
     if not isinstance(branch, str) or not branch:
-        raise DevFlowError(CONFIG_INVALID, "integration branch was not supplied or observed", {})
+        raise DevflowError(CONFIG_INVALID, "integration branch was not supplied or observed", {})
     raw: dict[str, Any] = {
         "schema": SCHEMA,
         "repository": {
@@ -157,7 +157,7 @@ def init_configured(
     relative = validate_config_rel_path(config_path)
     target = safe_config_join(root, relative)
     if target.exists():
-        raise DevFlowError(CONFIG_EXISTS, "configuration path already exists; it will not be overwritten", {"path": relative})
+        raise DevflowError(CONFIG_EXISTS, "configuration path already exists; it will not be overwritten", {"path": relative})
     raw = configured_config(
         root,
         repository=repository,

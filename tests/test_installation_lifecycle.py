@@ -161,6 +161,33 @@ class LifecycleTests(unittest.TestCase):
         self.assertFalse((project / ".claude" / "skills" / "devflow-review" / "references" / "finding-dispositions.md").exists())
         self.assertEqual(doctor_local(project)["local_consistency"], "valid")
 
+    def test_uninstall_completes_when_distribution_metadata_is_already_absent(self) -> None:
+        project = self.project("uninstall-metadata-absent")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        manifest = json.loads((project / ".devflow" / "installation.json").read_text())
+        (project / ".devflow" / "distribution.json").unlink()
+        result = apply_uninstall(project, manifest, a["inventory"])
+        self.assertEqual(result["outcome"], "confirmed_success")
+        self.assertFalse((project / ".devflow" / "installation.json").exists())
+        self.assertFalse((project / ".devflow" / "installation.pending.json").exists())
+
+    def test_uninstall_with_no_deletable_files_does_not_write_invalid_journal(self) -> None:
+        project = self.project("uninstall-no-deletable")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        manifest = json.loads((project / ".devflow" / "installation.json").read_text())
+        for record in manifest["files"]:
+            if record["role"] == "distribution_metadata":
+                continue
+            path = project / record["path"]
+            path.write_bytes(path.read_bytes() + b"\nuser edit\n")
+        result = apply_uninstall(project, manifest, a["inventory"])
+        self.assertEqual(result["outcome"], "partial_success")
+        self.assertFalse((project / ".devflow" / "installation.pending.json").exists())
+        self.assertTrue((project / ".devflow" / "installation.json").exists())
+        self.assertEqual(doctor_local(project)["journal"]["state"], "clean")
+
     def test_uninstall_preserves_modified_file_and_manifest(self) -> None:
         project = self.project("uninstall-preserve")
         a = self.dist("a")
@@ -723,6 +750,9 @@ class LifecycleTests(unittest.TestCase):
             entry["completed_at"] = "2026-12-14T00:00:00Z"
             entry["observed_after"] = entry["expected_sha256"]
         _write_journal(project, journal, create=True)
+        refused = apply_install(project, a["root"], a, manifest, resume=False)
+        self.assertEqual(refused["outcome"], "confirmed_failure")
+        self.assertTrue((project / ".devflow" / "installation.pending.json").exists())
         result = apply_install(project, a["root"], a, manifest, resume=True)
         self.assertEqual(result["outcome"], "confirmed_success")
         self.assertTrue(result["journal_cleared"])
@@ -885,6 +915,76 @@ class LifecycleTests(unittest.TestCase):
         report = json.loads(run.stdout)
         self.assertTrue(report["journal_cleared"])
         self.assertFalse((project / ".devflow" / "installation.pending.json").exists())
+
+    def test_cli_resume_uninstall_requires_apply(self) -> None:
+        project = self.project("cli-resume-uninstall-gate")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        manifest = json.loads((project / ".devflow" / "installation.json").read_text())
+        journal = _new_journal("uninstall", plan_uninstall(project, manifest, a["inventory"]), manifest_bytes(manifest))
+        self.assertEqual(apply_uninstall(project, manifest, a["inventory"])["outcome"], "confirmed_success")
+        for entry in journal["paths"]:
+            entry["status"] = "deleted_confirmed"
+            entry["completed_at"] = "2026-12-14T00:00:00Z"
+        _write_journal(project, journal, create=True)
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        base = [
+            sys.executable, "-m", "devflow", "uninstall",
+            "--project-root", str(project), "--prior-source", str(self.dist_a),
+        ]
+        dry = subprocess.run(base + ["--resume-journal", "--json"], cwd=ROOT, capture_output=True, text=True, env=env, check=False)
+        self.assertEqual(dry.returncode, 0, dry.stderr)
+        self.assertEqual(json.loads(dry.stdout)["outcome"], "dry_run")
+        self.assertTrue((project / ".devflow" / "installation.pending.json").exists())
+        applied = subprocess.run(base + ["--resume-journal", "--apply", "--json"], cwd=ROOT, capture_output=True, text=True, env=env, check=False)
+        self.assertEqual(applied.returncode, 0, applied.stderr)
+        self.assertFalse((project / ".devflow" / "installation.pending.json").exists())
+
+    def test_cli_upgrade_requires_explicit_prior_baseline(self) -> None:
+        project = self.project("cli-upgrade-baseline")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        run = subprocess.run(
+            [
+                sys.executable, "-m", "devflow", "upgrade",
+                "--project-root", str(project), "--source", str(self.dist_b),
+                "--version", "0.2.0-test-b", "--source-commit", self.commit_b,
+                "--json",
+            ],
+            cwd=ROOT, capture_output=True, text=True, env=env, check=False,
+        )
+        self.assertEqual(run.returncode, 2, run.stderr)
+        self.assertEqual(json.loads(run.stdout)["error"]["code"], "INSTALL_SOURCE_UNVERIFIED")
+
+    def test_cli_upgrade_refuses_forged_manifest_records(self) -> None:
+        project = self.project("cli-forged-upgrade")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        target = project / ".claude" / "skills" / "devflow-status" / "SKILL.md"
+        target.write_text("user edit claimed by forged upgrade manifest\n", encoding="utf-8")
+        manifest_path = project / ".devflow" / "installation.json"
+        manifest = json.loads(manifest_path.read_text())
+        record = next(record for record in manifest["files"] if record["path"] == ".claude/skills/devflow-status/SKILL.md")
+        record["sha256"] = hash_file(target)
+        record["size"] = target.stat().st_size
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        run = subprocess.run(
+            [
+                sys.executable, "-m", "devflow", "upgrade",
+                "--project-root", str(project), "--source", str(self.dist_b),
+                "--version", "0.2.0-test-b", "--source-commit", self.commit_b,
+                "--prior-source", str(self.dist_a), "--apply", "--json",
+            ],
+            cwd=ROOT, capture_output=True, text=True, env=env, check=False,
+        )
+        self.assertEqual(run.returncode, 2, run.stderr)
+        self.assertEqual(json.loads(run.stdout)["error"]["code"], "INSTALL_INVENTORY_MISMATCH")
+        self.assertEqual(target.read_text(encoding="utf-8"), "user edit claimed by forged upgrade manifest\n")
 
     def test_resume_unknown_journal_is_blocked(self) -> None:
         project = self.project("resume-unknown")

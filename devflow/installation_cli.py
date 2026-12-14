@@ -41,7 +41,9 @@ def add_installation_parsers(subparsers: Any) -> None:
     install.add_argument("--source-commit", required=True)
     install.add_argument("--distribution-sha256")
     install.add_argument("--resume-journal", action="store_true")
-    install.add_argument("--apply", action="store_true")
+    install_mode = install.add_mutually_exclusive_group()
+    install_mode.add_argument("--dry-run", action="store_true")
+    install_mode.add_argument("--apply", action="store_true")
     install.add_argument("--json", action="store_true")
 
     init = subparsers.add_parser("init", help="initialize project policy separately from kit installation")
@@ -54,6 +56,7 @@ def add_installation_parsers(subparsers: Any) -> None:
     init.add_argument("--classification-mode", choices=["native_fields", "labels"])
     init.add_argument("--risk-field")
     init.add_argument("--config-path")
+    init.add_argument("--dry-run", action="store_true")
     init.add_argument("--apply", action="store_true")
     init.add_argument("--authorize-config", action="store_true")
     init.add_argument("--json", action="store_true")
@@ -71,20 +74,24 @@ def add_installation_parsers(subparsers: Any) -> None:
     upgrade.add_argument("--version", required=True)
     upgrade.add_argument("--source-commit", required=True)
     upgrade.add_argument("--distribution-sha256")
-    prior = upgrade.add_mutually_exclusive_group(required=True)
+    prior = upgrade.add_mutually_exclusive_group()
     prior.add_argument("--prior-source")
     prior.add_argument("--prior-inventory")
     upgrade.add_argument("--resume-journal", action="store_true")
-    upgrade.add_argument("--apply", action="store_true")
+    upgrade_mode = upgrade.add_mutually_exclusive_group()
+    upgrade_mode.add_argument("--dry-run", action="store_true")
+    upgrade_mode.add_argument("--apply", action="store_true")
     upgrade.add_argument("--json", action="store_true")
 
     uninstall = subparsers.add_parser("uninstall", help="dry-run-first safe removal of verified owned files")
     uninstall.add_argument("--project-root", required=True)
-    prior = uninstall.add_mutually_exclusive_group(required=True)
+    prior = uninstall.add_mutually_exclusive_group()
     prior.add_argument("--prior-source")
     prior.add_argument("--prior-inventory")
     uninstall.add_argument("--resume-journal", action="store_true")
-    uninstall.add_argument("--apply", action="store_true")
+    uninstall_mode = uninstall.add_mutually_exclusive_group()
+    uninstall_mode.add_argument("--dry-run", action="store_true")
+    uninstall_mode.add_argument("--apply", action="store_true")
     uninstall.add_argument("--json", action="store_true")
 
 
@@ -97,6 +104,8 @@ def _emit(report: dict[str, Any], as_json: bool) -> None:
 
 
 def _read_prior(args: argparse.Namespace, project_root: Path) -> dict[str, Any]:
+    if not getattr(args, "prior_source", None) and not getattr(args, "prior_inventory", None):
+        raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "an explicit prior baseline is required", {})
     local_inventory = safe_metadata_join(project_root, ".devflow/distribution.json")
     if getattr(args, "prior_source", None):
         source = Path(args.prior_source).resolve(strict=True)
@@ -161,6 +170,8 @@ def run_installation_command(args: argparse.Namespace) -> int | None:
         return 0 if report["outcome"] in {"confirmed_success", "dry_run"} else 2
 
     if args.command == "init":
+        if args.dry_run and (args.apply or args.authorize_config):
+            raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "--dry-run cannot be combined with write authorization", {})
         if args.apply != args.authorize_config:
             raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "actual init requires --apply and --authorize-config together", {})
         root = Path(args.project_root).resolve(strict=True)
@@ -220,6 +231,16 @@ def run_installation_command(args: argparse.Namespace) -> int | None:
         prior = prior_info["inventory"]
         manifest = _load_existing(root, prior)
         if manifest is None:
+            if args.resume_journal and not args.apply:
+                report = {
+                    "operation": "uninstall",
+                    "outcome": "dry_run",
+                    "writes_performed": False,
+                    "journal": ".devflow/installation.pending.json",
+                    "next_action": "--apply --resume-journal",
+                }
+                _emit(report, args.json)
+                return 0
             if args.resume_journal:
                 report = apply_uninstall_completed(root, prior)
                 _emit(report, args.json)
