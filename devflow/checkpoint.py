@@ -251,13 +251,16 @@ def _remote_handoff_state(
     observed_head: str | None,
     manifest_path: str,
     expected_identity: dict[str, Any],
+    expected_handoff: dict[str, Any],
 ) -> str:
     """Check the handoff state in the manifest actually present on the remote.
 
     The local HEAD may have advanced with later code checkpoints; comparing the
     whole local HEAD to the remote would falsely mark a previously confirmed
     handoff as local-only. The remote task ref's own manifest is authoritative
-    for this containment question.
+    for this containment question, but it must contain the same handoff record,
+    not merely any persisted handoff (otherwise a later local-only handoff
+    would be mistaken for the previously pushed one).
     """
     if not observed_head:
         return "unknown"
@@ -270,7 +273,7 @@ def _remote_handoff_state(
     except DevflowError:
         return "unknown"
     handoff = manifest.get("handoff") if isinstance(manifest.get("handoff"), dict) else {}
-    if handoff.get("state") == "persisted":
+    if handoff.get("state") == "persisted" and handoff == expected_handoff:
         return "confirmed"
     return "local_only"
 
@@ -521,6 +524,7 @@ def build_checkpoint_plan(
                 observed_head,
                 resolved_manifest,
                 expected_identity,
+                handoff,
             )
         owner["handoff_remote_state"] = handoff_remote_state
         if handoff_remote_state != "confirmed":

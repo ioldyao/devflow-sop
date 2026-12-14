@@ -18,6 +18,8 @@ acceptance.
 | Slice B initial / R8 fix | `4fee989` | **358 tests, OK** in 11.822s |
 | Q1–Q9 closure | `0b94a2d` | **389 tests, OK** in 25.204s |
 | Final supplements | `5dec10c` | **394 tests, OK** in 27.333s |
+| Independent-review fix | `029c6e9` | **394 tests, OK** in 29.162s |
+| Final exact-handoff verification fix | final reviewed commit | **395 tests, OK** in 30.549s |
 
 Earlier results are retained as historical evidence and are not restated as the
 current run.
@@ -29,7 +31,7 @@ $ python3 -m compileall -q devflow tests
 (exit 0)
 
 $ python3 -m unittest discover -s tests -v
-Ran 394 tests in 29.162s
+Ran 395 tests in 30.549s
 OK
 
 $ git diff --check
@@ -119,7 +121,9 @@ removed or skipped.
     stops with `HANDOFF_PENDING`; after the handoff commit is pushed, the plan
     reports `handoff_remote_state=confirmed`; missing branch/checkpoint/target
     binding is `HANDOFF_CONFLICT`; two later local checkpoints proceed without
-    requiring a push after each one.
+    requiring a push after each one. A second local-only handoff following an
+    earlier remotely confirmed handoff is still blocked until its own exact
+    handoff record is found on the remote ref.
 14. Final Q2/Q7: a pushed manifest without a complete recovery context reports
     `remote_checkpoint_durable=true` but `recovery_context_complete=false` and
     `remote_recovery=false`; a push exception with the actual push target

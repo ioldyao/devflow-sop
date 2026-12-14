@@ -768,6 +768,89 @@ class SafetyContractTests(ApplyFixture):
             )
             self.assertEqual(follow_up["outcome"], "confirmed_success")
 
+    def test_second_local_only_handoff_is_not_confirmed_by_first_remote_handoff(self):
+        pending = self.pending_handoff()
+        self.apply(
+            mode="manifest_only",
+            selected_paths=[],
+            actor="owner",
+            agent="agent-b",
+            session="session-b",
+            handoff_authorized=True,
+            handoff=pending["handoff"],
+        )
+        expected = self.git("ls-remote", "origin", "refs/heads/devflow/4-task").split()[0]
+        digest = self.plan(actor="owner", agent="agent-b", session="session-b")["outgoing"]["push"]["digest"]
+        self.apply(
+            mode="push",
+            selected_paths=[],
+            authorized_commit=False,
+            authorized_push=True,
+            expected_remote_head=expected,
+            approved_outgoing_digest=digest,
+            actor="owner",
+            agent="agent-b",
+            session="session-b",
+        )
+        manifest_path = self.work / "docs/devflow/tasks/4/manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        second_handoff = {
+            "from_actor": "owner",
+            "from_agent": "agent-b",
+            "from_session": "session-b",
+            "to_actor": "owner",
+            "to_agent": "agent-c",
+            "to_session": "session-c",
+            "branch": "devflow/4-task",
+            "checkpoint_sha": manifest["checkpoint"]["recorded_sha"],
+            "state": "accept_pending_persistence",
+            "requested_at": "2026-12-14T00:01:00Z",
+        }
+        manifest["handoff"] = second_handoff
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        self.git("add", "docs/devflow/tasks/4/manifest.json", cwd=self.work)
+        self.git("commit", "-m", "second pending handoff", cwd=self.work)
+        self.apply(
+            mode="manifest_only",
+            selected_paths=[],
+            actor="owner",
+            agent="agent-c",
+            session="session-c",
+            handoff_authorized=True,
+            handoff=second_handoff,
+        )
+        (self.work / "src/a.py").write_text("value = 7\n", encoding="utf-8")
+        with self.assertRaises(DevflowError) as caught:
+            self.apply(
+                mode="local",
+                selected_paths=["src/a.py"],
+                actor="owner",
+                agent="agent-c",
+                session="session-c",
+            )
+        self.assertEqual(caught.exception.code, HANDOFF_PENDING)
+        expected = self.git("ls-remote", "origin", "refs/heads/devflow/4-task").split()[0]
+        digest = self.plan(actor="owner", agent="agent-c", session="session-c")["outgoing"]["push"]["digest"]
+        self.apply(
+            mode="push",
+            selected_paths=[],
+            authorized_commit=False,
+            authorized_push=True,
+            expected_remote_head=expected,
+            approved_outgoing_digest=digest,
+            actor="owner",
+            agent="agent-c",
+            session="session-c",
+        )
+        follow_up = self.apply(
+            mode="local",
+            selected_paths=["src/a.py"],
+            actor="owner",
+            agent="agent-c",
+            session="session-c",
+        )
+        self.assertEqual(follow_up["outcome"], "confirmed_success")
+
     def test_injected_handoff_record_is_refused(self):
         pending = self.pending_handoff()
         injected = dict(pending["handoff"])
