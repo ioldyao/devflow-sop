@@ -142,13 +142,13 @@ def _resolve_git_source(root: Path, source_commit: str) -> list[tuple[str, bytes
         if size < 0:
             raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source blob size is invalid", {"path": path})
         _validate_path_components(path)
-        if any(part == "__pycache__" or part.startswith(".") for part in path.split("/")):
-            raise DevflowError(INSTALL_PATH_UNSAFE, "source payload contains a cache or hidden path", {"path": path})
         installed = _installed_path_for_source(path)
         if installed is None:
             if path.startswith("devflow/") or path.startswith("skills/"):
                 raise DevflowError(INSTALL_PATH_UNSAFE, "source payload contains an unexpected path", {"path": path})
             continue
+        if any(part == "__pycache__" or part.startswith(".") for part in installed.split("/")[2:]):
+            raise DevflowError(INSTALL_PATH_UNSAFE, "source payload contains a cache or hidden path", {"path": path})
         total += size
         if total > MAX_AGGREGATE_SIZE:
             raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source payload exceeds the aggregate size limit", {})
