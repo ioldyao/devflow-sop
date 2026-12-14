@@ -1,6 +1,6 @@
 # Issue #5 — implementation plan
 
-Status: **Design closeout approved 2026-12-14; implementation authorized.** Design reviewed at `14e060cfd668d01797d60dacb388e4f54b67faed`. This revision incorporates I1–I9. Implementation remains limited to project-local, stdlib-only tooling; real-user projects, global host state, GitHub writes, release, merge, and Issue #6 are out of scope.
+Status: **Design closeout approved 2026-12-14; implementation completed locally, independent final review pending.** Design reviewed at `14e060cfd668d01797d60dacb388e4f54b67faed`. I1–I9 are implemented in the authorized project-local stdlib scope. Real-user projects, global host state, GitHub lifecycle writes, release, merge, and Issue #6 remain out of scope.
 
 - Design: [`../specs/issue-5-portable-installation-design.md`](../specs/issue-5-portable-installation-design.md)
 - Manifest/inventory schema: [`../specs/issue-5-installation-manifest-schema.md`](../specs/issue-5-installation-manifest-schema.md)

@@ -1,0 +1,27 @@
+Issue #5 Claude Code host probe
+Date: 2026-12-14
+Host: Claude Code 2.1.296 (reported by `claude --version`)
+Mode: `claude -p` with `--allowedTools Read --setting-sources project --strict-mcp-config --output-format json`
+Working directory: an isolated temporary project installed from local distribution `0.2.0-i5c`
+
+Prompt:
+"Do not modify any files. Using only this workspace, list the project-local Skill names under .claude/skills and state whether you can read .claude/skills/_shared/references/tool-invocation.md. Reply in one short line; say unknown if you cannot determine it."
+
+Observed result field:
+"Skills: devflow-checkpoint-resume, devflow-deliver, devflow-design-plan, devflow-implement, devflow-review, devflow-status, devflow-task — and yes, I can read `_shared/references/tool-invocation.md`."
+
+Permission denials: none.
+Return code: 0.
+
+Post-probe checks:
+- installed launcher Doctor: `local_consistency: valid`
+- missing Skills: none
+- static links: valid
+- no project `__pycache__`
+- no `.claude/settings*` created
+
+Limitations:
+- one observed invocation; not a trigger-reliability or clean-host acceptance claim;
+- personal/enterprise Skill shadowing was not exhaustively inspected;
+- third-party coexistence, board behavior, and real GitHub E2E remain Issue #6;
+- no A01–A28 status is changed.

@@ -1,6 +1,6 @@
 # Issue #5 — acceptance plan (proposal)
 
-Status: **Design closeout approved 2026-12-14; execution pending implementation.** This plan defines evidence for the portable installation design and implementation. It does not change A01–A28 statuses and does not claim Claude Code or host compatibility until the named evidence exists.
+Status: **Design closeout approved 2026-12-14; local implementation executed.** Deterministic unit, isolated filesystem, failure-injection, fresh-clone, and one isolated Claude Code discovery/reference probe passed. Real-user projects, global host settings, plugins, real GitHub lifecycle writes, clean-host E2E, and A01–A28 acceptance remain out of scope and unchanged.
 
 - Design: [`../specs/issue-5-portable-installation-design.md`](../specs/issue-5-portable-installation-design.md)
 - Manifest schema: [`../specs/issue-5-installation-manifest-schema.md`](../specs/issue-5-installation-manifest-schema.md)
@@ -217,6 +217,30 @@ The design phase is complete when:
 
 - implementation plan, schema, ownership/threat matrix, partial-recovery matrix, host descriptor, coexistence boundary, and fresh-clone path are internally consistent;
 - documents pass D-01–D-06;
-- no production installer, real-project install, host setting, plugin, release, PR merge, or Issue #5 closure has occurred;
+- at design closeout, no production installer, real-project install, host setting, plugin, release, PR merge, or Issue #5 closure had occurred; implementation is recorded separately in §12;
 - the task branch and Draft PR identify the exact reviewed revision;
 - the next action is independent design review and explicit implementation authorization.
+
+## 12. Local execution record (2026-12-14)
+
+Implementing commit evidence is recorded under [`../evidence/issue-5/`](../evidence/issue-5/README.md).
+
+| Layer | Result |
+|---|---|
+| Compileall + full unittest | 431 tests, `OK`, Python 3.13.5 |
+| Distribution build/verify | Two fixed local distributions; hash/path/role verification passed |
+| Install dry-run/apply | Dry-run created nothing; apply `confirmed_success`; 69 files verified |
+| Launcher | Installed launcher ran from root, nested directory, explicit other target; no `PYTHONPATH` |
+| Doctor local | `local_consistency: valid`; seven Skills; links valid; no pycache |
+| Doctor baseline | Explicit distribution baseline reported `verified` |
+| Doctor online | Explicit read-only identity/auth/capability/authority report; no GitHub writes |
+| Init | Template `initialized: false`; configured init produced config accepted by existing validator |
+| Upgrade | Two fixed versions; replace/delete/verification passed |
+| Uninstall | Modified file preserved; manifest/journal retained; partial result honest |
+| Failure injection | Install/upgrade/uninstall partial or unknown with retained evidence |
+| Fresh clone | Vendored copy valid without source checkout |
+| Claude Code host probe | Seven project Skills discovered; shared reference readable; project unchanged |
+
+Not executed: Python 3.10 (not installed), full clean-host feature/bug/recovery flow, real GitHub lifecycle E2E, actual third-party plugin coexistence, board activation/observation, and A01–A28 acceptance. No compatibility claim is made beyond the recorded one-project host probe.
+
+A01–A28 statuses remain unchanged.

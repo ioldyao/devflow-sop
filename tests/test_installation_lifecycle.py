@@ -1,0 +1,485 @@
+"""Isolated filesystem lifecycle tests for Issue #5 installation."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+from devflow.distribution import build_distribution, verify_distribution
+from devflow.errors import DevflowError
+from devflow.installation_apply import apply_install, apply_uninstall, apply_upgrade, recover_journal
+from devflow.installation_doctor import doctor_local
+from devflow.installation_fs import create_no_clobber
+from devflow.installation_init import init_template
+from devflow.installation_manifest import verify_installed_files
+from devflow.installation_plan import plan_install, plan_uninstall, plan_upgrade
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class LifecycleTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.temp = Path(tempfile.mkdtemp(prefix="devflow-lifecycle-test-"))
+        cls.dist_a = cls.temp / "dist-a"
+        build_distribution(ROOT, cls.dist_a, "0.0.1-test", "a" * 40)
+        cls.dist_b = cls.temp / "dist-b"
+        source_b = cls.temp / "source-b"
+        shutil.copytree(ROOT / "devflow", source_b / "devflow")
+        shutil.copytree(ROOT / "skills", source_b / "skills")
+        shutil.copyfile(ROOT / "LICENSE", source_b / "LICENSE")
+        shutil.copyfile(ROOT / "THIRD_PARTY_NOTICES.md", source_b / "THIRD_PARTY_NOTICES.md")
+        (source_b / "skills" / "devflow-status" / "SKILL.md").write_text(
+            (source_b / "skills" / "devflow-status" / "SKILL.md").read_text(encoding="utf-8") + "\n<!-- v2 -->\n",
+            encoding="utf-8",
+        )
+        (source_b / "skills" / "devflow-review" / "references" / "finding-dispositions.md").unlink()
+        build_distribution(source_b, cls.dist_b, "0.0.2-test", "b" * 40)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        shutil.rmtree(cls.temp, ignore_errors=True)
+
+    def project(self, name: str) -> Path:
+        path = self.temp / name
+        path.mkdir(parents=True)
+        return path
+
+    def dist(self, name: str) -> dict:
+        path = self.dist_a if name == "a" else self.dist_b
+        return verify_distribution(path)
+
+    def test_install_launcher_doctor_and_no_pycache(self) -> None:
+        project = self.project("install")
+        distribution = self.dist("a")
+        plan = plan_install(project, distribution, None)
+        self.assertEqual(plan["conflicts"], [])
+        result = apply_install(project, distribution["root"], distribution)
+        self.assertEqual(result["outcome"], "confirmed_success")
+        manifest = json.loads((project / ".devflow" / "installation.json").read_text(encoding="utf-8"))
+        self.assertTrue(all(record["state"] == "verified" for record in verify_installed_files(project, manifest)))
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        run = subprocess.run(
+            [sys.executable, str(project / ".devflow" / "bin" / "devflow.py"), "doctor", "--project-root", str(project), "--json"],
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        report = json.loads(run.stdout)
+        self.assertEqual(report["local_consistency"], "valid")
+        self.assertEqual(list(project.rglob("__pycache__")), [])
+
+    def test_launcher_from_subdirectory(self) -> None:
+        project = self.project("subdir")
+        distribution = self.dist("a")
+        apply_install(project, distribution["root"], distribution)
+        nested = project / "nested" / "deeper"
+        nested.mkdir(parents=True)
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        run = subprocess.run(
+            [sys.executable, "../../.devflow/bin/devflow.py", "doctor", "--json"],
+            cwd=nested,
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(json.loads(run.stdout)["project_root"], str(project.resolve()))
+
+    def test_unowned_identical_bytes_are_not_adopted(self) -> None:
+        project = self.project("unowned-identical")
+        distribution = self.dist("a")
+        target = project / ".claude" / "skills" / "devflow-status" / "SKILL.md"
+        target.parent.mkdir(parents=True)
+        shutil.copyfile(self.dist_a / ".claude" / "skills" / "devflow-status" / "SKILL.md", target)
+        before = target.read_bytes()
+        plan = plan_install(project, distribution, None)
+        self.assertTrue(plan["conflicts"])
+        result = apply_install(project, distribution["root"], distribution)
+        self.assertEqual(result["outcome"], "confirmed_failure")
+        self.assertEqual(target.read_bytes(), before)
+        self.assertFalse((project / ".devflow" / "installation.json").exists())
+
+    def test_no_clobber_when_target_appears(self) -> None:
+        project = self.project("no-clobber")
+        source = self.dist_a / ".devflow" / "LICENSE"
+        target = project / ".devflow" / "LICENSE"
+        target.parent.mkdir(parents=True)
+        target.write_text("user file", encoding="utf-8")
+        with self.assertRaises(DevflowError):
+            create_no_clobber(project, ".devflow/LICENSE", source)
+        self.assertEqual(target.read_text(encoding="utf-8"), "user file")
+
+    def test_symlink_destination_refused(self) -> None:
+        project = self.project("symlink")
+        distribution = self.dist("a")
+        outside = self.temp / "outside-skill.md"
+        outside.write_text("outside", encoding="utf-8")
+        target = project / ".claude" / "skills" / "devflow-status" / "SKILL.md"
+        target.parent.mkdir(parents=True)
+        target.symlink_to(outside)
+        result = apply_install(project, distribution["root"], distribution)
+        self.assertEqual(result["outcome"], "confirmed_failure")
+        self.assertEqual(outside.read_text(encoding="utf-8"), "outside")
+
+    def test_upgrade_replaces_and_deletes_obsolete(self) -> None:
+        project = self.project("upgrade")
+        a = self.dist("a")
+        b = self.dist("b")
+        self.assertEqual(apply_install(project, a["root"], a)["outcome"], "confirmed_success")
+        plan = plan_upgrade(project, json.loads((project / ".devflow" / "installation.json").read_text()), a["inventory"], b)
+        self.assertEqual(plan["conflicts"], [])
+        result = apply_upgrade(
+            project,
+            json.loads((project / ".devflow" / "installation.json").read_text()),
+            a["inventory"],
+            b["root"],
+            b,
+        )
+        self.assertEqual(result["outcome"], "confirmed_success")
+        self.assertIn("<!-- v2 -->", (project / ".claude" / "skills" / "devflow-status" / "SKILL.md").read_text())
+        self.assertFalse((project / ".claude" / "skills" / "devflow-review" / "references" / "finding-dispositions.md").exists())
+        self.assertEqual(doctor_local(project)["local_consistency"], "valid")
+
+    def test_uninstall_preserves_modified_file_and_manifest(self) -> None:
+        project = self.project("uninstall-preserve")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        target = project / ".claude" / "skills" / "devflow-task" / "SKILL.md"
+        target.write_text(target.read_text(encoding="utf-8") + "\nuser edit\n", encoding="utf-8")
+        result = apply_uninstall(
+            project,
+            json.loads((project / ".devflow" / "installation.json").read_text()),
+            a["inventory"],
+        )
+        self.assertEqual(result["outcome"], "partial_success")
+        self.assertTrue(target.exists())
+        self.assertTrue((project / ".devflow" / "installation.json").exists())
+
+    def test_full_uninstall_removes_only_owned_payload(self) -> None:
+        project = self.project("uninstall-clean")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        config = project / ".devflow" / "config.json"
+        config.write_text("{}\n", encoding="utf-8")
+        result = apply_uninstall(
+            project,
+            json.loads((project / ".devflow" / "installation.json").read_text()),
+            a["inventory"],
+        )
+        self.assertEqual(result["outcome"], "confirmed_success")
+        self.assertTrue(config.exists())
+        self.assertFalse((project / ".devflow" / "installation.json").exists())
+        self.assertFalse((project / ".devflow" / "distribution.json").exists())
+        self.assertFalse((project / ".claude" / "skills" / "devflow-status").exists())
+
+    def test_invalid_journal_blocks_and_is_reported(self) -> None:
+        project = self.project("invalid-journal")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        (project / ".devflow" / "installation.pending.json").write_text("{not json", encoding="utf-8")
+        report = recover_journal(project)
+        self.assertEqual(report["state"], "invalid_journal")
+        result = apply_install(project, a["root"], a)
+        self.assertEqual(result["outcome"], "confirmed_failure")
+        self.assertEqual(result["error"]["code"], "INSTALL_JOURNAL_INVALID")
+
+    def test_journal_ambiguous_is_not_ownership(self) -> None:
+        project = self.project("journal")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        target = project / ".claude" / "skills" / "devflow-status" / "SKILL.md"
+        journal = {
+            "schema": "devflow.installation-journal/v1",
+            "operation_id": "test",
+            "operation": "install",
+            "started_at": "2026-12-14T00:00:00Z",
+            "previous_manifest_sha256": None,
+            "target": {"version": "0.0.1-test", "source_commit": "a" * 40, "distribution_sha256": a["distribution_sha256"]},
+            "paths": [
+                {
+                    "path": ".claude/skills/devflow-status/SKILL.md",
+                    "role": "portable_skill",
+                    "action": "create",
+                    "pre_state": "absent",
+                    "expected_sha256": a["files"][0]["sha256"],
+                    "planned_at": "2026-12-14T00:00:00Z",
+                    "attempt_started_at": "2026-12-14T00:00:01Z",
+                    "completed_at": None,
+                    "observed_after": None,
+                    "status": "attempted",
+                }
+            ],
+        }
+        (project / ".devflow" / "installation.pending.json").write_text(json.dumps(journal), encoding="utf-8")
+        report = recover_journal(project)
+        self.assertEqual(report["paths"][0]["observed_state"], "unknown")
+        self.assertTrue(target.exists())
+
+    def test_template_init_does_not_create_config(self) -> None:
+        project = self.project("template")
+        report = init_template(project, apply=True)
+        self.assertFalse(report["initialized"])
+        self.assertTrue((project / ".devflow" / "config.template.json").exists())
+        self.assertFalse((project / ".devflow" / "config.json").exists())
+
+    def test_existing_config_is_never_overwritten(self) -> None:
+        project = self.project("existing-config")
+        config = project / ".devflow" / "config.template.json"
+        config.parent.mkdir(parents=True)
+        config.write_text("user config", encoding="utf-8")
+        with self.assertRaises(DevflowError):
+            init_template(project, apply=True)
+        self.assertEqual(config.read_text(encoding="utf-8"), "user config")
+
+    def test_dry_run_performs_no_writes(self) -> None:
+        project = self.project("dry-run")
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        run = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "devflow",
+                "install",
+                "--project-root",
+                str(project),
+                "--source",
+                str(self.dist_a),
+                "--version",
+                "0.0.1-test",
+                "--source-commit",
+                "a" * 40,
+                "--json",
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        report = json.loads(run.stdout)
+        self.assertEqual(report["outcome"], "dry_run")
+        self.assertFalse(report["writes_performed"])
+        self.assertEqual(list(project.iterdir()), [])
+
+    def test_explicit_other_project_root(self) -> None:
+        project = self.project("explicit-root")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        other = self.temp / "other-cwd"
+        other.mkdir()
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        run = subprocess.run(
+            [
+                sys.executable,
+                str(project / ".devflow" / "bin" / "devflow.py"),
+                "doctor",
+                "--project-root",
+                str(project),
+                "--json",
+            ],
+            cwd=other,
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(json.loads(run.stdout)["project_root"], str(project.resolve()))
+
+    def test_hardlink_destination_refused(self) -> None:
+        project = self.project("hardlink")
+        distribution = self.dist("a")
+        target = project / ".devflow" / "LICENSE"
+        target.parent.mkdir(parents=True)
+        other = project / "other.txt"
+        other.write_text("same inode", encoding="utf-8")
+        os.link(other, target)
+        result = apply_install(project, distribution["root"], distribution)
+        self.assertEqual(result["outcome"], "confirmed_failure")
+        self.assertEqual(other.read_text(encoding="utf-8"), "same inode")
+
+    def test_fresh_clone_vendored_copy(self) -> None:
+        project = self.project("vendored")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        clone = self.temp / "clone"
+        shutil.copytree(project, clone)
+        report = doctor_local(clone)
+        self.assertEqual(report["local_consistency"], "valid")
+        self.assertEqual(report["skills"]["links"]["state"], "valid")
+
+    def test_user_files_are_untouched(self) -> None:
+        project = self.project("user-files")
+        files = {
+            "AGENTS.md": "agents\n",
+            "CLAUDE.md": "claude\n",
+            ".devflow/config.json": "{}\n",
+            "docs/devflow/tasks/1/manifest.json": "{}\n",
+            ".claude/skills/custom/SKILL.md": "custom\n",
+        }
+        for relative, text in files.items():
+            path = project / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        distribution = self.dist("a")
+        apply_install(project, distribution["root"], distribution)
+        for relative, text in files.items():
+            self.assertEqual((project / relative).read_text(encoding="utf-8"), text, relative)
+
+    def test_doctor_reports_independent_baseline(self) -> None:
+        project = self.project("doctor-baseline")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        report = doctor_local(project, baseline_path=self.dist_a / ".devflow" / "distribution.json")
+        self.assertEqual(report["independent_baseline"], "verified")
+        self.assertEqual(report["baseline"]["state"], "verified")
+
+    def test_manifest_hash_mismatch_is_invalid(self) -> None:
+        project = self.project("manifest-drift")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        manifest_path = project / ".devflow" / "installation.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["files"][0]["sha256"] = "0" * 64
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        report = doctor_local(project)
+        self.assertEqual(report["local_consistency"], "invalid")
+
+    def test_inventory_path_traversal_rejected(self) -> None:
+        copy = self.temp / "dist-traversal"
+        shutil.copytree(self.dist_a, copy)
+        inventory_path = copy / ".devflow" / "distribution.json"
+        inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
+        inventory["files"][0]["path"] = "../escape.md"
+        inventory_path.write_text(json.dumps(inventory, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8")
+        with self.assertRaises(DevflowError):
+            verify_distribution(copy)
+
+    def test_configured_init_uses_observed_identity(self) -> None:
+        project = self.project("configured-init")
+
+        class FakeTransport:
+            def rest_get(self, path: str) -> dict:
+                return {
+                    "node_id": "R_test",
+                    "id": 123,
+                    "full_name": "owner/repo",
+                    "default_branch": "main",
+                    "visibility": "private",
+                    "has_issues": True,
+                    "permissions": {"admin": True},
+                }
+
+        from unittest.mock import patch
+
+        from devflow.installation_init import init_configured
+
+        with patch("devflow.installation_init.GhTransport", FakeTransport):
+            report = init_configured(
+                project,
+                repository="owner/repo",
+                integration_branch=None,
+                lifecycle_authority="native_status",
+                classification_mode="native_fields",
+                risk_field="Risk",
+                apply=True,
+            )
+        self.assertTrue(report["initialized"])
+        config = json.loads((project / ".devflow" / "config.json").read_text(encoding="utf-8"))
+        self.assertEqual(config["repository"]["id"], "R_test")
+        self.assertEqual(config["repository"]["integration_branch"], "main")
+
+    def test_install_failure_preserves_partial_journal(self) -> None:
+        project = self.project("install-failure")
+        distribution = self.dist("a")
+        real = __import__("devflow.installation_apply", fromlist=["create_no_clobber"]).create_no_clobber
+        calls = {"count": 0}
+
+        def flaky(*args, **kwargs):
+            calls["count"] += 1
+            if calls["count"] == 3:
+                from devflow.errors import INSTALL_CONFLICT
+
+                raise DevflowError(INSTALL_CONFLICT, "injected failure", {})
+            return real(*args, **kwargs)
+
+        from unittest.mock import patch
+
+        with patch("devflow.installation_apply.create_no_clobber", flaky):
+            result = apply_install(project, distribution["root"], distribution)
+        self.assertIn(result["outcome"], {"partial_success", "unknown"})
+        journal = recover_journal(project)
+        self.assertEqual(journal["state"], "operation_incomplete")
+        self.assertTrue(any(item["observed_state"] == "unknown" for item in journal["paths"]))
+        self.assertFalse((project / ".devflow" / "installation.json").exists())
+        retry = apply_install(project, distribution["root"], distribution)
+        self.assertEqual(retry["outcome"], "confirmed_failure")
+        self.assertTrue((project / ".devflow" / "installation.pending.json").exists())
+
+    def test_upgrade_failure_keeps_journal(self) -> None:
+        project = self.project("upgrade-failure")
+        a = self.dist("a")
+        b = self.dist("b")
+        apply_install(project, a["root"], a)
+        old_manifest = json.loads((project / ".devflow" / "installation.json").read_text(encoding="utf-8"))
+        real = __import__("devflow.installation_apply", fromlist=["replace_verified"]).replace_verified
+        calls = {"count": 0}
+
+        def flaky(*args, **kwargs):
+            calls["count"] += 1
+            if calls["count"] == 1:
+                from devflow.errors import INSTALL_CONFLICT
+
+                raise DevflowError(INSTALL_CONFLICT, "injected replace failure", {})
+            return real(*args, **kwargs)
+
+        from unittest.mock import patch
+
+        with patch("devflow.installation_apply.replace_verified", flaky):
+            result = apply_upgrade(project, old_manifest, a["inventory"], b["root"], b)
+        self.assertIn(result["outcome"], {"partial_success", "unknown"})
+        self.assertTrue((project / ".devflow" / "installation.pending.json").exists())
+
+    def test_uninstall_failure_retains_manifest(self) -> None:
+        project = self.project("uninstall-failure")
+        a = self.dist("a")
+        apply_install(project, a["root"], a)
+        manifest = json.loads((project / ".devflow" / "installation.json").read_text(encoding="utf-8"))
+        real = __import__("devflow.installation_apply", fromlist=["unlink_verified"]).unlink_verified
+        calls = {"count": 0}
+
+        def flaky(*args, **kwargs):
+            calls["count"] += 1
+            if calls["count"] == 2:
+                from devflow.errors import INSTALL_CONFLICT
+
+                raise DevflowError(INSTALL_CONFLICT, "injected unlink failure", {})
+            return real(*args, **kwargs)
+
+        from unittest.mock import patch
+
+        with patch("devflow.installation_apply.unlink_verified", flaky):
+            result = apply_uninstall(project, manifest, a["inventory"])
+        self.assertIn(result["outcome"], {"partial_success", "unknown"})
+        self.assertTrue((project / ".devflow" / "installation.json").exists())
+        self.assertTrue((project / ".devflow" / "installation.pending.json").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

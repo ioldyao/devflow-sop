@@ -1,0 +1,1943 @@
+### build-a
+$ /usr/bin/python3 -m devflow distribution build --root <repo> --output <temp-project>/dist-a --version 0.2.0-e2e-a --source-commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --json
+(cwd <repo>) -> 0
+",
+      "sha256": "6f501ab9904b13b6231bd7f4a0e8237d1de891ebd81e3b3ebdfdca091ce5afa5",
+      "size": 17175
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_cli.py",
+      "role": "tool",
+      "sha256": "af133f9aabbbef9a448d80b0895c53e159720613eab5b7ae7530569365819d90",
+      "size": 9732
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_contract.py",
+      "role": "tool",
+      "sha256": "d0faffbed86f894f01d072e568dd88365a9786bf43b9d79a2e9768a676bcba43",
+      "size": 12088
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_doctor.py",
+      "role": "tool",
+      "sha256": "ff2beff1bd2e9dc312c629030ef1c798ba0771667cb416d48b603c364570359f",
+      "size": 10592
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_fs.py",
+      "role": "tool",
+      "sha256": "0d49a652c646cecf5c5674f132b4a137754e3a84a1ed76e09bc90cadea8e1d4a",
+      "size": 10890
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_init.py",
+      "role": "tool",
+      "sha256": "87053ead15160918fc6cdcbc8ab1a8789c17ee9d2019cdc661a6c23190523827",
+      "size": 7222
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_manifest.py",
+      "role": "tool",
+      "sha256": "9f0d1f4d7b0be1baa3c2ed65b726201c1d027cddf601a99b874e023b49e9fdce",
+      "size": 6635
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_plan.py",
+      "role": "tool",
+      "sha256": "ce361b2a33cbe8cb675f7876d4c25e3f87cdee55b7a8a1ef0628d5f9fe567c68",
+      "size": 9074
+    },
+    {
+      "path": ".devflow/kit/devflow/issues.py",
+      "role": "tool",
+      "sha256": "122ee8da7ee31cd15fbef02dfb6c1be31503dccd515223a1623e398f96a84c6d",
+      "size": 71516
+    },
+    {
+      "path": ".devflow/kit/devflow/labels.py",
+      "role": "tool",
+      "sha256": "959b4cdf6dd90f180fde703610691f00273b5dcb5b0552f68669d4f02254ac3a",
+      "size": 7991
+    },
+    {
+      "path": ".devflow/kit/devflow/lifecycle.py",
+      "role": "tool",
+      "sha256": "8ebca5a834a7861943985157df55f2f379ee687f114fed1db977765887299f80",
+      "size": 11125
+    },
+    {
+      "path": ".devflow/kit/devflow/manifest.py",
+      "role": "tool",
+      "sha256": "d919fafe7a2371ae36d6ea9f8a5a7637f3f604f715b509091a33ced88b0ec0ed",
+      "size": 21746
+    },
+    {
+      "path": ".devflow/kit/devflow/normalize.py",
+      "role": "tool",
+      "sha256": "409386fba2c87a0c51a88f3cdab22825e2eed33c7b680cf8c90f035e590f6728",
+      "size": 18826
+    },
+    {
+      "path": ".devflow/kit/devflow/outcomes.py",
+      "role": "tool",
+      "sha256": "138a017d7256b3c0afaed6738864b9ff6257a0362b65790a3e99cbad59c9726b",
+      "size": 3119
+    },
+    {
+      "path": ".devflow/kit/devflow/ownership.py",
+      "role": "tool",
+      "sha256": "04500c29a539e211dca4c74caf13310b0485caec0e4a8d621a376514a659ba70",
+      "size": 7360
+    },
+    {
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648
+    },
+    {
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266
+    },
+    {
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980
+    },
+    {
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868
+    },
+    {
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805
+    }
+  ],
+  "output": "<temp-project>/dist-a",
+  "root": "<temp-project>/dist-a",
+  "schema": "devflow.distribution/v1",
+  "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "version": "0.2.0-e2e-a"
+}
+
+### build-b
+$ /usr/bin/python3 -m devflow distribution build --root <temp-project>/source-b --output <temp-project>/dist-b --version 0.2.0-e2e-b --source-commit bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb --json
+(cwd <repo>) -> 0
+",
+      "sha256": "6f501ab9904b13b6231bd7f4a0e8237d1de891ebd81e3b3ebdfdca091ce5afa5",
+      "size": 17175
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_cli.py",
+      "role": "tool",
+      "sha256": "af133f9aabbbef9a448d80b0895c53e159720613eab5b7ae7530569365819d90",
+      "size": 9732
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_contract.py",
+      "role": "tool",
+      "sha256": "d0faffbed86f894f01d072e568dd88365a9786bf43b9d79a2e9768a676bcba43",
+      "size": 12088
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_doctor.py",
+      "role": "tool",
+      "sha256": "ff2beff1bd2e9dc312c629030ef1c798ba0771667cb416d48b603c364570359f",
+      "size": 10592
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_fs.py",
+      "role": "tool",
+      "sha256": "0d49a652c646cecf5c5674f132b4a137754e3a84a1ed76e09bc90cadea8e1d4a",
+      "size": 10890
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_init.py",
+      "role": "tool",
+      "sha256": "87053ead15160918fc6cdcbc8ab1a8789c17ee9d2019cdc661a6c23190523827",
+      "size": 7222
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_manifest.py",
+      "role": "tool",
+      "sha256": "9f0d1f4d7b0be1baa3c2ed65b726201c1d027cddf601a99b874e023b49e9fdce",
+      "size": 6635
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_plan.py",
+      "role": "tool",
+      "sha256": "ce361b2a33cbe8cb675f7876d4c25e3f87cdee55b7a8a1ef0628d5f9fe567c68",
+      "size": 9074
+    },
+    {
+      "path": ".devflow/kit/devflow/issues.py",
+      "role": "tool",
+      "sha256": "122ee8da7ee31cd15fbef02dfb6c1be31503dccd515223a1623e398f96a84c6d",
+      "size": 71516
+    },
+    {
+      "path": ".devflow/kit/devflow/labels.py",
+      "role": "tool",
+      "sha256": "959b4cdf6dd90f180fde703610691f00273b5dcb5b0552f68669d4f02254ac3a",
+      "size": 7991
+    },
+    {
+      "path": ".devflow/kit/devflow/lifecycle.py",
+      "role": "tool",
+      "sha256": "8ebca5a834a7861943985157df55f2f379ee687f114fed1db977765887299f80",
+      "size": 11125
+    },
+    {
+      "path": ".devflow/kit/devflow/manifest.py",
+      "role": "tool",
+      "sha256": "d919fafe7a2371ae36d6ea9f8a5a7637f3f604f715b509091a33ced88b0ec0ed",
+      "size": 21746
+    },
+    {
+      "path": ".devflow/kit/devflow/normalize.py",
+      "role": "tool",
+      "sha256": "409386fba2c87a0c51a88f3cdab22825e2eed33c7b680cf8c90f035e590f6728",
+      "size": 18826
+    },
+    {
+      "path": ".devflow/kit/devflow/outcomes.py",
+      "role": "tool",
+      "sha256": "138a017d7256b3c0afaed6738864b9ff6257a0362b65790a3e99cbad59c9726b",
+      "size": 3119
+    },
+    {
+      "path": ".devflow/kit/devflow/ownership.py",
+      "role": "tool",
+      "sha256": "04500c29a539e211dca4c74caf13310b0485caec0e4a8d621a376514a659ba70",
+      "size": 7360
+    },
+    {
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648
+    },
+    {
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266
+    },
+    {
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980
+    },
+    {
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868
+    },
+    {
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805
+    }
+  ],
+  "output": "<temp-project>/dist-b",
+  "root": "<temp-project>/dist-b",
+  "schema": "devflow.distribution/v1",
+  "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "version": "0.2.0-e2e-b"
+}
+
+### install-dry-run
+$ /usr/bin/python3 -m devflow install --project-root <temp-project>/project --source <temp-project>/dist-a --version 0.2.0-e2e-a --source-commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --json
+(cwd <repo>) -> 0
+1d4a",
+      "size": 10890,
+      "state": "absent"
+    },
+    {
+      "action": "create",
+      "path": ".devflow/kit/devflow/installation_init.py",
+      "role": "tool",
+      "sha256": "87053ead15160918fc6cdcbc8ab1a8789c17ee9d2019cdc661a6c23190523827",
+      "size": 7222,
+      "state": "absent"
+    },
+    {
+      "action": "create",
+      "path": ".devflow/kit/devflow/installation_manifest.py",
+      "role": "tool",
+      "sha256": "9f0d1f4d7b0be1baa3c2ed65b726201c1d027cddf601a99b874e023b49e9fdce",
+      "size": 6635,
+      "state": "absent"
+    },
+    {
+      "action": "create",
+      "path": ".devflow/kit/devflow/installation_plan.py",
+      "role": "tool",
+      "sha256": "ce361b2a33cbe8cb675f7876d4c25e3f87cdee55b7a8a1ef0628d5f9fe567c68",
+      "size": 9074,
+      "state": "absent"
+    },
+    {
+      "action": "create",
+      "path": ".devflow/kit/devflow/issues.py",
+      "role": "tool",
+      "sha256": "122ee8da7ee31cd15fbef02dfb6c1be31503dccd515223a1623e398f96a84c6d",
+      "size": 71516,
+      "state": "absent"
+    },
+    {
+      "action": "create",
+      "path": ".devflow/kit/devflow/labels.py",
+      "role": "tool",
+      "sha256": "959b4cdf6dd90f180fde703610691f00273b5dcb5b0552f68669d4f02254ac3a",
+      "size": 7991,
+      "state": "absent"
+    },
+    {
+      "action": "create",
+      "path": ".devflow/kit/devflow/lifecycle.py",
+      "role": "tool",
+      "sha256": "8ebca5a834a7861943985157df55f2f379ee687f114fed1db977765887299f80",
+      "size": 11125,
+      "state": "absent"
+    },
+    {
+      "action": "create",
+      "path": ".devflow/kit/devflow/manifest.py",
+      "role": "tool",
+      "sha256": "d919fafe7a2371ae36d6ea9f8a5a7637f3f604f715b509091a33ced88b0ec0ed",
+      "size": 21746,
+      "state": "absent"
+    },
+    {
+      "action": "create",
+      "path": ".devflow/kit/devflow/normalize.py",
+      "role": "tool",
+      "sha256": "409386fba2c87a0c51a88f3cdab22825e2eed33c7b680cf8c90f035e590f6728",
+      "size": 18826,
+      "state": "absent"
+    },
+    {
+      "action": "create",
+      "path": ".devflow/kit/devflow/outcomes.py",
+      "role": "tool",
+      "sha256": "138a017d7256b3c0afaed6738864b9ff6257a0362b65790a3e99cbad59c9726b",
+      "size": 3119,
+      "state": "absent"
+    },
+    {
+      "action": "create",
+      "path": ".devflow/kit/devflow/ownership.py",
+      "role": "tool",
+      "sha256": "04500c29a539e211dca4c74caf13310b0485caec0e4a8d621a376514a659ba70",
+      "size": 7360,
+      "state": "absent"
+    },
+    {
+      "action": "create",
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648,
+      "state": "absent"
+    },
+    {
+      "action": "create",
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266,
+      "state": "absent"
+    },
+    {
+      "action": "create",
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980,
+      "state": "absent"
+    },
+    {
+      "action": "create",
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868,
+      "state": "absent"
+    },
+    {
+      "action": "create",
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805,
+      "state": "absent"
+    }
+  ],
+  "manifest": {
+    "action": "create",
+    "path": ".devflow/installation.json"
+  },
+  "operation": "install",
+  "outcome": "dry_run",
+  "project_root": "<temp-project>/project",
+  "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "version": "0.2.0-e2e-a",
+  "writes_performed": false
+}
+
+### install-apply
+$ /usr/bin/python3 -m devflow install --project-root <temp-project>/project --source <temp-project>/dist-a --version 0.2.0-e2e-a --source-commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --apply --json
+(cwd <repo>) -> 0
+  {
+      "path": ".devflow/kit/devflow/installation_contract.py",
+      "role": "tool",
+      "sha256": "d0faffbed86f894f01d072e568dd88365a9786bf43b9d79a2e9768a676bcba43",
+      "size": 12088,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_doctor.py",
+      "role": "tool",
+      "sha256": "ff2beff1bd2e9dc312c629030ef1c798ba0771667cb416d48b603c364570359f",
+      "size": 10592,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_fs.py",
+      "role": "tool",
+      "sha256": "0d49a652c646cecf5c5674f132b4a137754e3a84a1ed76e09bc90cadea8e1d4a",
+      "size": 10890,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_init.py",
+      "role": "tool",
+      "sha256": "87053ead15160918fc6cdcbc8ab1a8789c17ee9d2019cdc661a6c23190523827",
+      "size": 7222,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_manifest.py",
+      "role": "tool",
+      "sha256": "9f0d1f4d7b0be1baa3c2ed65b726201c1d027cddf601a99b874e023b49e9fdce",
+      "size": 6635,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_plan.py",
+      "role": "tool",
+      "sha256": "ce361b2a33cbe8cb675f7876d4c25e3f87cdee55b7a8a1ef0628d5f9fe567c68",
+      "size": 9074,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/issues.py",
+      "role": "tool",
+      "sha256": "122ee8da7ee31cd15fbef02dfb6c1be31503dccd515223a1623e398f96a84c6d",
+      "size": 71516,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/labels.py",
+      "role": "tool",
+      "sha256": "959b4cdf6dd90f180fde703610691f00273b5dcb5b0552f68669d4f02254ac3a",
+      "size": 7991,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/lifecycle.py",
+      "role": "tool",
+      "sha256": "8ebca5a834a7861943985157df55f2f379ee687f114fed1db977765887299f80",
+      "size": 11125,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/manifest.py",
+      "role": "tool",
+      "sha256": "d919fafe7a2371ae36d6ea9f8a5a7637f3f604f715b509091a33ced88b0ec0ed",
+      "size": 21746,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/normalize.py",
+      "role": "tool",
+      "sha256": "409386fba2c87a0c51a88f3cdab22825e2eed33c7b680cf8c90f035e590f6728",
+      "size": 18826,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/outcomes.py",
+      "role": "tool",
+      "sha256": "138a017d7256b3c0afaed6738864b9ff6257a0362b65790a3e99cbad59c9726b",
+      "size": 3119,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/ownership.py",
+      "role": "tool",
+      "sha256": "04500c29a539e211dca4c74caf13310b0485caec0e4a8d621a376514a659ba70",
+      "size": 7360,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805,
+      "state": "verified"
+    }
+  ],
+  "version": "0.2.0-e2e-a",
+  "writes_performed": true
+}
+
+### doctor-local
+$ /usr/bin/python3 <temp-project>/project/.devflow/bin/devflow.py doctor --project-root <temp-project>/project --json
+(cwd <temp-project>/project) -> 0
+ath": ".devflow/kit/devflow/manifest.py",
+      "role": "tool",
+      "sha256": "d919fafe7a2371ae36d6ea9f8a5a7637f3f604f715b509091a33ced88b0ec0ed",
+      "size": 21746,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/normalize.py",
+      "role": "tool",
+      "sha256": "409386fba2c87a0c51a88f3cdab22825e2eed33c7b680cf8c90f035e590f6728",
+      "size": 18826,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/outcomes.py",
+      "role": "tool",
+      "sha256": "138a017d7256b3c0afaed6738864b9ff6257a0362b65790a3e99cbad59c9726b",
+      "size": 3119,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/ownership.py",
+      "role": "tool",
+      "sha256": "04500c29a539e211dca4c74caf13310b0485caec0e4a8d621a376514a659ba70",
+      "size": 7360,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805,
+      "state": "verified"
+    }
+  ],
+  "host": {
+    "evidence_source": "claude --version",
+    "limitation": "does not prove Skill discovery or invocation",
+    "state": "available",
+    "version": "2.1.296 (Claude Code)"
+  },
+  "host_capabilities": {
+    "claude_skill_discovery": {
+      "evidence_source": "none",
+      "state": "not_tested"
+    },
+    "launcher": {
+      "evidence_source": "running installed launcher",
+      "state": "available"
+    },
+    "shared_reference_access": {
+      "evidence_source": "none",
+      "state": "not_tested"
+    },
+    "skill_files_present": {
+      "evidence_source": "project filesystem and static links",
+      "limitation": "does not prove Claude Code discovery or invocation",
+      "state": "available"
+    }
+  },
+  "independent_baseline": "unverified",
+  "journal": {
+    "paths": [],
+    "state": "clean"
+  },
+  "local_consistency": "valid",
+  "manifest": {
+    "kit": {
+      "distribution_sha256": "f483f3f6b2456ad546640221850282fffc2defec08751b176ce363d8ab0f337a",
+      "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": "0.2.0-e2e-a"
+    },
+    "state": "schema_valid"
+  },
+  "mode": "local",
+  "operation": "doctor",
+  "project_root": "<temp-project>/project",
+  "python": {
+    "state": "available",
+    "version": "3.13.5"
+  },
+  "skills": {
+    "expected": [
+      "devflow-status",
+      "devflow-task",
+      "devflow-design-plan",
+      "devflow-implement",
+      "devflow-review",
+      "devflow-deliver",
+      "devflow-checkpoint-resume"
+    ],
+    "links": {
+      "broken": [],
+      "state": "valid"
+    },
+    "missing": [],
+    "present": [
+      "devflow-status",
+      "devflow-task",
+      "devflow-design-plan",
+      "devflow-implement",
+      "devflow-review",
+      "devflow-deliver",
+      "devflow-checkpoint-resume"
+    ],
+    "skill_files_present": {
+      "evidence_source": "project filesystem and static links",
+      "limitation": "does not prove Claude Code discovery or invocation",
+      "state": "available"
+    },
+    "unexpected": []
+  },
+  "writes_performed": false
+}
+
+### init-template
+$ /usr/bin/python3 <temp-project>/project/.devflow/bin/devflow.py init --template --apply --authorize-config --json
+(cwd <temp-project>/project) -> 0
+{
+  "initialized": false,
+  "missing": [
+    "repository.id",
+    "repository.full_name",
+    "repository.integration_branch",
+    "lifecycle_authority",
+    "classification.mode"
+  ],
+  "mode": "template",
+  "operation": "init",
+  "outcome": "confirmed_success",
+  "path": ".devflow/config.template.json",
+  "template_created": true,
+  "writes_performed": true
+}
+
+### upgrade-dry-run
+$ /usr/bin/python3 <temp-project>/project/.devflow/bin/devflow.py upgrade --project-root <temp-project>/project --source <temp-project>/dist-b --version 0.2.0-e2e-b --source-commit bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb --prior-source <temp-project>/dist-a --json
+(cwd <temp-project>/project) -> 0
+": 12088
+    },
+    {
+      "action": "noop",
+      "path": ".devflow/kit/devflow/installation_doctor.py",
+      "role": "tool",
+      "sha256": "ff2beff1bd2e9dc312c629030ef1c798ba0771667cb416d48b603c364570359f",
+      "size": 10592
+    },
+    {
+      "action": "noop",
+      "path": ".devflow/kit/devflow/installation_fs.py",
+      "role": "tool",
+      "sha256": "0d49a652c646cecf5c5674f132b4a137754e3a84a1ed76e09bc90cadea8e1d4a",
+      "size": 10890
+    },
+    {
+      "action": "noop",
+      "path": ".devflow/kit/devflow/installation_init.py",
+      "role": "tool",
+      "sha256": "87053ead15160918fc6cdcbc8ab1a8789c17ee9d2019cdc661a6c23190523827",
+      "size": 7222
+    },
+    {
+      "action": "noop",
+      "path": ".devflow/kit/devflow/installation_manifest.py",
+      "role": "tool",
+      "sha256": "9f0d1f4d7b0be1baa3c2ed65b726201c1d027cddf601a99b874e023b49e9fdce",
+      "size": 6635
+    },
+    {
+      "action": "noop",
+      "path": ".devflow/kit/devflow/installation_plan.py",
+      "role": "tool",
+      "sha256": "ce361b2a33cbe8cb675f7876d4c25e3f87cdee55b7a8a1ef0628d5f9fe567c68",
+      "size": 9074
+    },
+    {
+      "action": "noop",
+      "path": ".devflow/kit/devflow/issues.py",
+      "role": "tool",
+      "sha256": "122ee8da7ee31cd15fbef02dfb6c1be31503dccd515223a1623e398f96a84c6d",
+      "size": 71516
+    },
+    {
+      "action": "noop",
+      "path": ".devflow/kit/devflow/labels.py",
+      "role": "tool",
+      "sha256": "959b4cdf6dd90f180fde703610691f00273b5dcb5b0552f68669d4f02254ac3a",
+      "size": 7991
+    },
+    {
+      "action": "noop",
+      "path": ".devflow/kit/devflow/lifecycle.py",
+      "role": "tool",
+      "sha256": "8ebca5a834a7861943985157df55f2f379ee687f114fed1db977765887299f80",
+      "size": 11125
+    },
+    {
+      "action": "noop",
+      "path": ".devflow/kit/devflow/manifest.py",
+      "role": "tool",
+      "sha256": "d919fafe7a2371ae36d6ea9f8a5a7637f3f604f715b509091a33ced88b0ec0ed",
+      "size": 21746
+    },
+    {
+      "action": "noop",
+      "path": ".devflow/kit/devflow/normalize.py",
+      "role": "tool",
+      "sha256": "409386fba2c87a0c51a88f3cdab22825e2eed33c7b680cf8c90f035e590f6728",
+      "size": 18826
+    },
+    {
+      "action": "noop",
+      "path": ".devflow/kit/devflow/outcomes.py",
+      "role": "tool",
+      "sha256": "138a017d7256b3c0afaed6738864b9ff6257a0362b65790a3e99cbad59c9726b",
+      "size": 3119
+    },
+    {
+      "action": "noop",
+      "path": ".devflow/kit/devflow/ownership.py",
+      "role": "tool",
+      "sha256": "04500c29a539e211dca4c74caf13310b0485caec0e4a8d621a376514a659ba70",
+      "size": 7360
+    },
+    {
+      "action": "noop",
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648
+    },
+    {
+      "action": "noop",
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266
+    },
+    {
+      "action": "noop",
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980
+    },
+    {
+      "action": "noop",
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868
+    },
+    {
+      "action": "noop",
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805
+    }
+  ],
+  "manifest": {
+    "action": "replace",
+    "path": ".devflow/installation.json"
+  },
+  "operation": "upgrade",
+  "outcome": "dry_run",
+  "project_root": "<temp-project>/project",
+  "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "to_version": "0.2.0-e2e-b",
+  "writes_performed": false
+}
+
+### upgrade-apply
+$ /usr/bin/python3 <temp-project>/project/.devflow/bin/devflow.py upgrade --project-root <temp-project>/project --source <temp-project>/dist-b --version 0.2.0-e2e-b --source-commit bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb --prior-source <temp-project>/dist-a --apply --json
+(cwd <temp-project>/project) -> 0
+state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_contract.py",
+      "role": "tool",
+      "sha256": "d0faffbed86f894f01d072e568dd88365a9786bf43b9d79a2e9768a676bcba43",
+      "size": 12088,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_doctor.py",
+      "role": "tool",
+      "sha256": "ff2beff1bd2e9dc312c629030ef1c798ba0771667cb416d48b603c364570359f",
+      "size": 10592,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_fs.py",
+      "role": "tool",
+      "sha256": "0d49a652c646cecf5c5674f132b4a137754e3a84a1ed76e09bc90cadea8e1d4a",
+      "size": 10890,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_init.py",
+      "role": "tool",
+      "sha256": "87053ead15160918fc6cdcbc8ab1a8789c17ee9d2019cdc661a6c23190523827",
+      "size": 7222,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_manifest.py",
+      "role": "tool",
+      "sha256": "9f0d1f4d7b0be1baa3c2ed65b726201c1d027cddf601a99b874e023b49e9fdce",
+      "size": 6635,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_plan.py",
+      "role": "tool",
+      "sha256": "ce361b2a33cbe8cb675f7876d4c25e3f87cdee55b7a8a1ef0628d5f9fe567c68",
+      "size": 9074,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/issues.py",
+      "role": "tool",
+      "sha256": "122ee8da7ee31cd15fbef02dfb6c1be31503dccd515223a1623e398f96a84c6d",
+      "size": 71516,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/labels.py",
+      "role": "tool",
+      "sha256": "959b4cdf6dd90f180fde703610691f00273b5dcb5b0552f68669d4f02254ac3a",
+      "size": 7991,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/lifecycle.py",
+      "role": "tool",
+      "sha256": "8ebca5a834a7861943985157df55f2f379ee687f114fed1db977765887299f80",
+      "size": 11125,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/manifest.py",
+      "role": "tool",
+      "sha256": "d919fafe7a2371ae36d6ea9f8a5a7637f3f604f715b509091a33ced88b0ec0ed",
+      "size": 21746,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/normalize.py",
+      "role": "tool",
+      "sha256": "409386fba2c87a0c51a88f3cdab22825e2eed33c7b680cf8c90f035e590f6728",
+      "size": 18826,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/outcomes.py",
+      "role": "tool",
+      "sha256": "138a017d7256b3c0afaed6738864b9ff6257a0362b65790a3e99cbad59c9726b",
+      "size": 3119,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/ownership.py",
+      "role": "tool",
+      "sha256": "04500c29a539e211dca4c74caf13310b0485caec0e4a8d621a376514a659ba70",
+      "size": 7360,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805,
+      "state": "verified"
+    }
+  ],
+  "writes_performed": true
+}
+
+### doctor-after-upgrade
+$ /usr/bin/python3 <temp-project>/project/.devflow/bin/devflow.py doctor --project-root <temp-project>/project --json
+(cwd <temp-project>/project) -> 0
+te": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/normalize.py",
+      "role": "tool",
+      "sha256": "409386fba2c87a0c51a88f3cdab22825e2eed33c7b680cf8c90f035e590f6728",
+      "size": 18826,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/outcomes.py",
+      "role": "tool",
+      "sha256": "138a017d7256b3c0afaed6738864b9ff6257a0362b65790a3e99cbad59c9726b",
+      "size": 3119,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/ownership.py",
+      "role": "tool",
+      "sha256": "04500c29a539e211dca4c74caf13310b0485caec0e4a8d621a376514a659ba70",
+      "size": 7360,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805,
+      "state": "verified"
+    }
+  ],
+  "host": {
+    "evidence_source": "claude --version",
+    "limitation": "does not prove Skill discovery or invocation",
+    "state": "available",
+    "version": "2.1.296 (Claude Code)"
+  },
+  "host_capabilities": {
+    "claude_skill_discovery": {
+      "evidence_source": "none",
+      "state": "not_tested"
+    },
+    "launcher": {
+      "evidence_source": "running installed launcher",
+      "state": "available"
+    },
+    "shared_reference_access": {
+      "evidence_source": "none",
+      "state": "not_tested"
+    },
+    "skill_files_present": {
+      "evidence_source": "project filesystem and static links",
+      "limitation": "does not prove Claude Code discovery or invocation",
+      "state": "available"
+    }
+  },
+  "independent_baseline": "unverified",
+  "journal": {
+    "paths": [],
+    "state": "clean"
+  },
+  "local_consistency": "valid",
+  "manifest": {
+    "kit": {
+      "distribution_sha256": "205bf1aa374968a1e0c19dd4f70f8788b61de702c3fd1a2daeffec78cda8eeac",
+      "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": "0.2.0-e2e-b"
+    },
+    "state": "schema_valid"
+  },
+  "mode": "local",
+  "operation": "doctor",
+  "project_root": "<temp-project>/project",
+  "python": {
+    "state": "available",
+    "version": "3.13.5"
+  },
+  "skills": {
+    "expected": [
+      "devflow-status",
+      "devflow-task",
+      "devflow-design-plan",
+      "devflow-implement",
+      "devflow-review",
+      "devflow-deliver",
+      "devflow-checkpoint-resume"
+    ],
+    "links": {
+      "broken": [
+        {
+          "reason": "missing",
+          "source": ".claude/skills/devflow-review/SKILL.md",
+          "target": "references/finding-dispositions.md"
+        }
+      ],
+      "state": "invalid"
+    },
+    "missing": [],
+    "present": [
+      "devflow-status",
+      "devflow-task",
+      "devflow-design-plan",
+      "devflow-implement",
+      "devflow-review",
+      "devflow-deliver",
+      "devflow-checkpoint-resume"
+    ],
+    "skill_files_present": {
+      "evidence_source": "project filesystem and static links",
+      "limitation": "does not prove Claude Code discovery or invocation",
+      "state": "available"
+    },
+    "unexpected": []
+  },
+  "writes_performed": false
+}
+
+### doctor-nested
+$ /usr/bin/python3 <temp-project>/project/.devflow/bin/devflow.py doctor --json
+(cwd <temp-project>/project/nested) -> 0
+te": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/normalize.py",
+      "role": "tool",
+      "sha256": "409386fba2c87a0c51a88f3cdab22825e2eed33c7b680cf8c90f035e590f6728",
+      "size": 18826,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/outcomes.py",
+      "role": "tool",
+      "sha256": "138a017d7256b3c0afaed6738864b9ff6257a0362b65790a3e99cbad59c9726b",
+      "size": 3119,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/ownership.py",
+      "role": "tool",
+      "sha256": "04500c29a539e211dca4c74caf13310b0485caec0e4a8d621a376514a659ba70",
+      "size": 7360,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805,
+      "state": "verified"
+    }
+  ],
+  "host": {
+    "evidence_source": "claude --version",
+    "limitation": "does not prove Skill discovery or invocation",
+    "state": "available",
+    "version": "2.1.296 (Claude Code)"
+  },
+  "host_capabilities": {
+    "claude_skill_discovery": {
+      "evidence_source": "none",
+      "state": "not_tested"
+    },
+    "launcher": {
+      "evidence_source": "running installed launcher",
+      "state": "available"
+    },
+    "shared_reference_access": {
+      "evidence_source": "none",
+      "state": "not_tested"
+    },
+    "skill_files_present": {
+      "evidence_source": "project filesystem and static links",
+      "limitation": "does not prove Claude Code discovery or invocation",
+      "state": "available"
+    }
+  },
+  "independent_baseline": "unverified",
+  "journal": {
+    "paths": [],
+    "state": "clean"
+  },
+  "local_consistency": "valid",
+  "manifest": {
+    "kit": {
+      "distribution_sha256": "205bf1aa374968a1e0c19dd4f70f8788b61de702c3fd1a2daeffec78cda8eeac",
+      "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": "0.2.0-e2e-b"
+    },
+    "state": "schema_valid"
+  },
+  "mode": "local",
+  "operation": "doctor",
+  "project_root": "<temp-project>/project",
+  "python": {
+    "state": "available",
+    "version": "3.13.5"
+  },
+  "skills": {
+    "expected": [
+      "devflow-status",
+      "devflow-task",
+      "devflow-design-plan",
+      "devflow-implement",
+      "devflow-review",
+      "devflow-deliver",
+      "devflow-checkpoint-resume"
+    ],
+    "links": {
+      "broken": [
+        {
+          "reason": "missing",
+          "source": ".claude/skills/devflow-review/SKILL.md",
+          "target": "references/finding-dispositions.md"
+        }
+      ],
+      "state": "invalid"
+    },
+    "missing": [],
+    "present": [
+      "devflow-status",
+      "devflow-task",
+      "devflow-design-plan",
+      "devflow-implement",
+      "devflow-review",
+      "devflow-deliver",
+      "devflow-checkpoint-resume"
+    ],
+    "skill_files_present": {
+      "evidence_source": "project filesystem and static links",
+      "limitation": "does not prove Claude Code discovery or invocation",
+      "state": "available"
+    },
+    "unexpected": []
+  },
+  "writes_performed": false
+}
+
+### doctor-fresh-clone
+$ /usr/bin/python3 <temp-project>/clone/.devflow/bin/devflow.py doctor --project-root <temp-project>/clone --json
+(cwd <temp-project>/clone) -> 0
+tate": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/normalize.py",
+      "role": "tool",
+      "sha256": "409386fba2c87a0c51a88f3cdab22825e2eed33c7b680cf8c90f035e590f6728",
+      "size": 18826,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/outcomes.py",
+      "role": "tool",
+      "sha256": "138a017d7256b3c0afaed6738864b9ff6257a0362b65790a3e99cbad59c9726b",
+      "size": 3119,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/ownership.py",
+      "role": "tool",
+      "sha256": "04500c29a539e211dca4c74caf13310b0485caec0e4a8d621a376514a659ba70",
+      "size": 7360,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868,
+      "state": "verified"
+    },
+    {
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805,
+      "state": "verified"
+    }
+  ],
+  "host": {
+    "evidence_source": "claude --version",
+    "limitation": "does not prove Skill discovery or invocation",
+    "state": "available",
+    "version": "2.1.296 (Claude Code)"
+  },
+  "host_capabilities": {
+    "claude_skill_discovery": {
+      "evidence_source": "none",
+      "state": "not_tested"
+    },
+    "launcher": {
+      "evidence_source": "running installed launcher",
+      "state": "available"
+    },
+    "shared_reference_access": {
+      "evidence_source": "none",
+      "state": "not_tested"
+    },
+    "skill_files_present": {
+      "evidence_source": "project filesystem and static links",
+      "limitation": "does not prove Claude Code discovery or invocation",
+      "state": "available"
+    }
+  },
+  "independent_baseline": "unverified",
+  "journal": {
+    "paths": [],
+    "state": "clean"
+  },
+  "local_consistency": "valid",
+  "manifest": {
+    "kit": {
+      "distribution_sha256": "205bf1aa374968a1e0c19dd4f70f8788b61de702c3fd1a2daeffec78cda8eeac",
+      "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": "0.2.0-e2e-b"
+    },
+    "state": "schema_valid"
+  },
+  "mode": "local",
+  "operation": "doctor",
+  "project_root": "<temp-project>/clone",
+  "python": {
+    "state": "available",
+    "version": "3.13.5"
+  },
+  "skills": {
+    "expected": [
+      "devflow-status",
+      "devflow-task",
+      "devflow-design-plan",
+      "devflow-implement",
+      "devflow-review",
+      "devflow-deliver",
+      "devflow-checkpoint-resume"
+    ],
+    "links": {
+      "broken": [
+        {
+          "reason": "missing",
+          "source": ".claude/skills/devflow-review/SKILL.md",
+          "target": "references/finding-dispositions.md"
+        }
+      ],
+      "state": "invalid"
+    },
+    "missing": [],
+    "present": [
+      "devflow-status",
+      "devflow-task",
+      "devflow-design-plan",
+      "devflow-implement",
+      "devflow-review",
+      "devflow-deliver",
+      "devflow-checkpoint-resume"
+    ],
+    "skill_files_present": {
+      "evidence_source": "project filesystem and static links",
+      "limitation": "does not prove Claude Code discovery or invocation",
+      "state": "available"
+    },
+    "unexpected": []
+  },
+  "writes_performed": false
+}
+
+### uninstall-dry-run
+$ /usr/bin/python3 <temp-project>/clone/.devflow/bin/devflow.py uninstall --project-root <temp-project>/clone --prior-source <temp-project>/dist-b --json
+(cwd <temp-project>/clone) -> 0
+tool",
+      "sha256": "0d49a652c646cecf5c5674f132b4a137754e3a84a1ed76e09bc90cadea8e1d4a",
+      "size": 10890
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/installation_init.py",
+      "role": "tool",
+      "sha256": "87053ead15160918fc6cdcbc8ab1a8789c17ee9d2019cdc661a6c23190523827",
+      "size": 7222
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/installation_manifest.py",
+      "role": "tool",
+      "sha256": "9f0d1f4d7b0be1baa3c2ed65b726201c1d027cddf601a99b874e023b49e9fdce",
+      "size": 6635
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/installation_plan.py",
+      "role": "tool",
+      "sha256": "ce361b2a33cbe8cb675f7876d4c25e3f87cdee55b7a8a1ef0628d5f9fe567c68",
+      "size": 9074
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/issues.py",
+      "role": "tool",
+      "sha256": "122ee8da7ee31cd15fbef02dfb6c1be31503dccd515223a1623e398f96a84c6d",
+      "size": 71516
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/labels.py",
+      "role": "tool",
+      "sha256": "959b4cdf6dd90f180fde703610691f00273b5dcb5b0552f68669d4f02254ac3a",
+      "size": 7991
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/lifecycle.py",
+      "role": "tool",
+      "sha256": "8ebca5a834a7861943985157df55f2f379ee687f114fed1db977765887299f80",
+      "size": 11125
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/manifest.py",
+      "role": "tool",
+      "sha256": "d919fafe7a2371ae36d6ea9f8a5a7637f3f604f715b509091a33ced88b0ec0ed",
+      "size": 21746
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/normalize.py",
+      "role": "tool",
+      "sha256": "409386fba2c87a0c51a88f3cdab22825e2eed33c7b680cf8c90f035e590f6728",
+      "size": 18826
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/outcomes.py",
+      "role": "tool",
+      "sha256": "138a017d7256b3c0afaed6738864b9ff6257a0362b65790a3e99cbad59c9726b",
+      "size": 3119
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/ownership.py",
+      "role": "tool",
+      "sha256": "04500c29a539e211dca4c74caf13310b0485caec0e4a8d621a376514a659ba70",
+      "size": 7360
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805
+    }
+  ],
+  "manifest": {
+    "action": "preserve",
+    "path": ".devflow/installation.json"
+  },
+  "operation": "uninstall",
+  "outcome": "dry_run",
+  "preserved": [
+    {
+      "action": "preserve",
+      "path": ".claude/skills/devflow-task/SKILL.md",
+      "reason": "modified or unsafe; not owned for deletion",
+      "role": "portable_skill",
+      "sha256": "07c7163d090353759c6d5549707b5524bc0e6715a5e231b1d5198c87b9a798d1",
+      "size": 15810
+    }
+  ],
+  "project_root": "<temp-project>/clone",
+  "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "version": "0.2.0-e2e-b",
+  "writes_performed": false
+}
+
+### uninstall-apply
+$ /usr/bin/python3 <temp-project>/clone/.devflow/bin/devflow.py uninstall --project-root <temp-project>/clone --prior-source <temp-project>/dist-b --apply --json
+(cwd <temp-project>/clone) -> 0
+",
+      "size": 10890
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/installation_init.py",
+      "role": "tool",
+      "sha256": "87053ead15160918fc6cdcbc8ab1a8789c17ee9d2019cdc661a6c23190523827",
+      "size": 7222
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/installation_manifest.py",
+      "role": "tool",
+      "sha256": "9f0d1f4d7b0be1baa3c2ed65b726201c1d027cddf601a99b874e023b49e9fdce",
+      "size": 6635
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/installation_plan.py",
+      "role": "tool",
+      "sha256": "ce361b2a33cbe8cb675f7876d4c25e3f87cdee55b7a8a1ef0628d5f9fe567c68",
+      "size": 9074
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/issues.py",
+      "role": "tool",
+      "sha256": "122ee8da7ee31cd15fbef02dfb6c1be31503dccd515223a1623e398f96a84c6d",
+      "size": 71516
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/labels.py",
+      "role": "tool",
+      "sha256": "959b4cdf6dd90f180fde703610691f00273b5dcb5b0552f68669d4f02254ac3a",
+      "size": 7991
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/lifecycle.py",
+      "role": "tool",
+      "sha256": "8ebca5a834a7861943985157df55f2f379ee687f114fed1db977765887299f80",
+      "size": 11125
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/manifest.py",
+      "role": "tool",
+      "sha256": "d919fafe7a2371ae36d6ea9f8a5a7637f3f604f715b509091a33ced88b0ec0ed",
+      "size": 21746
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/normalize.py",
+      "role": "tool",
+      "sha256": "409386fba2c87a0c51a88f3cdab22825e2eed33c7b680cf8c90f035e590f6728",
+      "size": 18826
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/outcomes.py",
+      "role": "tool",
+      "sha256": "138a017d7256b3c0afaed6738864b9ff6257a0362b65790a3e99cbad59c9726b",
+      "size": 3119
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/ownership.py",
+      "role": "tool",
+      "sha256": "04500c29a539e211dca4c74caf13310b0485caec0e4a8d621a376514a659ba70",
+      "size": 7360
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868
+    },
+    {
+      "action": "delete",
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805
+    }
+  ],
+  "journal": ".devflow/installation.pending.json",
+  "manifest": {
+    "action": "preserve",
+    "path": ".devflow/installation.json"
+  },
+  "manifest_preserved": true,
+  "operation": "uninstall",
+  "outcome": "partial_success",
+  "preserved": [
+    {
+      "action": "preserve",
+      "path": ".claude/skills/devflow-task/SKILL.md",
+      "reason": "modified or unsafe; not owned for deletion",
+      "role": "portable_skill",
+      "sha256": "07c7163d090353759c6d5549707b5524bc0e6715a5e231b1d5198c87b9a798d1",
+      "size": 15810
+    }
+  ],
+  "project_root": "<temp-project>/clone",
+  "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "version": "0.2.0-e2e-b",
+  "writes_performed": true
+}
+
+### verify-a
+$ /usr/bin/python3 -m devflow distribution verify --root <temp-project>/dist-a --version 0.2.0-e2e-a --source-commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --json
+(cwd <repo>) -> 0
+devflow/installation_apply.py",
+      "role": "tool",
+      "sha256": "6f501ab9904b13b6231bd7f4a0e8237d1de891ebd81e3b3ebdfdca091ce5afa5",
+      "size": 17175
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_cli.py",
+      "role": "tool",
+      "sha256": "af133f9aabbbef9a448d80b0895c53e159720613eab5b7ae7530569365819d90",
+      "size": 9732
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_contract.py",
+      "role": "tool",
+      "sha256": "d0faffbed86f894f01d072e568dd88365a9786bf43b9d79a2e9768a676bcba43",
+      "size": 12088
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_doctor.py",
+      "role": "tool",
+      "sha256": "ff2beff1bd2e9dc312c629030ef1c798ba0771667cb416d48b603c364570359f",
+      "size": 10592
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_fs.py",
+      "role": "tool",
+      "sha256": "0d49a652c646cecf5c5674f132b4a137754e3a84a1ed76e09bc90cadea8e1d4a",
+      "size": 10890
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_init.py",
+      "role": "tool",
+      "sha256": "87053ead15160918fc6cdcbc8ab1a8789c17ee9d2019cdc661a6c23190523827",
+      "size": 7222
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_manifest.py",
+      "role": "tool",
+      "sha256": "9f0d1f4d7b0be1baa3c2ed65b726201c1d027cddf601a99b874e023b49e9fdce",
+      "size": 6635
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_plan.py",
+      "role": "tool",
+      "sha256": "ce361b2a33cbe8cb675f7876d4c25e3f87cdee55b7a8a1ef0628d5f9fe567c68",
+      "size": 9074
+    },
+    {
+      "path": ".devflow/kit/devflow/issues.py",
+      "role": "tool",
+      "sha256": "122ee8da7ee31cd15fbef02dfb6c1be31503dccd515223a1623e398f96a84c6d",
+      "size": 71516
+    },
+    {
+      "path": ".devflow/kit/devflow/labels.py",
+      "role": "tool",
+      "sha256": "959b4cdf6dd90f180fde703610691f00273b5dcb5b0552f68669d4f02254ac3a",
+      "size": 7991
+    },
+    {
+      "path": ".devflow/kit/devflow/lifecycle.py",
+      "role": "tool",
+      "sha256": "8ebca5a834a7861943985157df55f2f379ee687f114fed1db977765887299f80",
+      "size": 11125
+    },
+    {
+      "path": ".devflow/kit/devflow/manifest.py",
+      "role": "tool",
+      "sha256": "d919fafe7a2371ae36d6ea9f8a5a7637f3f604f715b509091a33ced88b0ec0ed",
+      "size": 21746
+    },
+    {
+      "path": ".devflow/kit/devflow/normalize.py",
+      "role": "tool",
+      "sha256": "409386fba2c87a0c51a88f3cdab22825e2eed33c7b680cf8c90f035e590f6728",
+      "size": 18826
+    },
+    {
+      "path": ".devflow/kit/devflow/outcomes.py",
+      "role": "tool",
+      "sha256": "138a017d7256b3c0afaed6738864b9ff6257a0362b65790a3e99cbad59c9726b",
+      "size": 3119
+    },
+    {
+      "path": ".devflow/kit/devflow/ownership.py",
+      "role": "tool",
+      "sha256": "04500c29a539e211dca4c74caf13310b0485caec0e4a8d621a376514a659ba70",
+      "size": 7360
+    },
+    {
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648
+    },
+    {
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266
+    },
+    {
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980
+    },
+    {
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868
+    },
+    {
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805
+    }
+  ],
+  "root": "<temp-project>/dist-a",
+  "schema": "devflow.distribution/v1",
+  "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "version": "0.2.0-e2e-a"
+}
+
+### verify-b
+$ /usr/bin/python3 -m devflow distribution verify --root <temp-project>/dist-b --version 0.2.0-e2e-b --source-commit bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb --json
+(cwd <repo>) -> 0
+devflow/installation_apply.py",
+      "role": "tool",
+      "sha256": "6f501ab9904b13b6231bd7f4a0e8237d1de891ebd81e3b3ebdfdca091ce5afa5",
+      "size": 17175
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_cli.py",
+      "role": "tool",
+      "sha256": "af133f9aabbbef9a448d80b0895c53e159720613eab5b7ae7530569365819d90",
+      "size": 9732
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_contract.py",
+      "role": "tool",
+      "sha256": "d0faffbed86f894f01d072e568dd88365a9786bf43b9d79a2e9768a676bcba43",
+      "size": 12088
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_doctor.py",
+      "role": "tool",
+      "sha256": "ff2beff1bd2e9dc312c629030ef1c798ba0771667cb416d48b603c364570359f",
+      "size": 10592
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_fs.py",
+      "role": "tool",
+      "sha256": "0d49a652c646cecf5c5674f132b4a137754e3a84a1ed76e09bc90cadea8e1d4a",
+      "size": 10890
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_init.py",
+      "role": "tool",
+      "sha256": "87053ead15160918fc6cdcbc8ab1a8789c17ee9d2019cdc661a6c23190523827",
+      "size": 7222
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_manifest.py",
+      "role": "tool",
+      "sha256": "9f0d1f4d7b0be1baa3c2ed65b726201c1d027cddf601a99b874e023b49e9fdce",
+      "size": 6635
+    },
+    {
+      "path": ".devflow/kit/devflow/installation_plan.py",
+      "role": "tool",
+      "sha256": "ce361b2a33cbe8cb675f7876d4c25e3f87cdee55b7a8a1ef0628d5f9fe567c68",
+      "size": 9074
+    },
+    {
+      "path": ".devflow/kit/devflow/issues.py",
+      "role": "tool",
+      "sha256": "122ee8da7ee31cd15fbef02dfb6c1be31503dccd515223a1623e398f96a84c6d",
+      "size": 71516
+    },
+    {
+      "path": ".devflow/kit/devflow/labels.py",
+      "role": "tool",
+      "sha256": "959b4cdf6dd90f180fde703610691f00273b5dcb5b0552f68669d4f02254ac3a",
+      "size": 7991
+    },
+    {
+      "path": ".devflow/kit/devflow/lifecycle.py",
+      "role": "tool",
+      "sha256": "8ebca5a834a7861943985157df55f2f379ee687f114fed1db977765887299f80",
+      "size": 11125
+    },
+    {
+      "path": ".devflow/kit/devflow/manifest.py",
+      "role": "tool",
+      "sha256": "d919fafe7a2371ae36d6ea9f8a5a7637f3f604f715b509091a33ced88b0ec0ed",
+      "size": 21746
+    },
+    {
+      "path": ".devflow/kit/devflow/normalize.py",
+      "role": "tool",
+      "sha256": "409386fba2c87a0c51a88f3cdab22825e2eed33c7b680cf8c90f035e590f6728",
+      "size": 18826
+    },
+    {
+      "path": ".devflow/kit/devflow/outcomes.py",
+      "role": "tool",
+      "sha256": "138a017d7256b3c0afaed6738864b9ff6257a0362b65790a3e99cbad59c9726b",
+      "size": 3119
+    },
+    {
+      "path": ".devflow/kit/devflow/ownership.py",
+      "role": "tool",
+      "sha256": "04500c29a539e211dca4c74caf13310b0485caec0e4a8d621a376514a659ba70",
+      "size": 7360
+    },
+    {
+      "path": ".devflow/kit/devflow/redact.py",
+      "role": "tool",
+      "sha256": "83c082a100bbe7f283782e3c52e532ddd0e56460cec45d2927d1cf595f999998",
+      "size": 1648
+    },
+    {
+      "path": ".devflow/kit/devflow/resume.py",
+      "role": "tool",
+      "sha256": "7a46653ec5dd9e0873f59460d10a516dc7b29472db175459698d2127306219e5",
+      "size": 30266
+    },
+    {
+      "path": ".devflow/kit/devflow/status.py",
+      "role": "tool",
+      "sha256": "e45bdf024a3e8d58476e6ff0684b29d099b4136cd9bbab8e2435a259f131eefe",
+      "size": 39980
+    },
+    {
+      "path": ".devflow/kit/devflow/transport.py",
+      "role": "tool",
+      "sha256": "5b2bf6e99699366f0270074ffbc1aed4c71418649b81e9d74749777b1f2d195b",
+      "size": 32868
+    },
+    {
+      "path": ".devflow/kit/devflow/write_safety.py",
+      "role": "tool",
+      "sha256": "3de07f5590df966ef8641c6bb56782eb7b2178daecfe5ba709f1c70de0975140",
+      "size": 12805
+    }
+  ],
+  "root": "<temp-project>/dist-b",
+  "schema": "devflow.distribution/v1",
+  "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "version": "0.2.0-e2e-b"
+}
+

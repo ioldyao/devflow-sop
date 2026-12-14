@@ -167,7 +167,7 @@ python3 -m devflow install --project-root <path> --source <dist-dir> --version <
 
 # installed project
 python3 .devflow/bin/devflow.py init --project-root <path> [--template | --repository owner/name --integration-branch <branch> --lifecycle-authority native_status|labels --classification-mode native_fields|labels ...] [--dry-run|--authorize-config]
-python3 .devflow/bin/devflow.py doctor [--project-root <path>] [--online] [--json]
+python3 .devflow/bin/devflow.py doctor [--project-root <path>] [--online] [--baseline <distribution.json>] [--json]
 python3 .devflow/bin/devflow.py upgrade --project-root <path> --source <dist-dir> --version <version> --source-commit <40-hex> --prior-source <dist-dir>|--prior-inventory <path> [--dry-run|--apply]
 python3 .devflow/bin/devflow.py uninstall --project-root <path> --prior-source <dist-dir>|--prior-inventory <path> [--dry-run|--apply]
 ```
@@ -305,7 +305,7 @@ Static link validity and actual Claude Code discovery/access are distinct. Disk 
 
 ## 8. Outcomes, init, and error classes
 
-Operations report `confirmed_success`, `confirmed_failure`, `partial_success`, or `unknown`, plus path-level states. Success means every requested postcondition is re-read and verified. A blocked preflight with no mutation is confirmed failure/refusal. Mixed durable state is partial; unreadable/attributable state is unknown. Stable errors include `INSTALL_CONFLICT`, `INSTALL_MANIFEST_INVALID`, `INSTALL_SCHEMA_UNSUPPORTED`, `INSTALL_SOURCE_UNVERIFIED`, `INSTALL_PATH_UNSAFE`, `INSTALL_PARTIAL`, `INSTALL_RECOVERY_REQUIRED`, `INSTALL_METADATA_INVALID`, `CONFIG_EXISTS`, `CONFIG_INVALID`, `CONFIG_TEMPLATE_REQUIRED`, `TOOL_UNAVAILABLE`, `UNSUPPORTED_HOST`, and existing general errors where appropriate. Error output contains paths and safe reason codes, not file contents/secrets.
+Operations report `confirmed_success`, `confirmed_failure`, `partial_success`, or `unknown`, plus path-level states. Success means every requested postcondition is re-read and verified. A blocked preflight with no mutation is confirmed failure/refusal. Mixed durable state is partial; unreadable/attributable state is unknown. Stable errors include `INSTALL_CONFLICT`, `INSTALL_MANIFEST_INVALID`, `INSTALL_SCHEMA_UNSUPPORTED`, `INSTALL_SOURCE_UNVERIFIED`, `INSTALL_PATH_UNSAFE`, `INSTALL_PARTIAL`, `INSTALL_RECOVERY_REQUIRED`, `INSTALL_JOURNAL_INVALID`, `INSTALL_METADATA_INVALID`, `CONFIG_EXISTS`, `CONFIG_INVALID`, `CONFIG_TEMPLATE_REQUIRED`, `TOOL_UNAVAILABLE`, `UNSUPPORTED_HOST`, and existing general errors where appropriate. Error output contains paths and safe reason codes, not file contents/secrets.
 
 Init outcomes are separate: `template_created` (incomplete, `initialized: false`), `configured` (validated with existing `validate_config`, `initialized: true`), `refused_existing` (`CONFIG_EXISTS`), and `refused_invalid_input`. A template is never reported as initialized.
 
