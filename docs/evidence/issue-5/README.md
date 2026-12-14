@@ -5,8 +5,9 @@ Status: **local and isolated filesystem evidence; no real user project, global h
 - Design review HEAD: `14e060cfd668d01797d60dacb388e4f54b67faed`
 - Design closeout commit: `18606d85fe000c67cdf6373c15c98bb7a97040be`
 - Implementation and P1–P8 safety commit: `965468a1657fa6e098b55d3c0b97d65849a6c144`
-- Final P1–P8 reviewer-fix commit: `caa1a0f841b9d7ff20335bd5b28de8f218d51f3c`
-- Independent review: BLOCK at `e66a26a09ae89965f0f391d0f0528fdb522a3826`; findings addressed at `81e3bc2d968d0a3a73240dff10f99015d47803e8` and `caa1a0f`
+- Final P1–P8 reviewer-fix commit: `184ce3614ff2b606ac2274c7358492b7da58935b`
+- Independent review 1: BLOCK at `e66a26a09ae89965f0f391d0f0528fdb522a3826`; findings addressed at `81e3bc2d968d0a3a73240dff10f99015d47803e8` and `caa1a0f`
+- Independent review 2: PASS at `1a57c5c41c40c417dc075221e56a9a9ad3f2a5d2`; residual hardening applied at `184ce36`
 - Environment: Linux/WSL2, Python 3.13.5, Git 2.47.3, `gh` 2.46.0, Claude Code 2.1.296
 - Python 3.10: **not available** on this host; no Python 3.10 execution is claimed.
 
@@ -15,10 +16,10 @@ Status: **local and isolated filesystem evidence; no real user project, global h
 | File | Contents |
 |---|---|
 | `unittest.log` | Historical full run: 448 tests, `OK` |
-| `unittest-final.log` | Final full `python3 -m unittest discover -s tests -v` at `caa1a0f`: 472 tests, `OK` |
+| `unittest-final.log` | Final full `python3 -m unittest discover -s tests -v` at `184ce36`: 473 tests, `OK` |
 | `e2e-summary.json` | Historical machine-readable isolated lifecycle summary |
 | `e2e-commands.log` | Historical commands, cwd, exit codes, and captured output |
-| `e2e-final-summary.json` | Final isolated lifecycle summary at `caa1a0f` |
+| `e2e-final-summary.json` | Final isolated lifecycle summary at `184ce36` |
 | `e2e-final-commands.log` | Final commands, cwd, exit codes, and captured output (large build listings truncated; key fields in the summary) |
 | `host-probe.txt` | Isolated Claude Code project Skill discovery/reference-access probe |
 
@@ -46,16 +47,16 @@ These are local fixed-build digests, not release signatures or publisher attesta
 
 Final exact-commit host-probe distribution: `0.2.0-i5-final3`, digest `24a49fa903ec7c998214aca6a108a786768cbb88644649863b19d793bd1c9e88`.
 
-## Final exact-commit lifecycle (`caa1a0f`)
+## Final exact-commit lifecycle (`184ce36`)
 
-The final harness cloned the repository locally to a new temporary directory, detached at `caa1a0f841b9d7ff20335bd5b28de8f218d51f3c`, and built both distributions from that clone. The second revision is a disposable commit inside the clone, not a repository change.
+The final harness cloned the repository locally to a new temporary directory, detached at `184ce3614ff2b606ac2274c7358492b7da58935b`, and built both distributions from that clone. The second revision is a disposable commit inside the clone, not a repository change.
 
-- A: `0.2.0-final-a`, digest `97b16e42bf3c7d806adcdb98d601ecd1a75bfbd4690c401d680c20331e0d5130`
-- B: `0.2.0-final-b`, digest `76859209a681a268aa634c9cdce3dfd15c1e3c29615e57b3474e698f8b9969a2`, source commit `dfd32526be9a5d2168142e01c601735389e82375`
+- A: `0.2.0-final-a`, digest `c7d3d33189cdc9dcbed6bd8b84dd0ac88ca7364cfa6618dbdd75c9335ea6165b`
+- B: `0.2.0-final-b`, digest `f783b9d95e307394a3c7f33394150bf8f2e9cef88875f917633c2216ca729061`, source commit `e44f42e281d9a3a8f74af3e98804a9282e735206`
 
 Result: install with the expected digest pin `confirmed_success`; installed launcher Doctor `local_consistency: valid` with seven Skills and valid static links; nested-directory launcher resolved the project root; template init dry run wrote nothing (`initialized: false`); upgrade to B `confirmed_success` with `baseline_scope: independent`; Doctor `valid` at B; fresh Git clone of the vendored project `valid`; uninstall with one user-modified Skill `partial_success` preserving the file plus manifest/journal, then explicit `--resume-journal` completion `confirmed_success`; empty managed directories and `.devflow` preserved; user file unchanged; no project `__pycache__`.
 
-The full command log and 472-test log accompany this record; `python3 -m compileall -q devflow tests` exited 0 at the same HEAD. These remain local isolated results.
+The full command log and 473-test log accompany this record; `python3 -m compileall -q devflow tests` exited 0 at the same HEAD. These remain local isolated results.
 
 ## Test coverage highlights
 
