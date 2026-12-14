@@ -83,8 +83,8 @@ Rules:
 - `schema` is exactly `devflow.distribution/v1`; `version` and full `source_commit` are required and are the release pin.
 - `files` is sorted by normalized `path`, unique by exact and case-folded path, bounded to 2,000 records / 16 MiB aggregate declared size, and contains only allowed roles.
 - The inventory does not list itself. `distribution.json` is governed by the digest in the Installation Manifest and the distribution directory's own base hash; no self-hash is attempted.
-- `distribution.json` must not list project config, installation manifests/journals, caches, credentials, task artifacts, Git metadata, symlinks, or files outside the approved roots.
-- The distribution builder refuses to build when the payload contains an unexpected path, a symlink/special file, a credential-like or machine-specific path, or a missing required root file. It records observed bytes, not a second source copy.
+- `distribution.json` must not list project config, installation manifests/journals, caches, credential/token-like content, task artifacts, Git metadata, symlinks, or files outside the approved roots. Credential scanning is pattern-based and is not a proof that no secret exists.
+- The distribution builder refuses to build when the payload contains an unexpected path, a symlink/special file, a hidden path, a cache/credential-like extension, non-UTF-8 content, a known credential/token pattern, or a missing required root file. It records observed bytes, not a second source copy.
 
 Role mapping:
 
@@ -145,7 +145,7 @@ python3 -m devflow distribution build --root <source-root> --output <dist-dir> -
 python3 -m devflow distribution verify --root <dist-dir> --version <version> --source-commit <40-hex> [--distribution-sha256 <digest>]
 ```
 
-`build` requires `--root` to be the Git repository root and `--source-commit` to equal the checked-out `HEAD`. It reads the exact blob tree via `git ls-tree`/`git cat-file`, rejects symlinks/gitlinks/special files and paths outside the approved payload allowlist, and never copies the working tree. Payload file count and aggregate declared size are bounded before blob contents are read. Uncommitted or untracked payload changes cannot enter a fixed-revision distribution. The builder writes `METADATA.json` and the deterministic `distribution.json`, then runs the same verification used by install. It never downloads, executes remote scripts, publishes, or trusts a moving branch. `--allow-dirty` is removed; there is no dirty-build mode.
+`build` requires `--root` to be the Git repository root and `--source-commit` to equal the checked-out `HEAD`. It reads the exact blob tree via `git ls-tree`/`git cat-file`, rejects symlinks/gitlinks/special files and paths outside the approved payload allowlist, and never copies the working tree. Payload paths are limited to Python tools, Markdown Skills/references, `LICENSE`, and notices; hidden paths, non-UTF-8 content, and cache/credential-like extensions are refused. Payload file count and aggregate declared size are bounded before blob contents are read. Uncommitted or untracked payload changes cannot enter a fixed-revision distribution. The builder writes `METADATA.json` and the deterministic `distribution.json`, then runs the same verification used by install. It never downloads, executes remote scripts, publishes, or trusts a moving branch. `--allow-dirty` is removed; there is no dirty-build mode.
 
 `verify` checks schema, path/role policy, hashes/sizes, forbidden content, required files, and that the inventory digest and source/version match the caller's pin. It does not prove the source commit on GitHub; that requires a separately authorized checkout/revision check.
 

@@ -49,6 +49,7 @@ class ContractTests(unittest.TestCase):
             ".devflow/installation.json",
             ".devflow/installation.pending.json",
             ".claude/skills",
+            ".claude/skills/devflow-status/tool.py",
             ".git/config",
         ):
             with self.subTest(path=path), self.assertRaises(DevflowError):
@@ -209,6 +210,26 @@ class DistributionTests(unittest.TestCase):
         source, commit = make_git_source(self.temp, "source-bad-path", mutate)
         with self.assertRaises(DevflowError):
             build_distribution(source, self.temp / "dist-bad-path", "0.0.7-test", commit)
+
+    def test_build_rejects_cache_credential_and_binary_payloads(self) -> None:
+        cases = (
+            ("leak-pem", "skills/devflow-status/leaked.pem", b"-----BEGIN RSA PRIVATE KEY-----\n"),
+            ("leak-bin", "skills/devflow-status/payload.bin", b"\x00ghp_" + b"a" * 30),
+            ("leak-pyc", "skills/devflow-status/__pycache__/payload.pyc", b"\x00\x01binary"),
+            ("leak-cache-md", "skills/devflow-status/__pycache__/payload.md", b"cached markdown\n"),
+            ("leak-utf8", "skills/devflow-status/notes.md", b"\xff\xfe\x00not utf-8"),
+            ("leak-hidden", "skills/devflow-status/.env.md", b"ghp_" + b"a" * 30),
+        )
+        for name, relative, content in cases:
+            def mutate(source: Path, relative: str = relative, content: bytes = content) -> None:
+                target = source / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(content)
+
+            with self.subTest(name=name):
+                source, commit = make_git_source(self.temp, "source-" + name, mutate)
+                with self.assertRaises(DevflowError):
+                    build_distribution(source, self.temp / ("dist-" + name), "0.0.10-test", commit)
 
     def test_build_enforces_payload_caps_before_reading_blobs(self) -> None:
         from unittest.mock import patch

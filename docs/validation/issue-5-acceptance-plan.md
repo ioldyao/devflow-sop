@@ -227,7 +227,7 @@ Implementing commit evidence is recorded under [`../evidence/issue-5/`](../evide
 
 | Layer | Result |
 |---|---|
-| Compileall + full unittest | 474 tests, `OK`, Python 3.13.5 |
+| Compileall + full unittest | 475 tests, `OK`, Python 3.13.5 |
 | Distribution build/verify | Two fixed local distributions; hash/path/role verification passed |
 | Install dry-run/apply | Dry-run created nothing; apply `confirmed_success`; 69 files verified |
 | Launcher | Installed launcher ran from root, nested directory, explicit other target; no `PYTHONPATH` |
@@ -275,5 +275,8 @@ A01–A28 statuses remain unchanged.
 | P-24 | `--dry-run` combined with `--apply` / `--authorize-config` | Refused; dry-run remains the default |
 | P-25 | Hardlinked payload file | Doctor reports invalid; uninstall preserves it |
 | P-26 | Source payload over file/size caps | Build refuses before reading blob contents |
+| P-27 | Cache/credential-like or non-text source payload | `.pem`/`.bin`/`__pycache__`/binary/non-UTF-8/known token patterns are refused; only `.py` tools and `.md` Skills/references are accepted |
+| P-28 | Non-`.md` file under an installed Skill | Distribution/installation path policy refuses it |
+| P-29 | Hidden/cache path or known token/private-key marker | Build refuses before publication; scanner is not exhaustive secret detection |
 
 These are local deterministic checks; they do not change A01–A28.

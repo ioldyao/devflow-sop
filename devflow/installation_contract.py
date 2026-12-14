@@ -161,7 +161,7 @@ def role_for_path(path: str) -> str | None:
         return "metadata"
     if path.startswith(".devflow/kit/devflow/") and path.endswith(".py"):
         return "tool"
-    if path.startswith(".claude/skills/devflow-"):
+    if path.startswith(".claude/skills/devflow-") and path.endswith(".md"):
         return "portable_skill"
     if path.startswith(".claude/skills/_shared/references/") and path.endswith(".md"):
         return "shared_reference"

@@ -55,15 +55,18 @@ from .installation_fs import safe_join
 SECRET_PATTERNS = (
     re.compile(r"ghp_[A-Za-z0-9]{20,}"),
     re.compile(r"github_pat_[A-Za-z0-9_]{20,}"),
+    re.compile(r"AKIA[0-9A-Z]{16}"),
+    re.compile(r"sk-[A-Za-z0-9]{20,}"),
+    re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"),
     re.compile(r"-----BEGIN (?:RSA |OPENSSH |EC |PGP )?PRIVATE KEY-----"),
 )
 
 
 def _reject_secret_content(path: Path, relative: str) -> None:
-    if path.suffix.lower() not in {".py", ".md", ".json", ".txt", ""}:
-        return
     try:
-        text = path.read_text(encoding="utf-8", errors="ignore")
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "distribution payload is not UTF-8 text", {"path": relative}) from exc
     except OSError as exc:
         raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "distribution file is unreadable", {"path": relative}) from exc
     for pattern in SECRET_PATTERNS:
@@ -139,6 +142,8 @@ def _resolve_git_source(root: Path, source_commit: str) -> list[tuple[str, bytes
         if size < 0:
             raise DevflowError(INSTALL_SOURCE_UNVERIFIED, "source blob size is invalid", {"path": path})
         _validate_path_components(path)
+        if any(part == "__pycache__" or part.startswith(".") for part in path.split("/")):
+            raise DevflowError(INSTALL_PATH_UNSAFE, "source payload contains a cache or hidden path", {"path": path})
         installed = _installed_path_for_source(path)
         if installed is None:
             if path.startswith("devflow/") or path.startswith("skills/"):
@@ -169,9 +174,9 @@ def _installed_path_for_source(path: str) -> str | None:
         return ".devflow/bin/devflow.py"
     if path.startswith("devflow/") and path.count("/") == 1 and path.endswith(".py"):
         return ".devflow/kit/" + path
-    if path.startswith("skills/devflow-"):
+    if path.startswith("skills/devflow-") and path.endswith(".md"):
         return ".claude/" + path
-    if path.startswith("skills/_shared/references/"):
+    if path.startswith("skills/_shared/references/") and path.endswith(".md"):
         return ".claude/" + path
     return None
 
