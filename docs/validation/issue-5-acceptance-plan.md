@@ -1,6 +1,6 @@
 # Issue #5 — acceptance plan (proposal)
 
-Status: **Not executed.** This plan defines future evidence for the portable installation design. It does not change A01–A28 statuses, does not authorize implementation, and does not claim Claude Code or host compatibility.
+Status: **Design closeout approved 2026-12-14; execution pending implementation.** This plan defines evidence for the portable installation design and implementation. It does not change A01–A28 statuses and does not claim Claude Code or host compatibility until the named evidence exists.
 
 - Design: [`../specs/issue-5-portable-installation-design.md`](../specs/issue-5-portable-installation-design.md)
 - Manifest schema: [`../specs/issue-5-installation-manifest-schema.md`](../specs/issue-5-installation-manifest-schema.md)
@@ -30,16 +30,25 @@ Status: **Not executed.** This plan defines future evidence for the portable ins
 | Coexistence | K | No | Report-only behavior with bounded, explicitly identified third-party presence |
 | Real clean-host E2E | E | No | Full MVP acceptance; Issue #6, not this plan |
 
-## 3. Design-phase checks (this round)
+## 3. Design-closeout checks (I1–I9)
 
 | ID | Check | Pass condition |
 |---|---|---|
-| D-01 | Document links | Every relative Markdown link in Issue #5 documents resolves |
-| D-02 | A-status preservation | `docs/validation/acceptance.md` A01–A28 table is byte-identical to baseline |
-| D-03 | Scope/diff | Only authorized design/plan/tracker files changed; no production code, installer, or host settings |
-| D-04 | Secret scan | No token, credential, private path, or machine-specific absolute path added |
-| D-05 | Separation wording | Design consistently distinguishes Task Manifest, Installation Manifest, project config, and task docs |
-| D-06 | No unsupported claims | Documents do not claim installer completion, host support, or A-scenario passes |
+| D-01 | Document links | Every relative Markdown link resolves |
+| D-02 | A-status preservation | A01–A28 table remains unchanged |
+| D-03 | Scope | Design closeout is separate from implementation commit; changes stay in authorized files |
+| D-04 | Secret/path scan | No tokens, credentials, machine-specific paths, or caches added |
+| D-05 | Task/Installation/config separation | No duplicated task state or project config ownership |
+| D-06 | No unsupported claims | Host/installer/A-scenario claims match actual evidence |
+| D-07 | I1 invocation | Source and installed launcher forms share one Skills contract; subprocess verified |
+| D-08 | I2 distribution | Deterministic inventory/build/bootstrap pin, no circular digest or release dependency |
+| D-09 | I3 independent baseline | Prior inventory explicitly supplied or upgrade/uninstall stop |
+| D-10 | I4 journal attribution | Plan/hash alone cannot establish operation ownership |
+| D-11 | I5 filesystem semantics | No-clobber create survives post-preflight race; replacement residual race disclosed |
+| D-12 | I6 init | Template vs configured mode, existing validator and observed facts used |
+| D-13 | I7 Doctor | Local no-write; explicit online read-only reuses existing capabilities |
+| D-14 | I8 host validation | Isolated checks or exact limitation recorded; Issue #6 boundary preserved |
+| D-15 | I9 legal/cache | License/notice/metadata distributed; no pycache/cache cleanup side effects |
 
 ## 4. Schema and unit checks
 
@@ -60,6 +69,15 @@ Status: **Not executed.** This plan defines future evidence for the portable ins
 | U-13 | Portable Skill frontmatter | Installed canonical Skills retain only Agent Skills portable fields |
 | U-14 | Link contract | All seven Skills and `_shared/references/` static links resolve in the installed layout |
 | U-15 | Journal bounds | Pending journal schema/size/path/state rules enforced; journal never alone grants ownership |
+| U-16 | Distribution inventory | `devflow.distribution/v1` deterministic bytes; version/source pin; required roles/files; no self-hash |
+| U-17 | Distribution build/verify | Canonical source to `dist/`; exact payload only; byte-identical rebuild; verify catches missing/extra/hash/role/path errors |
+| U-18 | License/notice/metadata | MIT LICENSE, notices, `METADATA.json` present, inventoried, hash-verified, and uninstallable |
+| U-19 | Baseline scope | Local consistency and independent baseline reported separately; missing prior baseline stops upgrade/uninstall |
+| U-20 | Journal attribution | `planned`/`attempted`/`created_confirmed`/`unknown` distinct; plan+hash never equals ownership |
+| U-21 | No-clobber semantics | Create uses link/O_EXCL; target appearing after preflight is not overwritten; replace only verified owned path |
+| U-22 | Invocation contract | Installed launcher commands and source `python3 -m devflow` documented once; no second Skills tree |
+| U-23 | Python cache safety | Launcher/read-only operations do not create target `__pycache__`; no cache ownership or recursive deletion |
+| U-24 | Init modes | Template reports incomplete; configured validation reuses existing schema; no guessed identity/branch/authority |
 
 ## 5. Temporary project filesystem scenarios
 
@@ -95,6 +113,16 @@ Create a fresh temporary directory containing a minimal project root. Copy fixtu
 | F-26 | Ambiguous/no project root | Clear refusal; no guessed target |
 | F-27 | Python below minimum | Clear version refusal before tool logic |
 | F-28 | Git advisory only | Ignored/untracked installed files reported read-only; no `.gitignore`/stage/commit change |
+| F-29 | Distribution build from source | Fixed version/source commit produces installable `dist/`; verify passes; no release artifact required |
+| F-30 | Install from built distribution | Actual launcher runs after install from a different cwd and from a subdirectory |
+| F-31 | Template init | Incomplete template written; `initialized: false`; no config.json created |
+| F-32 | Configured init | Real read-only repository facts produce config accepted by existing `validate_config`; no GitHub mutation |
+| F-33 | Doctor local vs online | Local mode performs no network/write; online mode reuses read-only identity/capability and reports scope |
+| F-34 | Prior baseline required | Upgrade/uninstall without `--prior-source`/`--prior-inventory` stop; project-local baseline is labeled, not independent |
+| F-35 | Obsolete owned file | Upgrade deletion only after verified prior hash/inventory and explicit preview; modified obsolete file preserved |
+| F-36 | License/notice preservation | Installed LICENSE/notices/metadata verify; uninstall removes only verified owned copies |
+| F-37 | No target pycache | Dry-run, Doctor, install/upgrade/uninstall do not create target `__pycache__` |
+| F-38 | Fixed-version second distribution | Upgrade to a second built version; both pins are explicit and old/new files reconcile |
 
 ## 6. Failure injection and recovery
 
@@ -114,6 +142,9 @@ Inject failure before/after each payload copy, metadata write, manifest replacem
 | X-10 | Retry with different selected pin | Refused; same-pin/idempotent reconciliation only |
 | X-11 | Journal path added to manifest by hand | Inventory/role rejection; never treated as ownership |
 | X-12 | Verification unavailable after write | `unknown`, not success; retain evidence; no cleanup guess |
+| X-13 | Interrupted between create and journal completion | `attempted` + matching bytes remains `unknown`; preserved, not adopted/deleted |
+| X-14 | Journal says `created_confirmed` but bytes/pin differ | Conflict/unknown; preserve; no resume or cleanup claim |
+| X-15 | Obsolete-file deletion interrupted | Remaining manifest/baseline evidence retained; only verified removals reported; retry requires explicit preview |
 
 No test may claim cross-file atomicity, automatic rollback, or complete recovery without verifying each listed path.
 
@@ -131,6 +162,8 @@ Use a new temporary Git repository/clone pair containing only the installed proj
 | C-06 | Old machine launcher path absent | No dependency on it; project-local launcher/package works |
 | C-07 | Config intentionally versioned vs not | Installer modifies neither; Doctor only reports presence/validity |
 | C-08 | Task Manifest/task docs present | Installer/doctor/uninstall never own, rewrite, or remove them |
+| C-09 | Old source checkout removed | Reinstall works from committed vendored copy or explicit fixed distribution/pin; no old absolute path |
+| C-10 | Two fixed versions | Build/retain two source-pinned fixture distributions; upgrade and rollback reporting never infer moving latest |
 
 ## 8. Claude Code host behavior scenarios
 
@@ -146,6 +179,8 @@ Only after separate implementation/installation authorization. Use a disposable 
 | H-06 | Unavailable/unknown host facts | Doctor reports unknown/not tested; no compatibility claim |
 | H-07 | Personal/unknown Skill shadowing | Only bounded observable scope reported; absent evidence remains unknown |
 | H-08 | Reinstall/reload | No duplicate/ambiguous Skill instances within project scope |
+| H-09 | Installed tool invocation | Seven installed Skills reference the launcher contract; a representative command runs from the installed project |
+| H-10 | Isolated discovery limits | If an isolated host cannot be used, record the exact restriction and do not claim discovery/trigger compatibility |
 
 H-03/H-04 evidence is required before claiming Claude Code host validation. A disk/link test alone cannot satisfy these rows. H rows do not mark A11/A21 or A01 accepted.
 

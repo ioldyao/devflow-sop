@@ -25,7 +25,7 @@ Read-only status skill for the Issue #2 Slice A tools. It must not create, updat
 2. For a project overview:
 
    ```bash
-   python3 -m devflow status --config <path> --json
+   python3 .devflow/bin/devflow.py status --config <path> --json
    ```
 
    Report open issues, lifecycle groups, known/unknown classifications, blockers, open PRs, assignees, and pagination completeness. The overview deliberately does not deep-query every issue.
@@ -33,8 +33,8 @@ Read-only status skill for the Issue #2 Slice A tools. It must not create, updat
 3. For one issue:
 
    ```bash
-   python3 -m devflow capabilities --config <path> --sample-issue <number> --json
-   python3 -m devflow status --config <path> --issue <number> --json
+   python3 .devflow/bin/devflow.py capabilities --config <path> --sample-issue <number> --json
+   python3 .devflow/bin/devflow.py status --config <path> --issue <number> --json
    ```
 
 4. Report these separately:
@@ -99,3 +99,7 @@ If `--repo` intentionally differs from the configured policy, the CLI refuses po
 - No scope broadening.
 - Remote URLs and error text are sanitized before output; do not reconstruct credentials.
 - If the user asks for an update, hand off to `devflow-task` and require explicit authorization; do not perform the write from this Skill.
+
+## Tool invocation
+
+See [the shared invocation contract](../_shared/references/tool-invocation.md). In an installed project use `python3 .devflow/bin/devflow.py`; in the canonical devflow-sop source checkout use `python3 -m devflow` with the same arguments.

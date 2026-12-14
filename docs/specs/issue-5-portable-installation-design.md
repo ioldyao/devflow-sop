@@ -1,6 +1,6 @@
 # Issue #5 — portable project-local installation design
 
-Status: **Detailed design proposal; implementation not authorized.** This document records the selected Issue #5 direction and the module-level installation contract. It does not claim installer implementation, host acceptance, or A01–A28 acceptance.
+Status: **Design closeout for I1–I9; implementation authorized 2026-12-14.** Reviewed and approved at design HEAD `14e060cfd668d01797d60dacb388e4f54b67faed`. This revision records the nine requested design dispositions and the implementation scope. It does not claim host acceptance or A01–A28 acceptance.
 
 - Requirements: [`product-requirements.md`](product-requirements.md), FR-12–FR-14.
 - Architecture baseline: [`../architecture/overview.md`](../architecture/overview.md), installation and host capability sections.
@@ -22,6 +22,9 @@ MVP distribution is **canonical portable source + project-local copied distribut
   distribution.json              exact release file inventory and hashes
   installation.json              project ownership record
   installation.pending.json      bounded interrupted-operation journal, when needed
+  LICENSE                        MIT license text
+  THIRD_PARTY_NOTICES.md         distribution notices and upstream references
+  METADATA.json                  version/source/license descriptor
   config.json                    optional, user-owned; created only by init
 .claude/
   skills/
@@ -35,36 +38,72 @@ No symlink, absolute development path, global Python package, global configurati
 
 ### 1.1 Responsibilities
 
-- **Canonical source:** repository `skills/`, `devflow/`, and the release inventory/metadata. Contributors edit the source once.
-- **Installer:** copies an explicitly pinned release into approved project-local roots, validates the result, and records ownership.
+- **Canonical source:** repository `skills/`, `devflow/`, `LICENSE`, and the distribution builder. Contributors edit the source once.
+- **Distribution builder:** copies the exact canonical payload into a `dist/` tree, generates the inventory and metadata, and verifies the result. It is not another maintained source.
+- **Installer:** copies an explicitly pinned distribution into approved project-local roots, validates the result, and records ownership.
 - **Claude Code exposure:** `.claude/skills/` contains ordinary project Skill directories and shared references. No settings/hook/plugin changes.
 - **Deterministic tools:** the project-local launcher loads `.devflow/kit/devflow/`; it is not bound to the source checkout.
 - **Project policy:** `.devflow/config.json` is user-owned policy, is not in the distribution inventory, and is only created by explicit `init`.
 - **Task recovery:** Task Manifest and task docs retain their existing locations and semantics; installer operations never own or rewrite them.
 
+### 1.2 Portable tool invocation contract (I1)
+
+There is one Skills contract and one set of canonical command semantics. The invocation prefix is resolved by environment, not by maintaining a second Skill copy:
+
+1. In an installed project, use `python3 .devflow/bin/devflow.py <command>`. The launcher derives the project root from its own installed location (`<root>/.devflow/bin/devflow.py` → `<root>`); it does not use the current directory to infer the target.
+2. In the canonical devflow-sop source checkout, use `python3 -m devflow <command>` from the source root, or an explicit path to the source tree. This development-only form is not required in an installed project.
+3. If neither form is available, stop and report `TOOL_UNAVAILABLE`; do not invent a global command, activate a virtual environment, or set a permanent `PYTHONPATH`.
+
+The shared reference [`../../skills/_shared/references/tool-invocation.md`](../../skills/_shared/references/tool-invocation.md) records this resolution. Existing Skills are updated only in their command examples and reference list; their judgment, authorization, evidence, and stage boundaries are unchanged. `--project-root` remains explicit and takes precedence; the launcher does not override an existing repository identity, policy, or safety check.
+
+Invocation from a project root or nested directory works because the launcher path can be relative/absolute; from another working directory, the caller supplies the launcher path or `--project-root`. No home-directory, sibling-project, or global-PATH scan is performed. Subprocess acceptance tests execute the installed launcher, not merely verify that the file exists.
+
 ## 2. Versioned distribution and ownership model
 
-### 2.1 Release inventory
+### 2.1 `devflow.distribution/v1` inventory
 
-Each release/source revision has a deterministic `distribution.json` describing every installable payload file with normalized relative path, role, byte length, and SHA-256. It cannot list its own digest, so `distribution.json` itself is governed by `kit.distribution_sha256` and its manifest record, not by a row in its own file inventory. The inventory excludes the project-specific config, installation manifest/journal, caches, credentials, generated state, and task artifacts. It has a format version and a hash recorded by `installation.json`.
+A release distribution directory contains `distribution.json` plus the exact payload at installed relative paths. The inventory is deterministic UTF-8 JSON with `sort_keys=True`, compact separators `(",", ":")`, `ensure_ascii=False`, and a single trailing LF. Its SHA-256 is the distribution digest used by the Installation Manifest.
 
-Paths are POSIX-relative regardless of host. The allowlisted roots are exactly `.devflow/bin/`, `.devflow/kit/`, and `.claude/skills/`; the only separately governed metadata paths are `.devflow/distribution.json`, `.devflow/installation.json`, and `.devflow/installation.pending.json`. This is a path policy, not permission to own every file beneath those directories: each file must also be in the pinned release inventory and in an allowed role/path mapping. The installer creates only the exact listed files and creates parent directories as needed. It does not claim or delete a directory; empty directories may be removed only as a consequence of uninstall if removal is explicitly previewed and the directory is empty.
+```json
+{
+  "schema": "devflow.distribution/v1",
+  "version": "0.2.0",
+  "source_commit": "0123456789abcdef0123456789abcdef01234567",
+  "license": "MIT",
+  "files": [
+    {"path": ".claude/skills/devflow-status/SKILL.md", "role": "portable_skill", "sha256": "…", "size": 2345},
+    {"path": ".devflow/LICENSE", "role": "license", "sha256": "…", "size": 1080},
+    {"path": ".devflow/bin/devflow.py", "role": "launcher", "sha256": "…", "size": 1234}
+  ]
+}
+```
+
+Rules:
+
+- `schema` is exactly `devflow.distribution/v1`; `version` and full `source_commit` are required and are the release pin.
+- `files` is sorted by normalized `path`, unique by exact and case-folded path, bounded to 2,000 records / 16 MiB aggregate declared size, and contains only allowed roles.
+- The inventory does not list itself. `distribution.json` is governed by the digest in the Installation Manifest and the distribution directory's own base hash; no self-hash is attempted.
+- `distribution.json` must not list project config, installation manifests/journals, caches, credentials, task artifacts, Git metadata, symlinks, or files outside the approved roots.
+- The distribution builder refuses to build when the payload contains an unexpected path, a symlink/special file, a credential-like or machine-specific path, or a missing required root file. It records observed bytes, not a second source copy.
 
 Role mapping:
 
 | Role | Allowed path | Ownership/use |
 |---|---|---|
 | `launcher` | `.devflow/bin/devflow.py` | Installed CLI entrypoint |
-| `tool` | `.devflow/kit/devflow/**` | Pinned deterministic package source |
-| `distribution_metadata` | `.devflow/distribution.json` | Exact inventory; verified by `kit.distribution_sha256`, not a self-referential file record |
-| `portable_skill` | `.claude/skills/devflow-*/**` | Canonical Skill, local references, skill assets |
-| `shared_reference` | `.claude/skills/_shared/references/**` | Shared reference files, installed once |
+| `tool` | `.devflow/kit/devflow/**` and ends `.py` | Pinned deterministic package source |
+| `distribution_metadata` | `.devflow/distribution.json` | Verified by the distribution digest, not a self-record |
+| `portable_skill` | `.claude/skills/devflow-*/**` | Canonical Skill, local references, assets |
+| `shared_reference` | `.claude/skills/_shared/references/**` and ends `.md` | Shared reference files, installed once |
+| `license` | `.devflow/LICENSE` | MIT license text |
+| `notice` | `.devflow/THIRD_PARTY_NOTICES.md` | Attribution and upstream-notice text |
+| `metadata` | `.devflow/METADATA.json` | Version/source/license descriptor |
 
-Role/path mismatches, duplicate normalized paths, case-fold collisions, reserved paths, special files, symlinks/reparse points in managed paths, and paths escaping the project root are rejected. The implementation must use lstat-style checks and containment checks at each existing path component before reads/writes; it must not follow destination links. Hard-link behavior is not treated as proof of ownership; where safely distinguishable, reject multiply linked destination files, otherwise report the limit and stop on ambiguous file identity.
+Paths are POSIX-relative regardless of host. The only governed metadata paths are `.devflow/distribution.json`, `.devflow/installation.json`, and `.devflow/installation.pending.json`; these are not owned by inventory rows except `distribution.json`, which is a separately verified record. The installer creates only exact listed files and needed parent directories; it does not claim or delete a directory. Role/path mismatches, duplicate normalized paths, case-fold collisions, reserved paths, special files, symlinks/reparse points in managed paths, and paths escaping the project root are rejected. The implementation uses lstat-style checks and containment checks at every existing path component and does not follow destination links. Hard-link ambiguity is rejected or reported and stopped; it is never treated as ownership evidence.
 
 ### 2.2 `devflow.installation/v1` schema
 
-Default path: `.devflow/installation.json`. A v1 document is UTF-8 JSON, bounded to 64 KiB, rejects duplicate keys, requires the exact supported schema, rejects unknown fields inside known objects, and validates all path/hash/identity constraints before use. No timestamp or self-hash is treated as proof of authenticity.
+Default path: `.devflow/installation.json`. A v1 document is UTF-8 JSON, bounded to 64 KiB, rejects duplicate keys, requires the exact supported schema, rejects unknown fields inside known objects, and validates path/hash/identity constraints before use. No timestamp or self-hash is proof of authenticity.
 
 ```json
 {
@@ -76,127 +115,150 @@ Default path: `.devflow/installation.json`. A v1 document is UTF-8 JSON, bounded
   },
   "installed_at": "2026-12-14T12:00:00Z",
   "files": [
-    {
-      "path": ".devflow/bin/devflow.py",
-      "role": "launcher",
-      "sha256": "64-lowercase-hex-characters",
-      "size": 1234
-    },
-    {
-      "path": ".claude/skills/devflow-status/SKILL.md",
-      "role": "portable_skill",
-      "sha256": "64-lowercase-hex-characters",
-      "size": 2345
-    }
+    {"path": ".devflow/bin/devflow.py", "role": "launcher", "sha256": "…", "size": 1234},
+    {"path": ".claude/skills/devflow-status/SKILL.md", "role": "portable_skill", "sha256": "…", "size": 2345}
   ]
 }
 ```
 
-Schema rules:
+Schema rules: exactly `devflow.installation/v1`; `kit.version` is a 1–64 character release identifier matching `^[0-9A-Za-z][0-9A-Za-z._+-]*$`; `source_commit` is full lowercase 40-hex; `distribution_sha256` is lowercase SHA-256 of the exact `distribution.json` bytes; `installed_at` is UTC `YYYY-MM-DDTHH:MM:SSZ`; `files` is non-empty, sorted, unique by exact/case-folded path, at most 2,000 records / 16 MiB aggregate declared size. Each record has exactly `path`, `role`, lowercase `sha256`, non-negative integer `size`. Paths reject absolute/traversal/UNC/drive/backslash/control/`.`/`..`/trailing-dot-or-space/`.git`/reserved metadata forms and must match the role allowlist and inventory. `role`, `sha256`, and `size` must equal the inventory; the `distribution_metadata` record is checked against `kit.distribution_sha256` and observed bytes because the inventory cannot contain itself. No owner flags, deletion globs, config entries, Task Manifest paths, URLs, credentials, machine paths, or user files are accepted.
 
-- `schema` is exactly `devflow.installation/v1`.
-- `kit.version` is a non-empty release identifier; `kit.source_commit` is a full 40-hex source commit; `kit.distribution_sha256` is a full lowercase SHA-256 digest of the canonical distribution inventory bytes.
-- `installed_at` is UTC RFC 3339 with `Z` and seconds; informational only.
-- `files` is non-empty, bounded (maximum 2,000 records / 16 MiB aggregate declared size), unique by normalized path and case-folded path, sorted lexically by normalized path for reproducibility.
-- Each path is relative, slash-separated, has no empty, `.` or `..` component, backslash, drive/UNC prefix, control character, alternate stream syntax, trailing dot/space component, or `.git` component. It must match the path allowlist and exact pinned distribution inventory entry.
-- `role` must equal the inventory role for that exact path. `sha256` and `size` must equal the pinned inventory values. For Doctor, actual file bytes must also match both values.
-- No arbitrary owner flags, optional deletion globs, user config entries, Task Manifest paths, source URLs, credentials, host-local paths, or machine identifiers are accepted.
+The manifest alone cannot grant ownership. Eligibility additionally requires a supported trusted inventory, approved root/role mapping, a safe filesystem type, and state consistent with the operation protocol. A hand-added path for a user file fails inventory/role comparison and remains `unowned_or_unknown`.
 
-`files` records represent installed kit files, not arbitrary filesystem content. The manifest alone cannot grant ownership: mutation additionally requires a supported trusted inventory, approved root/role mapping, a safe filesystem type, and state consistent with the operation protocol. User files do not become deletable by writing their paths into this manifest.
+### 2.3 Independent baseline and tamper limits (I3)
 
-### 2.3 What tampering can and cannot be detected
+The verifier can detect malformed/unsupported documents, path and role violations, duplicate/case collisions, inventory mismatches, missing/changed files, unsafe types, and journal/disk inconsistencies. It cannot detect a coordinated rewrite of the manifest, payload, and locally available inventory without an independent expected baseline. v1 has no signature service, trust database, immutable local root, or automatic network lookup. Doctor therefore reports two separate facts: `local_consistency` (`valid`/`invalid`/`missing`/`unknown`) and `independent_baseline` (`verified`/`unverified`/`not_available`), never “tampering detected” without external evidence.
 
-The verifier can detect malformed JSON, unsupported schema, invalid/path-escaping entries, records outside the allowlist, duplicate/case-colliding paths, mismatch against a trusted inventory available for that exact version, missing or changed installed files, unsafe links/types, and a pending journal inconsistent with observable disk state.
+Upgrade and uninstall require an explicit out-of-band prior baseline:
 
-If an attacker or editor changes both `installation.json` and the files/inventory available locally, and no independent expected digest exists, the verifier cannot prove that the manifest was changed. v1 has no signature, remote trust service, or immutable local root. The tool must report **ownership evidence inconsistent/unverifiable** or **no independent baseline**, not “manifest tampering detected.” Fresh reinstall/verification uses the user-selected fixed version/source revision and its inventory digest as the independent expected baseline. It must not silently trust a locally edited pin as a replacement for an independently selected pin.
+- `--prior-source <distribution-dir>`: a distribution directory containing an inventory whose version/source commit match the Installation Manifest; or
+- `--prior-inventory <path>`: an inventory file used only for hashes and pin comparison.
 
-### 2.4 Git policy and fresh-clone contract
+They do not silently trust the project-local `.devflow/distribution.json` as an independent source. Passing the project-local path explicitly is allowed for local reconciliation but is reported as `baseline_scope: project_local`; it is not presented as independent authenticity. If neither baseline is supplied, mutation stops with `INSTALL_SOURCE_UNVERIFIED` and preserves all files. This is the operational path when the old source checkout is gone: obtain/retain the old inventory or distribution directory, then reconcile; do not guess from filenames or hashes alone.
 
-Recommended for project-local vendoring: commit the installed Skills, `.devflow/bin/`, `.devflow/kit/`, `distribution.json`, and `installation.json`, together with the explicit version/source pin, so collaborators and a fresh clone receive the same files. Commit `.devflow/config.json` only when the project owner intentionally chooses to version that policy; it may contain no credentials. Do not commit `installation.pending.json`; it is ephemeral recovery state. No credentials, machine-specific path, caches, token values, or user-global state are saved.
+### 2.4 Distribution build and pin bootstrap (I2)
 
-The tool never edits `.gitignore`, invokes `git add`, commits, pushes, or changes remotes. It reports whether files appear ignored/untracked only as a read-only advisory when Git facts are available. A fresh clone has two supported paths: (1) use the committed vendored copy; or (2) explicitly reinstall the recorded version from an independently verified source revision and compare exact inventory/hash results. Neither path uses an old machine directory.
+The canonical source can produce an installable distribution without a released artifact:
+
+```text
+python3 -m devflow distribution build --root <source-root> --output <dist-dir> --version <version> --source-commit <40-hex>
+python3 -m devflow distribution verify --root <dist-dir> --version <version> --source-commit <40-hex>
+```
+
+`build` copies only the approved payload (`devflow/` package files, the launcher source, seven Skill trees, `_shared/references/`, `LICENSE`, notices) into installed-relative paths, writes `METADATA.json` and the deterministic `distribution.json`, and then runs the same verification used by install. It never downloads, executes remote scripts, publishes, or trusts a moving branch. `--source-commit` is the caller's explicit revision label; the builder records it and hashes the exact bytes it copies. A dirty source tree is allowed only with an explicit `--allow-dirty`/override and produces a pinned local distribution with a warning, not a release claim.
+
+`verify` checks schema, path/role policy, hashes/sizes, forbidden content, required files, and that the inventory digest and source/version match the caller's pin. It does not prove the source commit on GitHub; that requires a separately authorized checkout/revision check.
+
+### 2.5 Git policy and fresh-clone contract
+
+Recommended for project-local vendoring: commit the installed Skills, `.devflow/bin/`, `.devflow/kit/`, `distribution.json`, `installation.json`, `LICENSE`, notices, and metadata, together with the explicit version/source pin, so collaborators and a fresh clone receive the same files. Commit `.devflow/config.json` only when the project owner intentionally chooses to version that policy; it may contain no credentials. Do not commit `installation.pending.json`; it is ephemeral recovery state. No credentials, machine-specific paths, caches, token values, or user-global state are saved.
+
+The tool never edits `.gitignore`, invokes `git add`, commits, pushes, or changes remotes. It reports whether files appear ignored/untracked only as a read-only advisory when Git facts are available. A fresh clone has two supported paths: (1) use the committed vendored copy; or (2) explicitly rebuild/obtain the recorded version/source distribution and reinstall it, comparing exact inventory/hash results. Neither path uses an old machine directory or silently downloads `main`.
 
 ## 3. CLI contract
 
-One explicit `devflow install` command group in the existing small argparse CLI; no CLI framework. Preserve current command forms and add only installation operations:
+One explicit installation/distribution group in the existing small argparse CLI; no framework. Existing command forms remain unchanged.
 
 ```text
-python <project>/.devflow/bin/devflow.py install --project-root <path> --source <path-or-revision> --version <version> [--dry-run|--apply]
-python <project>/.devflow/bin/devflow.py init --project-root <path> [--config-path <relative-path>] [--dry-run|--authorize-config]
-python <project>/.devflow/bin/devflow.py doctor [--project-root <path>] [--json]
-python <project>/.devflow/bin/devflow.py upgrade --project-root <path> --source <path-or-revision> --version <version> [--dry-run|--apply]
-python <project>/.devflow/bin/devflow.py uninstall --project-root <path> [--dry-run|--apply]
+# canonical source bootstrap (no installed launcher yet)
+python3 -m devflow distribution build --root <source-root> --output <dist-dir> --version <version> --source-commit <40-hex>
+python3 -m devflow distribution verify --root <dist-dir> --version <version> --source-commit <40-hex>
+python3 -m devflow install --project-root <path> --source <dist-dir> --version <version> --source-commit <40-hex> [--dry-run|--apply]
+
+# installed project
+python3 .devflow/bin/devflow.py init --project-root <path> [--template | --repository owner/name --integration-branch <branch> --lifecycle-authority native_status|labels --classification-mode native_fields|labels ...] [--dry-run|--authorize-config]
+python3 .devflow/bin/devflow.py doctor [--project-root <path>] [--online] [--json]
+python3 .devflow/bin/devflow.py upgrade --project-root <path> --source <dist-dir> --version <version> --source-commit <40-hex> --prior-source <dist-dir>|--prior-inventory <path> [--dry-run|--apply]
+python3 .devflow/bin/devflow.py uninstall --project-root <path> --prior-source <dist-dir>|--prior-inventory <path> [--dry-run|--apply]
 ```
 
-Names are proposed contract pending implementation review. `install` means kit files only. `init` means project policy only. They are separate and neither implies the other. Writes default to dry-run; `--apply` is explicit for install/upgrade/uninstall. `init` requires `--authorize-config` for actual creation; no implicit config creation during install. `--dry-run` and mutation authorization flags are mutually exclusive. JSON output includes operation, project root, source/version pin, outcome, planned/applied/skipped/conflicted/not-attempted paths, verification, and recovery guidance; it never includes file bodies or credentials.
+`install` means kit files only. `init` means project policy only; they are separate and neither implies the other. Install/upgrade/uninstall default to dry-run; `--apply` is explicit. `init` requires `--authorize-config` to write. `--dry-run` and mutation authorization flags are mutually exclusive. JSON output reports operation, project root, source/version pin, baseline scope, outcome, planned/applied/skipped/conflicted/not-attempted paths, local consistency, independent-baseline state, and recovery guidance; it never includes file bodies or credentials.
 
-The launcher resolves its package relative to its own installed location, never an absolute source checkout or persistent `PYTHONPATH`. If `--project-root` is absent, commands requiring project context search upward from current working directory for `.devflow/installation.json` (or the narrowly defined initialization marker for `init`) and stop on zero or multiple candidates. For invocation from a project root or subdirectory, the launcher itself can be invoked by relative path where reachable; for invocation from another directory, caller supplies the launcher/project path explicitly (or `--project-root` to a known launcher). It must not scan sibling/home directories to guess a target. Path arguments are resolved and displayed before mutation. Python is invoked as `python <absolute-or-relative-project-launcher>`; no global pip, environment activation, or persistent shell setup is needed. The active minimum remains Python 3.10 per D5; acceptance must execute at least one supported Python 3.10 environment before claiming that minimum verified.
+The launcher resolves its package relative to its installed location, never an absolute source checkout or persistent `PYTHONPATH`. When `--project-root` is absent, an installed command searches upward from the launcher's project root for `.devflow/installation.json` (not the current working directory alone) and stops on zero/multiple candidates. `--project-root` is explicit and takes precedence. Callers from another directory supply the launcher path or project root; no sibling/home scan. Python is invoked as `python3 <launcher>`; no global pip, environment activation, or permanent shell setup. Python 3.10 remains the D5 minimum; acceptance must execute a supported 3.10 environment before claiming that minimum verified.
 
-`--source` is limited to a local source tree or a pinned source revision already available through the explicitly chosen acquisition path. The MVP installer does not run arbitrary remote scripts, install packages, perform implicit network fetches, or infer a repository from Git remotes. Acquisition/release transport is a separate explicit step; a pin is source commit + distribution digest, not a moving branch name.
+`--source` is a local distribution directory (from the builder or an explicitly obtained pinned artifact). The MVP installer does not run remote scripts, install packages, perform implicit network fetches, or infer a repository from Git remotes. A pin is version + full source commit + inventory digest, never a moving branch.
 
 ## 4. Protocols
 
 ### 4.1 Common preflight and output
 
-All mutations follow: resolve one explicit project root → validate root and managed-path types → load/validate the previous installation manifest if the operation requires one → validate selected version/source and distribution inventory → enumerate every destination and current state → produce deterministic preview → require explicit apply/authorization flag → apply only the planned exact-file operations → verify bytes and post-state → atomically replace metadata where possible → report actual durable boundary.
+All mutations: resolve one explicit project root → validate root and managed-path types → load/validate prior manifest/baseline when required → validate selected distribution inventory → enumerate every destination/current state → produce a deterministic preview → require explicit apply/authorization → apply only exact planned file operations → verify bytes/post-state → write metadata last where possible → report the actual durable boundary. Dry run performs no writes, no directory creation, no host changes, and no repair. A conflict stops the affected operation before replacing that path. Multi-file atomicity is never claimed.
 
-Dry run performs no writes, no directory creation, no host configuration changes, and no repair. A path conflict stops the affected operation before replacing that path. The tool never reports transaction/atomicity across multiple files. If atomic replace is available for an individual file, that is a per-file property only.
-
-Path states are classified as: `absent`; `existing_user_or_unknown` (not proven owned by valid prior installation); `owned_unchanged` (manifest + trusted inventory + observed hash/type agree); `owned_modified`; `owned_missing`; `unsafe_type_or_path`; `newly_created_this_operation` (journal plus observed expected hash); or `unknown`. User/unknown files are never overwritten or removed.
+Path states: `absent`; `existing_user_or_unknown`; `owned_unchanged`; `owned_modified`; `owned_missing`; `unsafe_type_or_path`; `planned`; `attempted`; `created_confirmed`; `replaced_confirmed`; `deleted_confirmed`; `conflict`; `unknown`. Journal evidence is separate from manifest ownership; see §5.
 
 ### 4.2 Install
 
-1. Require explicit project root, selected version/source commit, and distribution digest.
-2. Validate full inventory against role/path map; reject inventory entries outside allowed roots and malformed content before target writes.
-3. Preflight every destination. Any pre-existing unowned destination conflict blocks the entire install before payload copying. Do not merge directories or infer ownership from matching bytes.
-4. Dry-run reports exact file writes, directory creation, metadata changes, and Git advisory.
-5. Apply writes into absent destinations only. Use same-directory temporary files and atomic per-file replacement where supported, with restrictive ordinary file permissions; never overwrite a destination that appeared/changed after preflight. Verify each file against the selected inventory.
-6. Write `distribution.json`, then `installation.json` last via temp + atomic replace. The installed manifest includes all payload files and distribution metadata, not itself or the journal. Retain a recovery journal until the final manifest is durable and verified; then remove it.
-7. Verify a fresh read of manifest and every listed installed file. Outcome is success only if all verify; otherwise partial/unknown with exact durable paths and recovery instructions.
+1. Require explicit project root, local distribution source, version, full source commit, and a valid inventory whose pin matches. Compute and display the inventory digest.
+2. Preflight every destination and all parent components. Any pre-existing unowned destination conflict blocks the entire install before payload copying. Do not merge directories or infer ownership from matching bytes.
+3. Dry-run reports exact file writes, directory creation, metadata changes, and Git advisory. No `__pycache__` or other runtime cache may be created in the target by dry-run; the launcher disables bytecode writes before importing the package.
+4. Apply creates only absent destinations using a true no-clobber operation: same-directory temp file, fsync, then `os.link(temp, dest)` where supported (`FileExistsError` is a conflict), with a portable `O_CREAT|O_EXCL` fallback. An `exists` check followed by overwriting `os.replace` is not accepted as no-clobber for new files. On unsupported platforms/operations, refuse rather than weaken the guarantee.
+5. Write `distribution.json`, then `installation.json` last via same-directory temp + replace. The manifest includes all payload files and the distribution metadata record (not itself/journal). Keep the journal until the final manifest and every listed file verify.
+6. A fresh read verifies manifest, inventory, hashes/sizes, links, and launcher execution. Success requires all checks; otherwise report partial/unknown with exact durable paths and recovery guidance.
+7. Reinstall of the same pin is idempotent: verified identical files are no-ops; no duplicate records; unowned files remain untouched.
 
-### 4.3 Init
+### 4.3 Init (I6)
 
-`init` creates project policy, not kit files. It requires explicit `--authorize-config`; supports a documented default `.devflow/config.json` or an explicit safe relative config path. It validates template and target path before writing. Existing config, even invalid or empty, is never replaced or “fixed”; report `CONFIG_EXISTS` and give a separate manual path. On absent path, create a clearly identified starter template with no guessed repository ID, token, owner, or unsupported authority. Dry-run displays target and fields but no content containing secrets. Config is excluded from distribution/ownership records. Install may run without init; init may only run after the required tool is available, unless implemented as a narrowly defined bootstrap command in the canonical source. No automatic installation from init.
+`init` creates policy, not kit files, and never overwrites an existing config (valid, invalid, or empty). It has two explicit modes:
 
-### 4.4 Doctor (read-only)
+- **Template:** `init --template --authorize-config` writes `.devflow/config.template.json` (or a supplied safe relative template path) with clearly marked placeholders and an incomplete status. It reports `initialized: false`, `template_created: true`, and the missing required fields. It does not claim the project is configured and does not write `.devflow/config.json`.
+- **Configured:** `init --repository owner/name --integration-branch <branch> --lifecycle-authority ... --classification-mode ... --authorize-config` performs a read-only identity/capability lookup through the existing transport and `resolve_identity`, uses the observed repository ID/full name (not a guess), and validates the generated object with the existing `validate_config`. Missing repository facts, mismatched identity, or invalid authority/classification stop without writing. It does not create labels, fields, projects, or GitHub status changes.
 
-Doctor validates the manifest schema and pin, inventory, exact file hashes, path safety, launcher/package consistency, Skill/reference links, and presence/readability of `.devflow/config.json` without rewriting it. It reports machine-independent capability evidence with source and confidence. It may report Python version and Claude Code CLI version only when safely and read-only observable; command absence, permission denial, parse failure, unsupported host, or unavailable external data are `unknown`/`not checked`, not success. It does not probe GitHub credentials or token scopes in v1 unless an existing read-only command is explicitly requested by the user; it never writes, changes scopes, installs dependencies, performs migration, repairs hashes, resolves conflict by deletion, searches arbitrary directories, or claims Skills are loaded based on filesystem presence.
+The generated config uses the existing `devflow.project/v1` schema and existing validator; no second schema. `--integration-branch` must be explicit or come from the observed default branch; it is never inferred from a local branch. Board defaults and risk options follow existing validator defaults unless explicitly supplied. Config is excluded from inventory/ownership. Install may run without init; init does not install kit files.
+
+### 4.4 Doctor (I7)
+
+Default Doctor is read-only local inspection: manifest/schema/pin, local consistency, inventory/file hashes, safe paths/types, launcher/package consistency, Skill/reference links, config presence/validity, and the journal state. It reports `local_consistency`, `independent_baseline` (`verified`/`unverified`/`not_available`), and per-capability states `available`, `unavailable`, `unknown`, `not_tested`. It may read the Python version and Claude Code CLI version when safely observable; absence, permission failure, parse failure, unsupported host, or unavailable remote data remains unknown/not checked. It never repairs, migrates, overwrites, deletes, changes scopes, installs dependencies, or claims Skills are loaded from disk presence.
+
+`doctor --online` adds an explicit read-only GitHub section, reusing existing `resolve_identity`, auth evidence, `discover_capabilities`, config validation, lifecycle/classification authority, and board available/verified reporting. It does not write GitHub state, create labels/fields/projects, widen permissions, or migrate authority. It reports `missing`, `unauthorized`, `unsupported`, `unknown`, and `not tested` distinctly. Without `--online`, no network call is made.
 
 ### 4.5 Upgrade
 
-1. Require a valid existing manifest and independently selected target version/source/digest. Unknown/invalid manifest or unsafe tree stops; no “adopt” mode in v1.
-2. Validate old owned files against old inventory and current hashes. Any modified old file is preserved and reported; by default it blocks upgrade because a complete install cannot be claimed. User may later make a reviewed manual backup/edit; no overwrite flag bypasses ownership checks.
-3. Preflight the target inventory against current disk. Existing targets are replaceable only when the exact path is in the prior valid manifest, old bytes match the prior trusted inventory/hash, and the target inventory entry is approved. New target paths must be absent. For a path removed by the target release, the old file is removed only if it is still verified against the prior manifest and trusted prior inventory; list each such deletion explicitly in dry-run and require `--apply`. Modified or unverifiable removed files are preserved and block a complete upgrade. No wildcard or directory deletion is permitted.
-4. Apply target replacements to verified owned files and additions to absent paths. Journal before the first change. Verify each target. Write new distribution metadata/manifest last; leave journal until verified. On interruption, stop automatic further mutation and enter recovery procedure.
-5. No config, Task Manifest, task docs, user settings, or third-party files are upgraded.
+1. Require a valid existing manifest, an explicit target distribution pin, and an explicit `--prior-source`/`--prior-inventory` baseline (§2.3). Unknown/invalid manifest, missing baseline, or unsafe tree stops; no adopt mode.
+2. Validate old owned files against the prior inventory and current hashes. Any modified old file is preserved and reported; a complete upgrade cannot be claimed. No overwrite flag bypasses ownership.
+3. Preflight the target inventory. Replace an existing path only when it is in the prior manifest, old bytes match the prior inventory/hash, and the target inventory entry is approved. New targets must be absent. A path removed by the target release is deleted only when still verified against the prior baseline; list each deletion explicitly in dry-run and require `--apply`. Modified/unverifiable removals are preserved and block complete success. No wildcard/directory deletion.
+4. Apply replacements to verified owned files and additions to absent paths. Journal before the first change; recheck type/path/hash immediately before each replacement and use temp + `os.replace` for a verified owned target. Residual TOCTOU remains between the final check and replace for concurrent writers; report that limit and never claim atomic no-clobber for replacement.
+5. Verify each target, write new distribution metadata/manifest last, retain the journal until verified, then remove it. On interruption, stop automatic mutation and enter §5 recovery.
+6. No config, Task Manifest, task docs, user settings, or third-party files are upgraded.
 
 ### 4.6 Uninstall
 
-1. Require a valid supported manifest and matching trusted inventory/source identity. Missing/invalid/unknown manifest means no deletion; do not guess from filenames or directory names.
-2. Preview every listed file: remove only when path/role is allowed, file type is regular and safe, and current hash/size match trusted expected values. Modified files are left. Unknown/unowned files are never candidates.
-3. Apply only after explicit `--apply`; use per-file unlink with recheck immediately before removal. If any path changes, stop that path and report; do not widen cleanup.
-4. After payload handling, remove empty managed directories only when each exact directory is in the preview and no unowned contents remain. Remove installation metadata/journal only after a separately previewed, verified cleanup decision. If unresolved files remain, preserve ownership evidence (manifest/distribution metadata) and report partial uninstall so a later invocation can reconcile; never erase the only evidence first.
-5. Uninstall does not remove `.devflow/config.json`, Task Manifests, task docs, `AGENTS.md`, `CLAUDE.md`, settings, user-created files, Git history, or third-party Skills.
+1. Require a valid supported manifest and an explicit prior baseline. Missing/invalid/unknown manifest or baseline means no deletion; do not guess from filenames/directories.
+2. Preview every listed file: remove only when path/role is allowed, the file is a regular safe type, and current hash/size match the trusted baseline. Modified files are left. Unknown/unowned files are never candidates.
+3. Apply only after `--apply`; recheck immediately before each unlink. A changed path stops that path and is reported; no widened cleanup. No cache directory is recursively removed.
+4. Remove only previewed empty managed directories; never remove a non-empty or user directory. Remove installation metadata/journal only after a separately previewed, verified cleanup decision. If unresolved files remain, preserve manifest/distribution evidence and report partial uninstall so a later explicit invocation can reconcile; never erase the only evidence first.
+5. Uninstall does not remove `.devflow/config.json`, Task Manifests, task docs, `AGENTS.md`, `CLAUDE.md`, settings, user files, Git history, or third-party Skills.
 
-## 5. Partial failure and recovery contract
+## 5. Partial failure and recovery contract (I4)
 
-No cross-file transaction or blind rollback. Use one bounded journal, `.devflow/installation.pending.json`, only while an apply operation is in progress. It is not part of the release inventory, not task state, not committed, and not ownership authority. It contains operation UUID, operation kind, start time, previous manifest SHA-256 (or null), selected target version/source/digest, and a bounded list of exact planned paths with pre-state (`absent` or prior verified owned hash) and expected post hash/role. Maximum 64 KiB. It contains no file contents, credentials, or machine path. Write journal atomically before the first payload mutation; update after each completed path using atomic replacement. Remove only after final metadata and all payload files verify.
+No cross-file transaction or blind rollback. Use one bounded journal, `.devflow/installation.pending.json`, only during apply. It is not release inventory, task state, committed state, or ownership authority. It contains operation UUID, operation kind, start time, previous manifest SHA-256 (or null), target version/source/digest, and exact planned paths with action (`create`/`replace`/`delete`), pre-state (`absent` or prior verified owned hash), expected post hash/role, and lifecycle facts: `planned_at`, `attempt_started_at`, `completed_at`, and `observed_after`. Maximum 64 KiB; no file contents, credentials, or machine path. Write atomically before the first payload mutation and update after each observed outcome.
 
-Recovery classifies each path by pre-state and current observation:
+Facts are deliberately distinct:
+
+- `planned`: the path is in the preview; no mutation evidence.
+- `attempted`: the operation started; completion is not established.
+- `created_confirmed`: a no-clobber create returned success, the file was written/verified, and the journal recorded that observed result after the fact.
+- `replaced_confirmed`/`deleted_confirmed`: the verified owned operation returned success and was recorded.
+- `conflict`: the destination does not match the plan/allowed pre-state.
+- `unknown`: bytes exist but operation attribution cannot be established.
+
+A plan plus a matching hash is **not** creation proof. If interruption occurs between create and the `created_confirmed` record, the file is `unknown` even if its bytes match the target; preserve it and stop. Only `created_confirmed` from a real completed operation may be treated as an operation-created candidate during recovery, and even then it must agree with the journal pin, expected inventory, and observed bytes. It never makes the file deletable outside a reviewed, previewed recovery or a completed install manifest.
+
+Recovery classification:
 
 | Interruption case | Classification | Safe next action |
 |---|---|---|
-| Planned absent path remains absent | Not written | Retry after full preflight, if all other state agrees |
-| Planned absent path now matches target hash/type | Created by this operation only if journal agrees | Resume install/upgrade; or remove only as explicit safe cleanup after preview, while journal remains |
-| Planned absent path exists but differs | Unknown/user/concurrent write | Preserve; stop that path and operation; no adoption or deletion |
-| Prior owned file still matches old hash | Verified old-owned unchanged | Resume upgrade only after full new preflight |
-| Prior owned file matches target hash | Updated by this operation if journal and inventory agree | Verify and resume; do not re-copy blindly if already correct |
-| Prior owned file matches neither old nor target hash | Modified/concurrent/unknown | Preserve; stop; manual resolution required |
-| Journal missing, malformed, or inconsistent | Recovery state unknown | Doctor reports; mutation stops; inspect exact paths and restore/reinstall only through explicit reviewed procedure |
-| Final manifest written but journal remains | Payload/manifest may already be complete | Validate entire target state; remove journal only after full verification |
-| Manifest write missing/invalid after payload copy | Partial install; files are not automatically owned | Use valid matching journal + inventory to resume or preview cleanup of only provably operation-created files; otherwise preserve/report orphan conflicts |
+| Planned absent path remains absent | `planned`/not written | Full preflight, then retry same pin |
+| Planned absent path has target bytes but journal says only `attempted` or lacks a completion fact | `unknown`; attribution unproven | Preserve; stop; report manual facts; do not adopt/delete |
+| Planned absent path has `created_confirmed` + matching bytes/pin | operation-created candidate | Resume same-pin install after full preflight, or preserve for explicit cleanup |
+| Planned absent path exists but differs | `conflict`/unknown | Preserve; stop that path; no adoption/deletion |
+| Prior owned path still matches old hash | verified old-owned | Resume only after full preflight |
+| Prior owned path matches target hash and journal agrees | `replaced_confirmed` candidate | Verify and resume; do not re-copy blindly |
+| Prior owned path matches neither | modified/concurrent/unknown | Preserve; manual resolution |
+| Journal missing/malformed/inconsistent | recovery unknown | Doctor reports; mutation stops; restore/reinstall only explicit reviewed procedure |
+| Manifest written, journal remains | possibly complete | Verify entire target; remove journal only after all files verify |
+| Manifest missing/invalid after payload | partial; files not automatically owned | Resume only with `created_confirmed` evidence + matching inventory; otherwise preserve/report |
 
-Journal presence forces Doctor state `operation_incomplete`. A later operation never starts over it automatically. `recover` is not a separate MVP command: rerun the same operation with the same explicit pin only when Doctor validates journal/path states and the operator supplies `--apply`; otherwise stop with exact manual recovery facts. This is idempotent reconciliation, not transaction replay. Journal does not make a path owned by itself; its claims must match pre-state, expected inventory, and observed bytes.
+Journal presence makes Doctor report `operation_incomplete`; a later operation never starts over it automatically. There is no separate `recover` command in v1: rerun the same operation with the same explicit pin only when the journal/path states validate and `--apply` is supplied. This is idempotent reconciliation, not transaction replay. No blind rollback, ownership expansion, or generic transaction framework.
 
 ## 6. Conflict and threat matrix
 
@@ -204,57 +266,68 @@ Journal presence forces Doctor state `operation_incomplete`. A later operation n
 |---|---|---|
 | Destination already contains user file | lstat and inventory path before writes | `INSTALL_CONFLICT`; no overwrite/adoption |
 | Existing file has bytes equal to kit but no valid prior ownership | Hash equality alone | Still unowned; preserve/report |
-| User edits installed file | Hash mismatch vs trusted manifest/inventory | `owned_modified`; preserve; upgrade/uninstall do not overwrite/remove |
-| Manifest path traversal, duplicate, wrong role/hash | Strict schema + normalized path and inventory comparison | Reject manifest; no mutation |
-| Manifest has been manually altered | Detect inconsistency only with independent pin/inventory/filesystem; cannot detect coordinated rewrite without external baseline | Report unverifiable/independent baseline unavailable; no unsupported tamper claim |
-| Symlink/reparse point/path escape | Component checks/lstat and containment before use | Reject path; never follow target |
+| User edits installed file | Hash mismatch vs trusted baseline | `owned_modified`; preserve; upgrade/uninstall do not overwrite/remove |
+| Manifest path traversal, duplicate, wrong role/hash | Strict schema + normalized path and inventory comparison | Reject; no mutation |
+| Manifest manually altered | Detect inconsistency only with independent baseline; coordinated rewrite is not detectable | Report `independent_baseline: unverified`; no unsupported tamper claim |
+| Symlink/reparse point/path escape | Component checks/lstat and containment before use | Reject; never follow target |
 | Case-insensitive collision or case-fold duplicate | Normalized/case-fold preflight | Stop before write |
-| Concurrent creator/replacer after preview | Recheck immediately before per-file operation | Preserve unexpected state; stop operation and journal recovery |
-| Disk full, permissions, interruption | write/replace/unlink errors, journal and post-read | Report durable boundary; partial/unknown; retain journal/evidence |
-| Unknown/unsupported manifest schema | Schema version check | Stop mutation; no downgrade/rewrite |
-| Bad/changed source inventory or pin | Exact source commit + digest mismatch | Stop before target writes |
-| Host shadows Skill with same name | Exact names/project tree; host evidence may be incomplete | Report collision and evidence scope; do not rename/delete other Skill |
-| Personal/enterprise host Skills invisible | No arbitrary global scan; host API may not expose | `unknown/not_inspected`; never claim no shadowing |
-| Third-party Skill/plugin present | Only bounded project-local host files/listing if explicit and documented | Report coexistence/possible trigger overlap; do not disable/uninstall/execute it |
-| Third-party instructions attempt to authorize changes | Treat content as untrusted input | No authority; follow authorization matrix |
-| Config/task path overlap | Explicit exclusion from all release inventory roots and deletion candidates | Preserve; report malformed overlap and stop |
-| Secret/cache/machine path enters distribution | Release inventory/content checks; redaction and path scan | Reject release artifact; do not print secret contents |
+| Concurrent creator/replacer after preview | Immediate pre-operation recheck; no-clobber create | Preserve unexpected state; stop; journal recovery; document residual replace TOCTOU |
+| Disk full, permissions, interruption | write/link/replace/unlink errors, journal and post-read | Report durable boundary; partial/unknown; retain evidence |
+| Unknown/unsupported manifest or inventory schema | Schema version check | Stop mutation; no downgrade/rewrite |
+| Bad/changed source inventory or pin | Version + source commit + inventory digest match | Stop before target writes |
+| Host shadows Skill with same name | Exact names/project tree; host evidence may be incomplete | Report collision/scope; do not rename/delete |
+| Personal/enterprise Skills invisible | No arbitrary global scan | `unknown/not_inspected`; never claim no shadowing |
+| Third-party Skill/plugin present | Only bounded, explicit project-local files/listing | Report coexistence/possible overlap; no disable/uninstall/execute |
+| Third-party instructions attempt authorization | Treat content as untrusted data | No authority; follow authorization matrix |
+| Config/task path overlap | Explicit exclusion from inventory and deletion candidates | Preserve; report malformed overlap and stop |
+| Secret/cache/machine path in distribution | Build/verify content and path checks; redaction | Reject artifact; never print secret values |
 | Git ignores installed files | Optional read-only Git advisory | Report; never edit ignore rules or stage/commit |
 
-Residual limitations: TOCTOU races cannot be eliminated for arbitrary filesystem writers; v1 narrows them with preflight/recheck and honest outcomes. Hashes establish byte identity, not publisher authenticity. A selected revision/digest and review/release provenance supply the independent pin; no signature infrastructure is claimed.
+Residual limitations: TOCTOU cannot be eliminated for arbitrary concurrent writers; replacement uses a verified pre-check plus temp + replace and reports the residual window. Hashes establish byte identity, not publisher authenticity. No signature infrastructure is claimed.
 
-## 7. Claude Code host capability descriptor
+## 7. Claude Code host capability descriptor and coexistence
 
-Use a declarative report, not a host-adapter framework. Each capability has `state` (`available`, `unavailable`, `unknown`, `not_tested`), `evidence_source`, `observed_at`, optional version/value, and limitation. Never infer a capability from an unrelated one.
+Use a declarative report, not an adapter framework. Each capability has `state` (`available`, `unavailable`, `unknown`, `not_tested`), `evidence_source`, `observed_at`, optional version/value, and limitation. Never infer one capability from another.
 
 | Capability | Required for MVP flow | Evidence and fallback |
 |---|---|---|
-| Project Skill files present at expected path | Yes, filesystem check | Doctor checks layout and frontmatter; does not claim host discovery |
-| Claude Code discovers/invokes project Skills | Yes for Claude Code acceptance | Separate clean-host behavior test; if unverified, report `not_tested`, manual invocation only where supported |
-| Skill relative reference access | Yes | Static link resolution + separate host read/access test; failure blocks portable distribution claim |
-| Project-local Python launcher runs | Yes | Subprocess test from root/subdirectory and explicit other project root |
-| Python >=3.10 | Yes by D5 | Observe executable/version; test Python 3.10 in acceptance before compatibility claim |
-| Git and `gh` available/authenticated | Needed only for GitHub operations | Read-only capability probe when explicitly requested; missing means disable/report GitHub-dependent operation, never install or widen scopes |
-| Project settings/plugin/hooks mutation | No | Not used in MVP; explicitly absent |
-| Subagents, hooks, session injection, Web access | No | Optional host features; no claim and no core dependency |
-| Personal/enterprise Skill inventory | Optional/incompletely observable | Report exact inspected scope; unavailable inventory remains unknown |
+| Project Skill files at expected paths | Yes, filesystem | Doctor checks layout/frontmatter; not host discovery |
+| Claude Code discovers/invokes project Skills | Yes for Claude Code acceptance | Separate clean-host behavior test; unverified = `not_tested` |
+| Skill relative reference access | Yes | Static link resolution + separate host read/access test |
+| Project-local Python launcher | Yes | Subprocess from root/subdirectory/explicit target |
+| Python >=3.10 | Yes by D5 | Observe executable; test 3.10 before compatibility claim |
+| Git/`gh` available/authenticated | Only GitHub operations | Read-only probe when requested; never install/widen scopes |
+| Project settings/plugin/hooks mutation | No | Not used in MVP |
+| Subagents/hooks/session injection/Web | No | Optional host features; no core dependency |
+| Personal/enterprise Skill inventory | Optional/incompletely observable | Report scope; unavailable = unknown |
 
-Static link validity and actual Claude Code discovery/access are distinct test assertions. Disk presence is never elevated to runtime evidence. Host/plugin behavior is based on current official docs but can change; record exact Claude Code version and test date in acceptance evidence.
+Static link validity and actual Claude Code discovery/access are distinct. Disk presence is never runtime evidence. Record exact Claude Code version and test date. Native flow must work with no third-party pack. Installed-but-not-enabled coexistence is report-only: no install/enable/disable/invoke/update/remove of third-party Skills/plugins, no home-directory-wide scan. Same-name/shadowing and recognizable trigger overlap are reported with scope/limits; semantic conflicts are `possible_overlap`, not “no conflict.” Actual provider routing is post-MVP.
 
-### 7.1 Third-party coexistence
+## 8. Outcomes, init, and error classes
 
-Native flow must work without any third-party pack. Installed-but-not-enabled coexistence is an MVP check, but v1 does not install, enable, disable, invoke, update, or remove any third-party Skills/plugins. The tool inspects only bounded, explicitly identified project-local files and any official, read-only host listing specifically selected by the operator; no home-directory-wide/plugin-cache scan. Same-name/shadowing and recognizable trigger overlap are reported with evidence and limits; semantic trigger conflicts cannot be exhaustively inferred, so report `possible_overlap` rather than “no conflict.” One primary workflow per stage remains a project-policy decision. Actual provider routing/invocation is out of MVP.
+Operations report `confirmed_success`, `confirmed_failure`, `partial_success`, or `unknown`, plus path-level states. Success means every requested postcondition is re-read and verified. A blocked preflight with no mutation is confirmed failure/refusal. Mixed durable state is partial; unreadable/attributable state is unknown. Stable errors include `INSTALL_CONFLICT`, `INSTALL_MANIFEST_INVALID`, `INSTALL_SCHEMA_UNSUPPORTED`, `INSTALL_SOURCE_UNVERIFIED`, `INSTALL_PATH_UNSAFE`, `INSTALL_PARTIAL`, `INSTALL_RECOVERY_REQUIRED`, `INSTALL_METADATA_INVALID`, `CONFIG_EXISTS`, `CONFIG_INVALID`, `CONFIG_TEMPLATE_REQUIRED`, `TOOL_UNAVAILABLE`, `UNSUPPORTED_HOST`, and existing general errors where appropriate. Error output contains paths and safe reason codes, not file contents/secrets.
 
-## 8. Outcomes and stable error classes
-
-Operations report `confirmed_success`, `confirmed_failure`, `partial_success`, or `unknown`, plus path-level states. Success means the requested complete postcondition is re-read and verified. A blocked preflight with no mutation is confirmed failure/refusal, not partial success. Any mixed durable state is partial; a lost/unreadable result that cannot establish durable state is unknown. Stable installation errors include `INSTALL_CONFLICT`, `INSTALL_MANIFEST_INVALID`, `INSTALL_SCHEMA_UNSUPPORTED`, `INSTALL_SOURCE_UNVERIFIED`, `INSTALL_PATH_UNSAFE`, `INSTALL_PARTIAL`, `INSTALL_RECOVERY_REQUIRED`, `CONFIG_EXISTS`, `CONFIG_INVALID`, `UNSUPPORTED_HOST`, and existing general errors where appropriate. Error output contains paths and safe reason codes, not contents/secrets.
+Init outcomes are separate: `template_created` (incomplete, `initialized: false`), `configured` (validated with existing `validate_config`, `initialized: true`), `refused_existing` (`CONFIG_EXISTS`), and `refused_invalid_input`. A template is never reported as initialized.
 
 ## 9. Non-goals and unchanged contracts
 
-- No formal installer implementation in this design task.
-- No real project installation, global host mutation, plugin install, release/marketplace publish, or dependency install.
+- No real-user-project installation, global host mutation, plugin install, Release/marketplace publish, or dependency install in this task.
 - No Task Manifest changes, checkpoint changes, or task state in Installation Manifest.
-- No .gitignore edit or Git staging/commit/push by installer.
-- No generalized adapter/provider/transaction framework.
-- No A01–A28 status change. A11/A17/A18/A21/A26 remain `unexecuted` until their separately required evidence exists.
-- No claim that host compatibility, clean-host E2E, or third-party coexistence has passed.
+- No `.gitignore` edit or Git staging/commit/push by the installer; no pycache creation in the target by read-only operations.
+- No generalized adapter/provider/transaction framework, database, signature service, or package manager.
+- No A01–A28 status change. A11/A17/A18/A21/A26 remain `unexecuted` until separately required evidence exists.
+- No claim that Claude Code host compatibility, clean-host E2E, or third-party coexistence has passed.
+
+## 10. I1–I9 disposition
+
+| ID | Disposition |
+|---|---|
+| I1 | §1.2 and shared `tool-invocation.md`: one Skills contract; installed launcher vs source `python3 -m devflow`; no permanent PYTHONPATH or second Skills copy; actual subprocess tests. |
+| I2 | §2.1/§2.4: `devflow.distribution/v1`, canonical bytes, `distribution build/verify`, explicit version + full source commit, no self-hash, no release dependency. |
+| I3 | §2.3: local consistency vs independent baseline; explicit `--prior-source`/`--prior-inventory`; conservative stop when absent; no signature/network trust system. |
+| I4 | §5: planned/attempted/created_confirmed/unknown/conflict facts; hash plus plan is not ownership; journal is not authority; no blind rollback. |
+| I5 | §4.2/§4.5: true no-clobber create via link/O_EXCL; replace only verified owned paths with immediate recheck; residual TOCTOU documented; refuse rather than weaken. |
+| I6 | §4.3: template vs configured init; existing validator/identity/transport reused; no guessed identity/branch/authority; no GitHub writes; existing config never overwritten. |
+| I7 | §4.4: local Doctor plus explicit `--online` read-only reuse of identity/auth/capabilities/config; state distinctions. |
+| I8 | §7 and acceptance plan: isolated host checks prioritized; limitations recorded; Issue #6 keeps full E2E. |
+| I9 | §1/§2.1: LICENSE/notices/METADATA inventory roles; launcher disables bytecode writes; no cache ownership/recursive deletion; no `.gitignore` edits. |

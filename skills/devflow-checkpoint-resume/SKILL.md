@@ -219,3 +219,7 @@ context, not live Issue state.
 - [partial failure handling](references/partial-failure.md)
 - [manifest schema](references/manifest-schema.md)
 - [shared checkpoint and recovery](../_shared/references/checkpoint-recovery.md)
+
+## Tool invocation
+
+See [the shared invocation contract](../_shared/references/tool-invocation.md). In an installed project use `python3 .devflow/bin/devflow.py`; in the canonical devflow-sop source checkout use `python3 -m devflow` with the same arguments.
