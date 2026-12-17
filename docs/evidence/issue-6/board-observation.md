@@ -1,26 +1,34 @@
 # Native repository Board observation and minimal acceptance
 
-Date: 2026-12-14. Fixture: `ioldyao/devflow-mvp-acceptance-20261214T075036Z-7779`
+Date: 2026-12-14 (final observation added after the CLI status update).
+Fixture: `ioldyao/devflow-mvp-acceptance-20261214T075036Z-7779`
 (id `1495991117`, node `R_kgDOWSsDTQ`).
 
 ## Human observation vs API fact
 
-The facts in this section are the user's manual GitHub Issues UI observation,
-not an API capability result. The tool's API probe still reports
-`board_available: unknown` / `board_verified: false`; it must not be used to
-contradict the human observation, and the human observation must not be
-presented as API-discovered.
+The tool's API probe still reports `board_available: unknown` /
+`board_verified: false`; repository boards are UI-created and not
+API-discoverable. That API limitation is unchanged.
 
-Observed in the fixture's GitHub Issues UI:
+The user's manual GitHub Issues UI observation is separate from the API fact. It
+provides **`board_available: true`** and **`board_verified: true` for the core
+status display linkage scope**. These flags are human-UI evidence, not an API
+discovery result.
+
+Final observed Board, after the user refreshed it following the CLI update:
 
 - Navigation: Issues → Views.
-- A Shared Saved View exists.
+- A Shared Saved View exists and displays normally.
 - Create view is available.
 - Layout supports **Board Preview**.
 - Column by is **Status**.
-- Columns displayed: **Backlog, Todo, In progress, In review, Done**.
-- High-risk Issue #3 is in **Todo** (not moved).
-- The Done column shows 7 completed tasks.
+- Filter: `is:issue`.
+- Columns and counts:
+  - Backlog: **0**
+  - Todo: **1** — Issue #3 (High-risk; not moved)
+  - In progress: **0**
+  - In review: **1** — Issue #14 (Board native status sync check, low risk)
+  - Done: **7**
 
 Shared View configuration as observed:
 
@@ -32,44 +40,61 @@ Layout: Board
 Column by: Status
 ```
 
-This is a native repository Issues Board Preview (Saved View), not a GitHub
-Project. No Project was created and no `read:project` scope was requested.
+This is a native repository Issues Board Preview (Repository Saved View), not a
+GitHub Project. No Project was created and no `read:project` scope was requested.
 
-Still unverified:
+## Verified status display linkage
 
-- the saved Board URL;
-- bidirectional card/status synchronization;
-- whether a CLI status update moves the card to the matching column;
-- whether dragging a card is read back by the CLI as the updated native status.
+The low-risk Issue #14 was used; the High-risk Issue #3 was not moved.
 
-A09/A27 therefore remain **blocked/partial**, not passed. No Board URL, column
-movement or drag result is fabricated.
+1. Baseline: CLI read Issue #14 native status as `Todo`.
+2. The user changed the Native Status from `Todo` to `In progress` through the
+   **Issue detail page**. This was not a Board card drag and is **not** recorded
+   as drag acceptance.
+3. CLI read back `In progress` with the fixture-matching config:
+   - `updated_at`: `2026-12-14T12:15:18Z`
+   - `body_sha256`: `8bd25f49e3dbc2b3211be6cf52e869613ca96d9e9f8f5950e20c7c44c1aa657b`
+   - exit 0.
+4. One explicitly authorized CLI update changed only the native status to
+   `In review`, guarded by the pre-read `updated_at` and body hash:
+   `issue update --issue 14 --status "In review" --expect-updated-at ... --expect-body-sha256 ... --authorize --json`
+   - exit 0; `outcome: confirmed_success`; `pre_read.status: In progress`;
+     `evidence.issue.status: In review`; `verified: ["status", "state"]`.
+   - post `updated_at`: `2026-12-14T12:16:50Z`.
+5. GitHub API independently read Issue #14 as `In review` (`status.id=8`,
+   `category=started`) with the same `updated_at`.
+6. The user refreshed the Board and observed Issue #14 in the **In review**
+   column, with the counts above. The High-risk Issue #3 remained in **Todo**.
 
-## Minimal bidirectional acceptance test
+This verifies the core **native status → Board column display** linkage: a CLI
+native-status update is visible in the Repository Saved View after refresh.
 
-A disposable low-risk test Issue was created separately and intentionally not
-the High-risk Issue #3:
+## Still unverified / not claimed
 
-- Issue: `#14` — "Board native status sync check (low risk)"
-- URL: `https://github.com/ioldyao/devflow-mvp-acceptance-20261214T075036Z-7779/issues/14`
-- Native status baseline read by the installed CLI: `Todo`; assignee `ioldyao`.
+- **Board drag write-back**: dragging a card and reading the resulting native
+  status was not tested. The manual `In progress` step was an Issue-detail-page
+  edit, not a drag; it is not drag acceptance.
+- **API auto-discovery of the repository board**: still unknown/unverified; the
+  `board_available`/`board_verified` flags above are human-UI evidence only.
+- **Projects Status sync (A25)**: not tested; no `read:project` scope; A25 stays
+  blocked.
+- **Saved Board URL**: not recorded.
+- **Divergence injection**: not tested.
+- **A27 alternate setups**: no-board, missing-native-status, and
+  Projects-without-sync cases were not executed.
 
-Human action required (do not move Issue #3):
+A09 and A27 therefore remain **partial**. A01's board-observation requirement is
+now met (the active native board was observed and issues appear in the correct
+status columns), so the proposed A01 verdict moves to **passed** with the
+manual-UI/API-discovery limitation. No drag result, Board URL, Project Status or
+API discovery is fabricated.
 
-1. Open the `DevFlow Board` view and confirm Issue #14 appears in the **Todo**
-   column.
-2. Drag Issue #14 from **Todo** to **In progress**.
-3. Run:
-   `python3 .devflow/bin/devflow.py status --issue 14 --repo-root <fixture-clone> --json`
-   and record the native status/`updated_at`; expected read-back: `In progress`.
-4. Run an explicitly authorized CLI status update, e.g. to `In review`, and
-   record the pre/post `updated_at` and body hash:
-   `python3 .devflow/bin/devflow.py issue update --issue 14 --status "In review" --authorize --json`
-5. In the Board UI, observe whether the card moved to the **In review** column
-   and record the observation separately from the API/CLI fact.
-6. Confirm no Project Status field was written and no second status store was
-   maintained.
+## Minimal acceptance test result
 
-Evidence to record: board URL, before/after native status, CLI output, human
-observation, whether card movement matched, and any divergence. Until all steps
-are observed, A09/A27 stay blocked/partial.
+- Native status display linkage: **verified** (CLI update → GitHub API read-back
+  → refreshed Board column).
+- Board drag write-back: **not tested**.
+- Projects sync / A25: **not tested/blocked**.
+- API board auto-discovery: **not verified**.
+- No Project, `read:project` scope, account/org resource, or second status store
+  was created.

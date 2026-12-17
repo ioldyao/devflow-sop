@@ -1,6 +1,6 @@
 # Issue #6 evidence index
 
-Status: supplemental acceptance run executed; pending independent final acceptance review.
+Status: supplemental acceptance run complete; final acceptance/release decision separate. Board display linkage observed; drag/API/Projects remain unverified.
 Date: 2026-12-14.
 
 - [Acceptance plan and A01–A28 matrix](../validation/issue-6-acceptance-plan.md)
@@ -26,4 +26,5 @@ Key identifiers:
   `5b06870...`; High-risk design revision 4 `d6c0479...`, no merge and human
   approval still pending.
 - No public test repository, account/org setting, global host config, plugin,
-  release, Issue #6 PR merge or Issue #6 close was performed.
+  release or Issue #6 close. PR #12 integration is the separately authorized
+  evidence-only final step; Issue #6 remains OPEN.
