@@ -2,9 +2,9 @@
 
 An independent, GitHub-first software engineering workflow kit for AI coding agents.
 
-**Status: v0.2 overall design approved (2026-12-13). Issue #2 Slice A read-only and Slice B authorized lifecycle are implemented and merged to `main`; D10 real-platform main paths were executed in disposable private repositories. Issue #3 native Skill contracts and implementation are complete and locally verified; final integration status is recorded in Issue #3 and PR #9. Issue #4 checkpoint/handoff/recovery is merged. Issue #5 project-local installation is implemented and locally verified; Claude Code host E2E, release distribution, full A01–A28 acceptance, and the remaining phases are not complete. Issue #2 integration is recorded at merge `f29adf5`; Issue #3 is tracked in its Issue.**
+**Status: v0.2 overall design approved (2026-12-13). Issue #2 Slice A read-only and Slice B authorized lifecycle are implemented and merged to `main`; D10 real-platform main paths were executed in disposable private repositories. Issue #3 native Skill contracts and implementation are complete and locally verified; final integration status is recorded in Issue #3 and PR #9. Issue #4 checkpoint/handoff/recovery is merged. Issue #5 project-local installation is implemented and locally verified. Issue #6 executed clean-host Feature/Bug E2E, fresh-agent continuation, coexistence probes, and limited UX fixes on a private fixture; its independent final acceptance review did not approve formal release or full A01–A28 acceptance (proposed matrix: 8 passed, 17 partial, 1 blocked, 1 unexecuted, 1 post-MVP). A candidate Preview distribution `0.3.0-i6c` (source `114bc8a`, SHA-256 `6bedbf5d...`) is available for isolated trials, not as a formal release. High-risk Issue #3 revision 4 remains approval-blocked; no implementation or merge. Native repository Board UI was observed, but Board URL and bidirectional sync remain unverified.**
 
-[简体中文](README.zh-CN.md) · [Product requirements](docs/specs/product-requirements.md) · [Architecture](docs/architecture/overview.md) · [Acceptance](docs/validation/acceptance.md) · [Roadmap](docs/roadmap.md) · [Decisions](docs/decisions/v0.2-decision-proposals.md) · [Research](docs/research/github-native-capabilities.md) · [Issues](https://github.com/ioldyao/devflow-sop/issues)
+[简体中文](README.zh-CN.md) · [Product requirements](docs/specs/product-requirements.md) · [Architecture](docs/architecture/overview.md) · [Acceptance](docs/validation/acceptance.md) · [Issue #6 acceptance plan](docs/validation/issue-6-acceptance-plan.md) · [Issue #6 evidence](docs/evidence/issue-6/) · [Roadmap](docs/roadmap.md) · [Decisions](docs/decisions/v0.2-decision-proposals.md) · [Research](docs/research/github-native-capabilities.md) · [Issues](https://github.com/ioldyao/devflow-sop/issues)
 
 ## Why
 
@@ -22,11 +22,11 @@ The core must operate without Superpowers, PRP, gstack, memory plugins, or a per
 
 ## Getting started
 
-Project-local installation is implemented and locally verified; there is no release artifact or verified Claude Code host compatibility yet. Build a fixed distribution from this source, preview/install it into a project, initialize policy separately, and run Doctor. See [Project-local installation](docs/installation.md).
+Project-local installation is implemented. Issue #6 provides clean-host Feature/Bug and coexistence evidence on a disposable fixture, but there is no formal release artifact and full A01–A28 acceptance is not complete. A verified candidate Preview is version `0.3.0-i6c`, source `114bc8a2903c0655f57613aaf7e51f9c797f321a`, SHA-256 `6bedbf5d97dd05ddba0bee9ab5292b591613abcc85d548578998940e9762e7ba`; use it only in an isolated trial, not as a release. Build a fixed distribution from this source, preview/install it into a project, initialize policy separately, and run Doctor. See [Project-local installation](docs/installation.md) and [Issue #6 evidence](docs/evidence/issue-6/).
 
 ```bash
-python3 -m devflow distribution build --root . --output /tmp/devflow-dist --version 0.2.0 --source-commit <full-commit>
-python3 -m devflow install --project-root /path/to/project --source /tmp/devflow-dist --version 0.2.0 --source-commit <full-commit>
+python3 -m devflow distribution build --root . --output /tmp/devflow-dist --version 0.3.0-i6c --source-commit <full-commit>
+python3 -m devflow install --project-root /path/to/project --source /tmp/devflow-dist --version 0.3.0-i6c --source-commit <full-commit>
 python3 /path/to/project/.devflow/bin/devflow.py doctor
 ```
 
@@ -38,7 +38,7 @@ Issue #2 provides:
 - **Slice B:** explicitly authorized issue create/update, native and Compatible lifecycle, type, labels, risk, dependencies, sub-issues, snapshot maintenance, pre/post verification, conflict controls, and four write outcomes.
 - **D10:** real-platform validation of the main native-status, Compatible-label, type, label, dependency/sub-issue, snapshot, and refusal paths in two disposable private repositories. Results are in [`docs/evidence/d10-20261213t143804z/matrix.md`](docs/evidence/d10-20261213t143804z/matrix.md).
 
-Issue #3 native engineering Skills (implemented and locally tested; real-host/GitHub E2E not executed):
+Issue #3 native engineering Skills (implemented and locally tested; clean-host Feature/Bug E2E executed in Issue #6 on a disposable fixture):
 
 - Existing read-only/intake: `devflow-status`, `devflow-task`.
 - New stage Skills: `devflow-design-plan`, `devflow-implement` (including read-only bug investigation), `devflow-review`, `devflow-deliver`.
@@ -49,11 +49,11 @@ Support levels:
 
 1. **Real-platform main path verified:** native status, Compatible labels, type, risk labels, labels, dependencies/sub-issues, parent/child, snapshot, label setup, Duplicate reference, and refusal/conflict paths.
 2. **Implemented and locally verified, live write unverified:** native Issue Fields/risk-field writes, multi-account owner/takeover, read-only/triage/App/Actions credentials, deliberate unknown-create/partial-failure/concurrency, Windows-native, and Python 3.10.
-3. **Not implemented or optional:** Projects/Status sync, release distribution, real-host/board/plugin E2E acceptance, and other hosts.
+3. **Not implemented, optional, or not formally accepted:** Projects/Status sync, formal release distribution, full A01–A28 acceptance, bidirectional Board sync, public-repo safety publication, and other hosts.
 
 For risk, the real-verified combination is `native_status` + risk labels. Native Fields remains implemented but its live write is unverified; it is not silently recommended or migrated. No account-level Issue Fields are created.
 
-A01–A28 have **not** been fully accepted. D10 covers representative main paths; blocked/unexecuted rows are recorded as limitations, not passes. Board enablement/observation and A09/A27 board acceptance remain Issue #6 end-to-end validation responsibilities. Do not treat `Done` or CI/merge facts as engineering acceptance. The v0.1 design record is preserved under [`docs/history/v0.1/`](docs/history/v0.1/).
+A01–A28 have **not** been fully accepted. Issue #6's independent final acceptance review verified the core Feature/Bug/fresh-agent flow and reproducible distribution, but did not approve formal release or full acceptance; the proposed matrix remains 8 passed, 17 partial, 1 blocked, 1 unexecuted, and 1 post-MVP. The native repository Board UI (`DevFlow Board` Saved View) was observed, while Board URL and bidirectional drag/CLI synchronization remain unverified; A09/A27 remain partial. High-risk Issue #3 revision 4 is approval-blocked and unimplemented. D10 covers representative main paths; blocked/unexecuted rows are recorded as limitations, not passes. Do not treat `Done` or CI/merge facts as engineering acceptance. The v0.1 design record is preserved under [`docs/history/v0.1/`](docs/history/v0.1/).
 
 ## License
 
