@@ -2,7 +2,7 @@
 
 一套独立的、以 GitHub 为核心的 AI 软件工程开发工作流工具包。
 
-**v0.2 总体设计已于 2026-12-13 批准。Issue #2 Slice A 只读能力与 Slice B 授权生命周期已实现并合并至 `main`；D10 已在一次性私有仓库完成真实平台主路径验证。Issue #3 原生 Skill 契约与实现已完成并经过本地验证；最终集成状态见 Issue #3 与 PR #9。Issue #4 checkpoint/handoff/recovery 已合并。Issue #5 项目本地安装已实现并通过本地验证。Issue #6 已在私有 fixture 上执行 clean-host Feature/Bug E2E、fresh-agent 接续、共存探针与有限 UX 修复；独立最终验收评审未批准正式发布或完整 A01–A28 验收（拟定矩阵：8 passed、17 partial、1 blocked、1 unexecuted、1 post-MVP）。候选 Preview 分发 `0.3.0-i6c`（source `114bc8a`，SHA-256 `6bedbf5d...`）仅用于隔离试用，不是正式 Release。High-risk Issue #3 Revision 4 仍为 approval-blocked，无实现或 merge。已在 UI 中人工观察到 Native Repository Board，但 Board URL 与双向同步尚未验证。**
+**v0.2 总体设计已于 2026-12-13 批准。Issue #2 Slice A 只读能力与 Slice B 授权生命周期已实现并合并至 `main`；D10 已在一次性私有仓库完成真实平台主路径验证。Issue #3 原生 Skill 契约与实现已完成并经过本地验证；最终集成状态见 Issue #3 与 PR #9。Issue #4 checkpoint/handoff/recovery 已合并。Issue #5 项目本地安装已实现并通过本地验证。Issue #6 已在私有 fixture 上执行 clean-host Feature/Bug E2E、fresh-agent 接续、共存探针与有限 UX 修复；独立最终验收评审未批准正式发布或完整 A01–A28 验收（拟定矩阵：9 passed、16 partial、1 blocked、1 unexecuted、1 post-MVP）。候选 Preview 分发 `0.3.0-i6c`（source `114bc8a`，SHA-256 `6bedbf5d...`）仅用于隔离试用，不是正式 Release。High-risk Issue #3 Revision 4 仍为 approval-blocked，无实现或 merge。已在 UI 中人工观察到 Native Repository Board，并验证了 Issue #14 的 CLI 状态更新 → API 读回 → 刷新后 Board 列显示；Board 拖拽写回、Board URL、API 自动发现与 Projects 同步仍未验证。**
 
 [English](README.md) | [产品需求](docs/specs/product-requirements.md) | [架构](docs/architecture/overview.md) | [验收](docs/validation/acceptance.md) | [Issue #6 验收计划](docs/validation/issue-6-acceptance-plan.md) | [Issue #6 证据](docs/evidence/issue-6/) | [研发路线](docs/roadmap.md) | [决策](docs/decisions/v0.2-decision-proposals.md) | [研究](docs/research/github-native-capabilities.md) | [任务](https://github.com/ioldyao/devflow-sop/issues)
 
@@ -47,6 +47,6 @@ Issue #3 原生工程 Skills（已实现并完成本地测试；已在 Issue #6 
 
 Risk 推荐使用真实已验的 `native_status` + risk labels 组合。Native Fields 已实现但真实写入未验证，不默认推荐、不自动迁移，也不创建账户级 Issue Fields。
 
-A01–A28 **未完整验收**。Issue #6 独立最终验收评审验证了核心 Feature/Bug/fresh-agent 流程与可复现分发，但未批准正式发布或完整验收；拟定矩阵仍为 8 passed、17 partial、1 blocked、1 unexecuted、1 post-MVP。已在 UI 中人工观察到 Native Repository Board（`DevFlow Board` Saved View），但 Board URL 与拖拽/CLI 双向同步尚未验证；A09/A27 保持 partial。High-risk Issue #3 Revision 4 仍为 approval-blocked 且未实现。D10 只覆盖代表性主路径；blocked/unexecuted 行作为限制记录，不计为通过。不得把 `Done`、CI 或 merge 事实当作工程验收。v0.1 设计记录保留在 [`docs/history/v0.1/`](docs/history/v0.1/)。
+A01–A28 **未完整验收**。Issue #6 独立最终验收评审验证了核心 Feature/Bug/fresh-agent 流程与可复现分发，但未批准正式发布或完整验收；拟定矩阵仍为 9 passed、16 partial、1 blocked、1 unexecuted、1 post-MVP。已在 UI 中人工观察到 Native Repository Board（`DevFlow Board` Saved View），并验证 CLI 状态更新 → API 读回 → 刷新后 Board 列显示；Board 拖拽写回、Board URL、API 自动发现与 Projects 同步仍未验证，A09/A27 保持 partial。High-risk Issue #3 Revision 4 仍为 approval-blocked 且未实现。D10 只覆盖代表性主路径；blocked/unexecuted 行作为限制记录，不计为通过。不得把 `Done`、CI 或 merge 事实当作工程验收。v0.1 设计记录保留在 [`docs/history/v0.1/`](docs/history/v0.1/)。
 
 MIT License，见 [LICENSE](LICENSE)。
