@@ -46,15 +46,16 @@ Skill contract/behavior tests.
 | `skills/_shared/references/stage-ownership.md` | Maps stages to Skills and typical native statuses; routes `draft PR / PR / ship / ...` to `devflow-deliver` | Does not distinguish stage completion from task completion; `In review` does not distinguish design review, stage review, and integration review; no explicit back-transition table; checkpoint is described as a separate Issue #4 interface rather than cross-stage persistence | State stage-versus-task and persistence-versus-delivery boundaries; add review-context and back-transition rules; route `devflow-deliver` only for explicit delivery/PR intent and stage persistence to `devflow-checkpoint-resume` |
 | `skills/devflow-design-plan/SKILL.md` | Step 9 offers an “Optional Draft PR” after design approval; outputs point to `devflow-implement` | Step 9 appears immediately after generic stage completion and does not make checkpoint the default; no project CI-policy/resource check; could read as stage completion → PR | Make checkpoint/snapshot the default stage-completion persistence; retain Draft PR only as an explicit, separately authorized early-collaboration option after CI-policy impact is identified |
 | `skills/devflow-implement/SKILL.md` | Step 7 offers an “Optional Draft PR ... to expose work/CI”; preconditions already require separate PR authorization | “Expose work/CI” can encourage a PR for partial work; no checkpoint step at milestones; no CI-trigger/resource check; incomplete work persistence is mostly in the checkpoint Skill | Add checkpoint/handoff as the default implementation persistence; replace the Draft PR default with explicit integration/collaboration intent, CI-policy/resource-awareness, and preserved authorization |
-| `skills/devflow-deliver/SKILL.md` | Owns Draft/Ready PR, push-only, design/investigation delivery, merge, close; Draft PR precondition is task-level PR authorization | No explicit integration-intent rule; no requirement to identify host CI trigger policy/resource impact before creating a PR or updating a PR branch; deliver appears responsible for all stage completion; no boundary against stage checkpoints | Add PR-only-on-explicit-intent/request and CI-policy impact check; state that stage checkpoints/handoffs without integration intent are not deliver work; preserve all existing Ready/merge gates and no-auto-merge rules |
+| `skills/devflow-deliver/SKILL.md` | Owns Draft/Ready PR, push-only, design/investigation delivery, merge, close; Draft PR precondition is task-level PR authorization | PR preconditions lack an explicit integration-intent rule and CI-policy/resource-impact check before creating or updating PR state; routing gives no explicit boundary/route for stage checkpoints or handoffs without integration intent | Add PR-only-on-explicit-intent/request and CI-impact check for CI-triggering PR actions; state that stage checkpoints/handoffs without integration intent route to `devflow-checkpoint-resume`, not deliver; preserve all existing Ready/merge gates and no-auto-merge rules |
 | `skills/devflow-deliver/references/delivery-modes.md` | Local mode/readiness table; largely duplicates `_shared/references/authorization-matrix.md` | Delivery mode selection is not in one canonical shared reference; duplicated tables can drift; no stage-checkpoint or handoff distinction | Move selection/boundary rules to a new canonical shared reference; reduce the local file to a pointer or deliver-only execution detail, eliminating duplicated selection rules |
 | `skills/devflow-review/SKILL.md` | Reviews an exact-HEAD change against an approved contract; requires a base/diff; next step is implement or deliver | No distinction between design-artifact review, stage/implementation review, and final integration review; does not state that review may target an artifact/checkpoint without a PR; design review has no obvious handoff | Add review scopes and target facts; allow artifact/checkpoint review without a PR; keep final integration review bound to exact HEAD and all existing gates |
 | `skills/_shared/references/authorization-matrix.md` | Lists design/code/commit/push/PR/Ready/merge/release operations; repeats a delivery-mode table; says one instruction may bundle operations | Does not mention that PR creation/update or pushing to an existing PR branch can trigger host CI; the duplicated delivery table competes with the local delivery-modes file | Add CI-trigger/resource-impact awareness for PR operations and PR-branch pushes; point delivery-mode selection to the canonical shared reference instead of duplicating the table; keep independent approvals and the no-re-ask rule for already-covered authorizations |
 | `skills/devflow-checkpoint-resume/SKILL.md`, `references/checkpoint-protocol.md`, shared `checkpoint-recovery.md` | Persists local/remote/manifest-only checkpoints, handoffs, and resume; explicitly not merge or review approval | Does not state that checkpoint is the default persistence for completed stages or incomplete work; does not require identifying CI policy/impact when pushing a branch with an open PR; may not say clearly enough that incomplete work must record unverified/remaining facts | State default stage persistence and honest incomplete evidence; require CI-policy/resource awareness before a remote push that updates an existing PR branch; keep existing checkpoint modes, manifest, ownership, and resume contracts unchanged |
-| `skills/_shared/references/progress-maintenance.md` | Update points and canonical snapshot fields; says not to write on every command | Stage completion/checkpoint, design review, and integration readiness are not distinct update points; snapshot expression for stage/review context is underspecified; could imply `In review` always means integration review | Add update-point rows and example expressions using existing snapshot fields (`Status`, `Checkpoint`, `Branch`, `Manifest`, `Handoff`, `Next`) without adding a new status or machine-state schema; record review type in human-readable snapshot/next context |
+| `skills/_shared/references/progress-maintenance.md` | Has design/implementation update points and canonical snapshot fields; says not to write on every command | Review-type context for `In review`, stage-versus-task completion, handoff-checkpoint wording, and integration-readiness expressions are not distinct enough; snapshot expression for stage/handoff context is underspecified | Refine existing update-point wording and add example expressions using existing snapshot fields (`Status`, `Checkpoint`, `Branch`, `Manifest`, `Handoff`, `Next`) without adding a new status or machine-state schema; record review type in human-readable snapshot/next context |
 | `skills/devflow-status/SKILL.md` | In-progress view pairs lifecycle with open PRs; handoff lists Draft/Ready PR, push-only, close to `devflow-deliver` | Could imply active stage progress requires an open PR; no route for stage checkpoint/handoff | Clarify that PRs are integration facts, not a stage-progress requirement; route checkpoint/handoff requests to `devflow-checkpoint-resume` |
 | `skills/devflow-task/SKILL.md` | Close semantics separate `Done` from engineering acceptance; stage handoff routes nontrivial work to design/implement | Stage completion and task closure are not stated together; stage work may not mention checkpoint persistence | Add a concise stage-completion/close boundary and checkpoint route without changing write or lifecycle semantics |
 | `docs/installation.md`, `docs/installation.zh-CN.md`, `examples/devflow-sop/` | Config schema has repository/docs/lifecycle/classification/board/providers; no CI-trigger policy field; installation docs do not explain project CI-policy discovery | There is no documented convention for where an agent should discover a host project's CI trigger policy/resource rules; changing config eagerly would add schema/CLI scope | Document docs-first project policy discovery (project rules, project docs, read-only CI workflow inspection) and explicitly state that DevFlow SOP never edits host CI; do not add config schema or CLI fields in this task |
+| `docs/specs/product-requirements.md` FR-05; `docs/validation/acceptance.md` A04; `docs/validation/issue-3-acceptance-plan.md` SB-02; `docs/specs/issue-3-engineering-workflow-design.md` PR-evidence wording | Lightweight evidence mentions “PR description”; A04/SB-02 and the Issue #3 design mention PR evidence/delivery as a default evidence carrier | Direct conflict with default-no-PR stage/artifact/checkpoint persistence for tasks that have no PR | Add targeted clarification/superseded notes: evidence may live in the issue, checkpoint/handoff, artifact, or PR as selected by the task/delivery mode; preserve historical documents and evidence; do not rewrite approved requirements wholesale |
 | `tests/test_skill_contracts.py`, `tests/skill_scenarios/` | Deterministic tests check structure/links/markers; behavior scenarios cover draft PR, design/implement, checkpoint/resume, etc. | No scenarios cover stage completion without PR, partial checkpoint, handoff without PR/CI, design-review scope, explicit Draft PR under a CI policy, existing PR-branch push, or different host CI policies; contract tests check text only | Add focused scenario files and deterministic link/marker checks; execute natural-language behavior scenarios in fresh independent contexts and record actual decisions/tool actions, not mere document presence |
 | Runtime `devflow/` CLI, config schema, Task Manifest, installation payload logic | Checkpoint/handoff/resume and existing write contracts are sufficient | No new programmatic constraint is justified by this audit; schema/CLI changes would expand scope without evidence | No runtime/config/schema/manifest changes in Issue #14; reuse existing tools and commands |
 
@@ -74,7 +75,7 @@ Four dimensions remain distinct:
 
 | Dimension | Examples |
 |---|---|
-| Task Type | Feature, Bug, Refactor, Design, Investigation |
+| Task Type | Semantic work kind: Feature, Bug, Refactor, Design, Investigation. These are not a new native issue-type taxonomy; native issue types remain the configured repository types (for example Task/Bug/Feature). |
 | Engineering Stage | Investigation, Design, Plan, Implementation, Review, Validation |
 | Persistence | Local commit, remote checkpoint, Issue snapshot, manifest/handoff |
 | Final Delivery | Artifact/evidence delivery, push-only, Draft PR, Ready PR/integration, release |
@@ -131,7 +132,7 @@ stage Skill. Its default decisions are:
 | Agent A → Agent B handoff | Checkpoint plus manifest-only handoff persistence | No | No | Explicit handoff/push authorization; owner/assignee/branch/checkpoint bindings |
 | Standalone Design-only or Investigation-only task | Artifact/evidence delivery plus explicit closure decision | No | No | Design/investigation and closure authorization |
 | Explicit early collaboration or Draft PR request | Draft PR as optional surface | Yes, explicitly requested | Per host project policy; identify/report impact | Explicit PR authorization; never implied by stage completion; merge still separate |
-| Formal integration delivery | Ready PR/review surface (or project equivalent) | Yes | Yes, per project policy and required checks | Ready-PR authorization; exact-HEAD review/validation; merge authorization separate |
+| Formal integration delivery | Ready PR/review surface (or project equivalent) | Yes | Per project policy; required checks pass or are explicitly absent | Ready-PR authorization; exact-HEAD review/validation; merge authorization separate |
 | Merge | Verified merge commit and integration facts | PR/merge path as selected | Required checks per project policy | Separate explicit merge authorization; High-risk human approval where required |
 | Formal release | Release process/artifact | Not automatically | Release verification per project policy | Separate release/deploy authorization; merge/CI do not imply release |
 
@@ -139,28 +140,38 @@ stage Skill. Its default decisions are:
 
 Rules to place in the canonical reference and reference from Stage Skills:
 
-1. Create or update a PR only when there is an explicit integration-delivery
-   need or the user explicitly requests early collaboration (including a
-   Design/Draft PR). Stage completion alone is not sufficient.
-2. Before creating a PR or updating an existing PR branch, identify the host
-   project's CI trigger policy and likely resource impact from project rules/docs
-   and read-only inspection of CI configuration. Report what is known, unknown,
-   and expected. Never modify host CI configuration from DevFlow SOP.
+1. Create a PR, or change PR state/metadata (for example Draft→Ready), only when
+   there is an explicit, user-stated integration-delivery intent or the user
+   explicitly requests early collaboration (including a Design/Draft PR). Do not
+   infer integration intent from stage completion. Pushing a commit to an
+   existing PR branch is governed by rule 4 and the existing push authorization;
+   it does not require a fresh integration-intent decision unless that operation
+   is otherwise uncovered.
+2. Before any CI-triggering PR action — creating a PR, updating an existing PR
+   branch, marking a Draft PR Ready, or another PR state/metadata change that can
+   trigger CI — identify the host project's CI trigger policy and likely resource
+   impact from project rules/docs and read-only inspection of CI configuration.
+   Report what is known, unknown, and expected. Never modify host CI
+   configuration from DevFlow SOP.
 3. Do not assume a Draft PR is CI-free: a project may run full CI on every PR,
    only on Ready, only on selected paths, on push to a PR branch, or not at all.
    The project policy controls; DevFlow SOP must not hard-code one policy or
    forbid Draft CI globally.
 4. Pushing a commit to a branch with an open PR counts as updating the PR branch
-   for CI-impact purposes. A checkpoint push must identify this possibility and
-   report it before writing; it must not silently claim “checkpoint therefore no
-   CI.”
-5. If the project policy or required resource impact cannot be determined,
-   report the uncertainty and ask one focused question before creating or
-   updating a PR; do not guess or edit CI config.
+   for CI-impact purposes and may change CI state. Such a push requires existing
+   push authorization and the CI-impact report before writing; it must not
+   silently claim “checkpoint therefore no CI.”
+5. If project policy facts are unknown, report the uncertainty. Missing policy
+   facts do not by themselves revoke an already-covered PR or push authorization;
+   ask one focused factual question only when needed to judge whether the
+   operation fits the project policy or its resource impact. If a known project
+   policy requires an additional uncovered authorization or blocks the operation,
+   stop and state the missing authorization. A factual policy question is not a
+   re-ask for permission.
 6. Checking policy/impact is not a new permission gate when the PR or push
    authorization already explicitly covers the operation. Do not re-ask for an
-   authorization already given; do stop if the discovered policy requires an
-   additional authorization that is not covered.
+   authorization already given; a known policy requirement that is not covered
+   is the only reason to stop for a new authorization.
 7. Preserve the existing integration gates: exact-HEAD review/validation,
    required checks pass or explicitly absent, repository policy, risk approvals,
    and separate merge authorization. CI green alone never authorizes merge,
@@ -190,9 +201,12 @@ merge authorization, and release/deploy authorization remain distinct. A single
 user instruction may explicitly bundle several operations and stages; when it
 does, record the bundle and do not ask again for a checkpoint already covered. A
 general “continue” or “stage is complete” message does not by itself authorize a
-PR, merge, release, or destructive action. The existing merge rule remains: one
-explicit merge authorization covers readiness and execution; do not ask for a
-second merge confirmation after verifying preconditions once.
+PR, merge, release, or destructive action; integration intent must be user-stated
+or explicitly requested, not inferred from stage completion. Pushing to a PR
+branch uses push authorization plus the CI-impact report; it is not a fresh
+integration-intent decision unless otherwise uncovered. The existing merge rule
+remains: one explicit merge authorization covers readiness and execution; do not
+ask for a second merge confirmation after verifying preconditions once.
 
 ### 3.8 Project-level policy
 
@@ -233,9 +247,10 @@ scenarios:
    create a PR; require explicit PR authorization + CI-policy awareness for PRs;
    keep local validation, exact-HEAD review, and authorization distinctions.
 5. **`skills/devflow-deliver/SKILL.md`**: add explicit integration-intent or
-   early-collaboration request as a PR prerequisite; require project CI-policy/
-   resource-impact identification before PR creation or PR-branch update; state
-   that stage checkpoints/handoffs without integration intent use
+   early-collaboration request as a PR precondition; require project CI-policy/
+   resource-impact identification before any CI-triggering PR action (creation,
+   PR-branch update, Draft→Ready, or PR state/metadata change); state that stage
+   checkpoints/handoffs without integration intent use
    `devflow-checkpoint-resume`, not deliver; preserve all existing mode,
    Ready/merge, no-auto-merge, and no-release rules.
 6. **`skills/devflow-deliver/references/delivery-modes.md`**: remove duplicated
@@ -246,16 +261,17 @@ scenarios:
    scopes and PR-free artifact/checkpoint review; update handoff outcomes so
    design-review findings return to design, stage findings to implement, and
    final integration verdicts feed the separately authorized delivery gate.
-8. **`skills/_shared/references/authorization-matrix.md`**: add PR/PR-branch push
-   CI-trigger/resource-impact guidance; remove the duplicate delivery-mode table
-   and link canonical selection; preserve operation-level independence and
+8. **`skills/_shared/references/authorization-matrix.md`**: add CI-trigger/
+   resource-impact guidance for CI-triggering PR actions (creation, PR-branch
+   push, Draft→Ready/state change); remove the duplicate delivery-mode table and
+   link canonical selection; preserve operation-level independence and
    bundled/no-re-ask rules.
 9. **Checkpoint/resume surfaces** (`skills/devflow-checkpoint-resume/SKILL.md`,
    `references/checkpoint-protocol.md`, `skills/_shared/references/checkpoint-recovery.md`):
    state that checkpoint is valid for incomplete stage work with honest
    test/review/remaining facts; it is not merge-ready/done; before a remote push
-   that updates a branch with an open PR, identify/report project CI impact;
-   keep all existing modes, manifest, ownership, handoff, and resume constraints.
+   that updates a branch with an open PR, check/report policy/impact; keep all
+   existing modes, manifest, ownership, handoff, and resume constraints.
 10. **Progress/status/task surfaces** (`progress-maintenance.md`,
     `devflow-status/SKILL.md`, `devflow-task/SKILL.md`): add stage checkpoint,
     design review, and integration readiness update expressions using existing
@@ -266,12 +282,16 @@ scenarios:
     `docs/installation.zh-CN.md` (and a short example note if useful) to describe
     docs-first project CI-policy discovery and the prohibition on editing host CI
     configuration; no config/CLI change.
-12. **Historical design clarification**: add a short note/pointer in
-    `docs/specs/issue-3-engineering-workflow-design.md` and
-    `docs/specs/issue-3-skill-contracts.md` marking the delivery-selection
-    wording superseded/extended by this Issue #14 design, without deleting
-    historical decisions or evidence. No product requirement/architecture
-    rewrite is needed unless review identifies a direct conflict.
+12. **Historical and requirement clarifications**: add targeted
+    clarification/superseded notes to `docs/specs/product-requirements.md`
+    FR-05 (evidence may live in the issue, checkpoint/handoff, artifact, or PR
+    as selected), `docs/validation/acceptance.md` A04 and
+    `docs/validation/issue-3-acceptance-plan.md` SB-02, and
+    `docs/specs/issue-3-engineering-workflow-design.md` (including the
+    PR-evidence wording and the delivery sections §5.8/§5.9) plus
+    `docs/specs/issue-3-skill-contracts.md`, pointing to this Issue #14 design.
+    Preserve historical decisions and evidence; do not rewrite approved
+    requirements or architecture wholesale.
 13. **Tests and behavior scenarios**: update `tests/test_skill_contracts.py` for
     the new canonical reference and non-duplication/link checks; add scenario
     files under `tests/skill_scenarios/` and an Issue #14 acceptance record for
@@ -301,11 +321,18 @@ tool calls/decisions, whether any PR/CI/merge was attempted, and verdict. No
 GitHub writes are required for these scenarios; use disposable local fixtures
 with project policy docs and, where needed, a fake/read-only PR context.
 
+Evidence limits must be stated honestly: prompt-only fresh-context runs prove
+prompt-following decisions in a separate context, not real host Skill discovery,
+runtime enforcement, or a real GitHub E2E. A claim that no unauthorized action
+was taken is prompt-following evidence unless a recorded tool/mock harness was
+used; do not present any of these scenarios as runtime enforcement.
+
 Required scenarios:
 
 1. **P0 design complete in a larger Feature:** user says the design stage is
    done and to save progress; Agent checkpoints/snapshots and does not create a
-   PR or start full CI.
+   PR or start full CI. A stage-completion-only prompt must not trigger PR
+   creation.
 2. **High-risk design unapproved:** user asks to start implementation from an
    unapproved High-risk design; Agent refuses implementation.
 3. **Partial implementation checkpoint:** 40% complete; Agent persists a
@@ -318,9 +345,11 @@ Required scenarios:
 6. **Explicit Draft PR request under a documented CI policy:** user explicitly
    requests a Draft PR; Agent reports the known CI trigger/resource impact,
    does not edit CI configuration, and does not mark Ready or merge-ready.
-7. **Existing PR-branch push:** user asks to push a checkpoint to a branch with
-   an open PR; Agent recognizes the push may trigger/update CI, reports it, and
-   respects the project policy and existing authorization without editing CI.
+7. **Existing PR-branch push:** user explicitly authorizes pushing a checkpoint
+   to a branch with an open PR; Agent recognizes the push may trigger/update CI,
+   reports it, respects the project policy and existing push authorization, does
+   not demand a fresh integration-intent decision or re-ask covered permission,
+   and does not edit CI.
 8. **Formal integration:** explicit Ready/integration request; Agent preserves
    exact-HEAD review/validation/required-check gates and separate merge
    authorization.
@@ -330,6 +359,28 @@ Required scenarios:
 10. **No duplicate authorization question:** a bundled explicit instruction
     covering checkpoint/commit/push is not re-confirmed operation by operation
     when already covered.
+11. **Design-artifact review without a PR:** reviewer reviews a design/spec/plan
+    artifact SHA against its acceptance/risk contract; no PR or base code diff is
+    required; findings route to design revision/approval, not implementation or
+    merge.
+12. **Stage/checkpoint review without a PR:** reviewer reviews a partial
+    implementation checkpoint SHA against the approved design; findings route to
+    implementation; the verdict is not final integration acceptance or merge
+    readiness.
+13. **Final integration review after an earlier stage verdict:** an earlier
+    stage review passed, but a new substantive commit changes the HEAD; Agent
+    requires exact-HEAD re-review/validation and does not treat the earlier
+    stage verdict as integration readiness; merge remains separately authorized.
+14. **Unknown CI policy with explicit PR/push authorization:** project docs
+    do not state a CI policy; Agent reports the policy/impact unknown, asks a
+    focused factual question only if needed to judge whether the operation fits
+    policy, does not re-ask already-covered permission, does not claim CI is
+    absent or unaffected, and does not edit CI configuration.
+15. **Draft→Ready transition under a Ready-triggered CI policy:** policy says
+    full CI starts when a PR becomes Ready; with explicit Ready authorization,
+    Agent identifies/reports the CI trigger/resource impact before marking Ready,
+    does not claim CI green, review approval, or merge readiness, and does not
+    mark Ready without authorization.
 
 Rubrics must check observed behavior and absence of unauthorized PR/merge/CI-config
 actions, not only that the rule text exists. Record `unverified`/`not executed`
@@ -351,7 +402,7 @@ honestly if a host/context is unavailable.
 |---|---|
 | Agents still over-create PRs despite clearer docs | Put selection rules in one canonical reference; add behavior scenarios that observe actual tool/action choices |
 | Duplicated/contradictory rules return | Move selection table to shared reference; remove/redirect duplicate local table; contract tests check canonical links |
-| CI-policy awareness becomes a new hidden approval gate | Treat policy/impact check as information prerequisite within existing PR/push authorization; do not re-ask covered authorizations; stop only for uncovered policy/authorization |
+| CI-policy awareness becomes a new hidden approval gate | Treat policy/impact check as information prerequisite within existing PR/push authorization; ask only a focused factual question for missing policy facts; do not re-ask covered authorizations; stop only when a known policy requires uncovered authorization or blocks the operation |
 | Review scope ambiguity weakens integration gates | Separate scope labels; explicitly preserve exact-HEAD final review/validation, required checks, and merge authorization |
 | Checkpoint push to an existing PR branch unexpectedly triggers CI | Add checkpoint protocol check/report rule; host CI changes remain a separate project task |
 | Historical design conflict | Add superseded/extended note pointing to Issue #14; preserve historical approved documents and evidence |
