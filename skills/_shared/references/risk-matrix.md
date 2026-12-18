@@ -80,6 +80,47 @@ Rules:
 | Delivery | Selected mode; separate merge authorization | Selected mode; exact-HEAD review/checks | Selected mode; human merge approval |
 | Spec-drift check | Change-note consistency | Spec/plan consistency | Approved amendment; re-review affected scope |
 
+## Validation dimensions and layered CI
+
+Verification strategy considers three independent dimensions:
+
+- **Risk-based:** actual impact and risk determine verification depth and required
+  approvals (this matrix).
+- **Affected-based:** direct changes, transitive dependencies, and business
+  impact determine verification scope; prefer necessary affected-scope tests,
+  incremental builds, and valid evidence reuse.
+- **Stage-based:** development/local validation, PR/affected CI, integration CI,
+  release validation, and scheduled/nightly regression are distinct timing
+  contexts. Typical host layers include **Local Validation**,
+  **Fast/Affected PR CI**, **Integration CI**, **Release Validation**, and
+  **Nightly Regression**; a host may use some or all of these layers and does
+  not have to adopt a fixed five-layer pipeline. DevFlow SOP does not force a
+  fixed pipeline.
+
+Rules:
+
+- **Exact-HEAD validation** means evidence is bound to the exact revision; it
+  does not require full-suite validation on every event.
+- Prefer necessary affected-scope tests, incremental builds, and valid evidence
+  reuse. Do not run full remote CI mechanically for every commit, checkpoint,
+  handoff, review, or stage change.
+- High-risk changes must complete their required specialized verification
+  before the required delivery gate; never defer required pre-merge safety
+  checks.
+- If impact scope cannot be determined reliably, conservatively expand the
+  verification scope and fall back to full validation when needed.
+- Distinguish **Passed**, **Failed**, **Not applicable**, **Not executed**,
+  **Cancelled**, **Stale**, and **Unknown**. A skipped or unexecuted check is
+  not Passed.
+- Identify and use the host project's existing dependency analysis, incremental
+  build, task orchestration, and CI/CD capabilities. Moonrepo, Nx, Cargo, pnpm,
+  and similar tools are optional host choices, never mandatory DevFlow SOP
+  dependencies.
+- Do not build a dependency graph or affected-analysis engine, build system,
+  runner scheduler, or CI/CD platform inside DevFlow SOP.
+- Preserve host required checks, risk approvals, merge authorization, release
+  authorization, and exact-HEAD integration gates.
+
 ## Definition of Done and Stop When Done
 
 A task is done for its selected delivery mode when:

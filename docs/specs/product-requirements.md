@@ -101,7 +101,9 @@ Use the seven native issue statuses as the authoritative lifecycle:
 - Small tasks must not be forced through a full PRD.
 
 > Issue #16 clarification (2026-12-18): risk classification is impact-based,
-> Standard in-scope work is autonomous under explicit task authorization, and
+> Standard in-scope work is autonomous under explicit task authorization,
+> validation considers Risk-based, Affected-based, and Stage-based dimensions
+> with layered host CI expectations, and
 > Agile/KISS/YAGNI/DRY/minimal-process/native-first/evidence-reuse/automation-first
 > principles apply. Canonical details are in
 > [`risk-matrix.md`](../../skills/_shared/references/risk-matrix.md) and
@@ -115,7 +117,7 @@ Use the seven native issue statuses as the authoritative lifecycle:
 
 ### FR-06 — Native engineering execution
 
-Provide a complete baseline for design, planning, implementation, testing, debugging, refactoring, and verification without mandatory external skill packs. Risk-scaled verification and root-cause debugging contracts apply; avoid ceremonial RED/GREEN or duplicate checks when existing evidence is valid. Optional providers may replace a stage only when they preserve the core inputs, outputs, permissions, and evidence contract.
+Provide a complete baseline for design, planning, implementation, testing, debugging, refactoring, and verification without mandatory external skill packs. Risk-scaled verification and root-cause debugging contracts apply; avoid ceremonial RED/GREEN or duplicate checks when existing evidence is valid. Verification considers three independent dimensions: Risk-based depth, Affected-based scope (direct changes, transitive dependencies, business impact), and Stage-based timing (local, PR/affected CI, integration, release, scheduled/nightly). Use affected-scope tests, incremental builds, and valid evidence reuse; expand or fall back to full validation when impact cannot be determined reliably. Hosts may use layered CI models without a fixed five-layer mandate and may use optional tools such as Moonrepo, Nx, Cargo, or pnpm; DevFlow SOP does not build dependency graphs, affected engines, build systems, schedulers, or CI platforms. Optional providers may replace a stage only when they preserve the core inputs, outputs, permissions, and evidence contract.
 
 ### FR-07 — Remote checkpoint and recoverable persistence
 

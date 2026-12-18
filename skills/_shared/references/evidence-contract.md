@@ -63,12 +63,25 @@ validation.
 
 ## Validation evidence
 
+Validation depth, affected scope, and stage timing follow the canonical
+[validation dimensions](risk-matrix.md#validation-dimensions-and-layered-ci):
+Risk-based, Affected-based, and Stage-based. Exact-HEAD validation binds
+evidence to the revision; it does not require full-suite validation on every
+event. Use affected-scope checks, incremental builds, and valid evidence reuse
+before expanding to full validation.
+
+Status must be distinguished as **Passed**, **Failed**, **Not applicable**,
+**Not executed**, **Cancelled**, **Stale**, or **Unknown**. Existing CLI terms
+such as `skipped`, `unexecuted`, and `not_verified` map to these facts without
+changing the CLI/Schema; a skipped or unexecuted check is never reported as
+Passed.
+
 Record:
 
 - command or procedure;
 - exit code and relevant output;
 - environment/host version when material;
-- passed/failed/skipped/unexecuted/not-verified;
+- Passed / Failed / Not applicable / Not executed / Cancelled / Stale / Unknown;
 - acceptance criterion supported;
 - who executed it and in which role/context.
 
