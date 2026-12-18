@@ -88,6 +88,12 @@ python3 .devflow/bin/devflow.py init \
 
 Repository ID/full name 来自实际观测的 GitHub 仓库，不猜测；生成对象由现有 config validator 校验。不会创建 label、field、project，也不修改 GitHub 状态；已有配置永不覆盖。
 
+### 项目 CI 策略
+
+项目 CI 触发与资源策略写在宿主项目现有规则/文档（例如 `AGENTS.md`、`CLAUDE.md` 或项目策略文档）及其 CI workflow 文件中。DevFlow SOP 只读这些内容；不要求新增配置字段、不强加单一 CI 策略，也绝不修改宿主 CI 配置。
+
+不同项目可能在每个 PR、仅 Ready、特定路径、任意任务分支 Push（即使没有 PR）、PR 分支 Push 时运行完整 CI，或完全不运行。任何会触发 CI 的 PR 操作或远程分支 Push 之前，都要识别并报告宿主策略及可能的资源影响；不要把“没有 PR”等同于“没有 CI”。这是现有操作授权范围内的信息检查，不是新的授权门禁：不得重复询问已覆盖的授权。策略事实未知时如实报告；仅在需要判断是否符合策略时询问一个聚焦的事实问题；已知策略要求未覆盖授权时停止。Ready PR 与 Merge Ready 保持独立。
+
 ## 4. Doctor
 
 本地只读：

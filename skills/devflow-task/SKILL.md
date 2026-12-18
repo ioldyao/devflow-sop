@@ -207,8 +207,13 @@ After `READY`, recommend the next stage:
 - audit-only → stop and report.
 
 For a bug with unknown root cause, hand off to `devflow-implement` investigate
-mode before designing a fix. Stage ownership is canonical in
-[`skills/_shared/references/stage-ownership.md`](../_shared/references/stage-ownership.md).
+mode before designing a fix. Stage completion is not task completion or
+closure: partial/design/implementation stage progress routes to
+`devflow-checkpoint-resume` and the owning stage Skill; `devflow-deliver` is for
+explicit delivery/PR/closure intent. Stage ownership is canonical in
+[`skills/_shared/references/stage-ownership.md`](../_shared/references/stage-ownership.md)
+and delivery selection in
+[`skills/_shared/references/delivery-selection.md`](../_shared/references/delivery-selection.md).
 
 This Skill does not implement, review, or merge. The same Agent may continue
 only within the current authorization; otherwise stop.

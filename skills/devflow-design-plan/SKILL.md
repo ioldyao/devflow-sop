@@ -45,6 +45,7 @@ a design, spec, plan, or lightweight change note. Stop before implementation.
 
 Read:
 - [stage ownership](../_shared/references/stage-ownership.md)
+- [delivery selection](../_shared/references/delivery-selection.md)
 - [risk matrix](../_shared/references/risk-matrix.md)
 - [authorization](../_shared/references/authorization-matrix.md)
 - [spec contract](../_shared/references/spec-contract.md)
@@ -93,10 +94,21 @@ Read:
    parent/sub-issue/dependency writes that need separate authorization.
 8. **Ask for approval.** Present approach, alternatives, risk, and open
    decisions. Stop. Do not implement.
-9. **Optional Draft PR.** If authorized, use `devflow-deliver` Draft PR mode to
-   expose the design/plan. A Draft PR does not require review/CI to be complete
-   and is not a merge claim.
-10. **On revision.** Update the artifact, mark old revisions superseded where
+9. **Persist stage completion, not task delivery.** When the design artifact is
+   complete or approved, persist stage progress through the existing Issue
+   snapshot/checkpoint/handoff mechanism and `devflow-checkpoint-resume` when
+   authorized. Design-stage completion is not task completion; do not create a
+   PR, start full CI, merge, or close the task merely because the design stage
+   finished.
+10. **Explicit early-collaboration Draft PR only.** Only when the user
+    explicitly requests early collaboration or states integration-delivery
+    intent, and PR authorization covers it, use `devflow-deliver` Draft PR mode
+    to expose the design/plan. Before the PR action, identify the host project's
+    CI trigger policy and resource impact (read project rules/docs and CI
+    configuration read-only); never edit host CI. A Draft PR is not
+    automatically CI-free and is not Ready/merge-ready. A document PR is valid
+    when the document itself is an explicitly integratable deliverable.
+11. **On revision.** Update the artifact, mark old revisions superseded where
     appropriate, and invalidate affected review/validation evidence.
 
 ## Outputs
@@ -106,9 +118,12 @@ Read:
 - Spec decision and rationale.
 - Acceptance criteria and verification strategy.
 - Optional decomposition/dependency/conflict map and proposed native links.
+- Stage-completion/persistence state when authorized (checkpoint/snapshot
+  reference, remaining work, next stage); not a task-delivery claim.
 - Open decisions and recommendation.
 - `Next: devflow-implement` only after approval, or `Next: devflow-task` if the
-  contract is not ready.
+  contract is not ready; a design review or stage checkpoint may be next before
+  implementation authorization.
 
 ## Stop conditions and authorization
 
@@ -120,7 +135,10 @@ Stop when:
   is being treated as confirmed without evidence;
 - required evidence is unavailable;
 - the scope needs a new subsystem or cross-repository work not authorized;
-- a provider route is selected but unavailable.
+- a provider route is selected but unavailable;
+- a PR/push is requested without explicit integration/collaboration intent or
+  without its own authorization, or a CI-triggering PR action would require
+  editing host CI configuration or uncovered authorization.
 
 Design authorization is not implementation, commit/push, PR, merge, release, or
 tracker authorization. One instruction may explicitly authorize design plus
@@ -143,20 +161,24 @@ contract; do not use an arbitrary `gh issue edit`/`gh issue close`.
 ## Handoff
 
 Hand off to `devflow-implement` with the exact artifact SHA after approval.
-The same Agent may continue into implementation only when the current
-authorization covers it and no stop condition applies; otherwise stop.
+Stage completion alone does not authorize a PR, full CI, or delivery; persist
+through checkpoint/resume when authorized. The same Agent may continue into
+implementation only when the current authorization covers it and no stop
+condition applies; otherwise stop.
 
 ## Progress update
 
-After design completion/approval, update the Issue snapshot when authorized:
-current stage, design/spec/plan path + SHA, approval state, completed/remaining/
-blockers/next, and missing authorizations. Route the write through
-`devflow-task`; do not use an ad-hoc `gh issue edit`/`gh issue close`. Do not
-write on every edit.
+After design completion/approval or a stage checkpoint, update the Issue
+snapshot when authorized: current stage, design/spec/plan path + SHA, approval
+state, completed/remaining/blockers/next, and missing authorizations. Specify
+the review context (for example design review) when `In review` is used. Route
+the write through `devflow-task`; do not use an ad-hoc `gh issue edit`/`gh issue
+close`. Do not write on every edit.
 
 ## References
 
 - Canonical shared: [stage ownership](../_shared/references/stage-ownership.md),
+  [delivery selection](../_shared/references/delivery-selection.md),
   [risk](../_shared/references/risk-matrix.md),
   [authorization](../_shared/references/authorization-matrix.md),
   [spec](../_shared/references/spec-contract.md),

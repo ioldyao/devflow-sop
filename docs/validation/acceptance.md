@@ -105,7 +105,7 @@ Action: classify and run each flow.
 
 Expected:
 
-- Lightweight: no design document or plan; PR description carries problem, fix, and evidence; validation still runs.
+- Lightweight: no design document or plan; the selected evidence surface (issue, checkpoint/handoff, artifact, or PR) carries problem, fix, and evidence; no PR is forced by default; validation still runs.
 - Standard: concise spec/plan; independent review; required checks.
 - High-risk: approved design, rollback plan, independent review, human merge approval; the SOP refuses to merge without them.
 - The boundary is stable across repeated classification of the same change.

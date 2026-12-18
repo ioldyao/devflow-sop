@@ -11,12 +11,14 @@ authorization:
 | Trigger | Update |
 |---|---|
 | Intake/classification | Current stage, readiness/risk, blockers, next action |
-| Design complete/approved | Design/spec/plan path + SHA, approval state, next stage |
-| Implementation checkpoint | Commit/push SHA, completed/remaining, verification |
-| Review findings/verdict | Review report path + SHA, open findings, verdict |
+| Design complete/approved or stage checkpoint | Design/spec/plan path + SHA, approval state, checkpoint/branch/manifest facts when present, remaining work, next stage; stage completion is not task delivery or a PR trigger |
+| Stage/design review | Review scope (design, stage/implementation, or final integration), reviewed SHA, report/verdict, findings, validation modes, next stage |
+| Implementation checkpoint | Commit/push SHA, checkpoint/branch/manifest/handoff facts, completed/remaining, verification; incomplete/unverified items stated honestly |
+| Review findings/verdict | Review scope, report path + SHA, open findings, verdict |
 | Validation complete | Commands/exit evidence, passed/failed/unexecuted, validation SHA |
-| Blocked/paused | Blocker, owner/handoff, next action, missing authorization |
-| Delivery/merge/close | Mode, PR/merge facts, issue state, follow-ups |
+| Integration readiness | Explicit integration intent/authorization, PR/head facts, CI-policy/impact report, exact-HEAD review/validation, required-check facts; Ready PR is not Merge Ready |
+| Blocked/paused or handoff | Blocker, owner/handoff, next action, missing authorization; checkpoint/manifest facts |
+| Delivery/merge/close | Mode, PR/merge facts, issue state, follow-ups; explicit closure decision |
 
 Do not write GitHub on every shell command.
 
@@ -26,7 +28,44 @@ Do not write GitHub on every shell command.
 - completed, remaining, blockers, next action;
 - relevant spec/plan/evidence paths and exact revisions;
 - current owner/handoff facts;
+- checkpoint/branch/manifest references when persisted;
+- review scope/context when status is `In review` (design, stage/implementation,
+  or final integration);
 - authorizations obtained and missing.
+
+## Stage, review, and checkpoint expressions
+
+Use existing snapshot fields; do not add a custom status or a machine-state
+schema. `In review` is the native status only; state the review context in the
+human snapshot/`Next` or surrounding Issue text. Examples:
+
+```markdown
+Status: In progress
+Completed: P0 design artifact docs/design.md at <SHA>, design stage checkpoint <SHA>
+Remaining: implementation, stage review, final exact-HEAD integration review
+Blockers: implementation authorization pending
+Next: design review (no PR or full CI required)
+```
+
+```markdown
+Status: In review
+Completed: partial implementation checkpoint <SHA>
+Remaining: fix review findings, re-run affected checks
+Blockers: none
+Next: stage review at <SHA> (no PR required)
+```
+
+```markdown
+Status: In review
+Completed: Ready PR #N at <HEAD>, exact-HEAD review/validation
+Remaining: required checks, separate merge authorization
+Blockers: required checks pending
+Next: final integration review at exact HEAD; merge awaits separate authorization
+```
+
+Existing optional snapshot keys `Checkpoint:`, `Manifest:`, `Branch:`, and
+`Handoff:` may be included when present. Stage completion alone does not change
+the Issue to `Done`, create a PR, or imply full CI.
 
 ## Canonical snapshot format
 

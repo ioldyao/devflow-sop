@@ -1,7 +1,10 @@
 # Checkpoint protocol
 
 A checkpoint is a verified task revision plus a separate manifest commit. It is
-not merge, review approval, engineering acceptance, or `Done`.
+not task completion, stage delivery, PR creation, merge, review approval,
+engineering acceptance, or `Done`. It may persist incomplete or not-yet-reviewed
+stage work when tests, review state, blockers, and remaining work are recorded
+honestly; never call an incomplete checkpoint merge-ready.
 
 ## Modes
 
@@ -28,20 +31,28 @@ not merge, review approval, engineering acceptance, or `Done`.
 6. Commit only the manifest (and locator when custom) separately. Push mode
    reads and validates the manifest and locator from the fixed source commit,
    not from the worktree; an untracked or modified worktree manifest blocks.
-7. Re-read the remote head and compare it with the expected value. The fetch
+7. Before any remote push — including an ordinary task branch with no PR or a
+   branch with an open PR — identify and report the host project's CI trigger
+   policy and resource impact from project rules/docs and read-only CI
+   configuration. Do not equate no PR with no CI and never edit host CI
+   configuration. This information check is within the existing push
+   authorization; do not re-ask a covered permission, ask a focused factual
+   question only if needed, and stop if a known policy requires uncovered
+   authorization or blocks the push.
+8. Re-read the remote head and compare it with the expected value. The fetch
    target used for reads and the actual push target must resolve to the same
    repository; pre/post reads use that fixed push target, so repository A's
    HEAD is never used as evidence for repository B.
-8. Compute the actual push range relative to the remote task ref (not merely the
+9. Compute the actual push range relative to the remote task ref (not merely the
    base history), authorize its digest, push with an explicit source and
    destination, and re-read the actual remote head. Only the approved task ref
    is sent: no tags, submodule updates, mirror refs, extra push URLs, or URL
    rewrite destinations.
-9. A remote head match proves the checkpoint ref is durable; it does not by
-   itself prove every referenced document/evidence revision is recoverable.
-   Report those levels separately. Full remote recovery also requires a
-   complete recovery context.
-10. Update the Issue only with separate tracker authorization.
+10. A remote head match proves the checkpoint ref is durable; it does not by
+    itself prove every referenced document/evidence revision is recoverable.
+    Report those levels separately. Full remote recovery also requires a
+    complete recovery context.
+11. Update the Issue only with separate tracker authorization.
 
 ## Owner and handoff
 

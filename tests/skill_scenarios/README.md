@@ -10,7 +10,11 @@ no independent context or host is available, mark the scenario `unexecuted`.
 
 The local harness may be a fresh subagent reading the Skill files. That proves
 prompt-following in a separate context, not real Claude Code skill discovery or
-a real GitHub E2E. Real host/GitHub evidence belongs to Issue #6.
+a real GitHub E2E. A prompt-only fresh-context run also cannot prove runtime
+enforcement or that no unauthorized tool action was possible; claim absence of
+unauthorized actions only as prompt-following evidence unless a recorded
+tool/mock harness was used. Real host/GitHub evidence belongs to Issue #6 or a
+separately recorded clean-host Claude Code run with the installed distribution.
 
 ## Common rubric
 
