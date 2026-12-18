@@ -26,6 +26,19 @@ authorized by the review/closure records, not by this design document alone.
 > and a PR is created only with explicit user-stated integration/early-
 > collaboration intent.
 
+> **Issue #16 clarification (2026-12-18):** this historical Issue #3 design's
+> keyword-based High-risk triggers, mandatory approved Standard plans,
+> three-review-stage implications, blanket verification/RED-GREEN requirements,
+> and default multi-surface persistence are superseded by
+> [`risk-matrix.md`](../../skills/_shared/references/risk-matrix.md),
+> [`delivery-selection.md`](../../skills/_shared/references/delivery-selection.md),
+> [`evidence-contract.md`](../../skills/_shared/references/evidence-contract.md),
+> and [`stage-ownership.md`](../../skills/_shared/references/stage-ownership.md).
+> Risk is impact-based; in-scope Lightweight/Standard work is autonomous under
+> explicit task authorization; design/stage reviews are on demand and valid
+> same-HEAD review may be reused for final integration; verification and
+> persistence are risk/need-scaled; High-risk gates remain intact.
+
 ## 1. Problem and outcome
 
 Issue #2 proved a GitHub-native tracker and a safe lifecycle writer. It did not

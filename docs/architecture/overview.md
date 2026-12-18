@@ -2,6 +2,17 @@
 
 Status: APPROVED v0.2 design contract (2026-12-13). Approved at review HEAD `716da60ce198e6ba8b5ccbeed086064638528ea7`. This approves the architecture principles and boundaries; it does not approve installation, release, or host compatibility claims. Issue #2 Slice A/B implementation and representative D10 main-path evidence exist, but A01–A28 are not fully accepted. The v0.1 record is preserved at [../history/v0.1/overview.md](../history/v0.1/overview.md).
 
+> **Issue #16 clarification (2026-12-18):** current canonical rules for
+> impact-based risk classification, Lightweight/Standard task autonomy,
+> on-demand design/stage review and same-HEAD reuse, risk-scaled verification,
+> recovery-need-based checkpoint/manifest/handoff persistence, and Definition of
+> Done/Stop When Done live in
+> [`risk-matrix.md`](../../skills/_shared/references/risk-matrix.md),
+> [`delivery-selection.md`](../../skills/_shared/references/delivery-selection.md),
+> [`evidence-contract.md`](../../skills/_shared/references/evidence-contract.md),
+> and [`stage-ownership.md`](../../skills/_shared/references/stage-ownership.md).
+> The v0.2 approval record and historical architecture remain preserved.
+
 ## Goals
 
 - Use GitHub native state first.
@@ -49,7 +60,7 @@ One fact has one authority.
 
 Rules:
 
-- The issue body is the human-readable current task snapshot and a pointer to the Task Manifest. It is not an authoritative machine state store.
+- The issue body is the human-readable current task snapshot and, when a Task Manifest is used, a pointer to it. It is not an authoritative machine state store.
 - The Task Manifest must not duplicate live status, type, risk, labels, dependencies, milestone, or live PR/CI state. It may contain a checkpoint-bound historical recovery summary (completed, remaining, blockers, next) for partial-failure recovery; that summary is historical, not live authority.
 - The Installation Manifest is separate and contains only version, source, owned paths, and hashes.
 - Local files are cache or uncommitted work. They are never the only copy of a required fact.
@@ -90,7 +101,7 @@ The seven native statuses are the lifecycle. The SOP maps them as follows:
 - Native automatic transitions are accepted. The SOP reads status and avoids redundant writes.
 - Set `In progress` explicitly if a design change invalidates an `In review` state outside the native PR transition.
 - `Blocked` is represented by native dependencies and an optional `devflow:blocked` label. It is not a status.
-- Design/plan sub-phases are represented by versioned documents, the issue body's current snapshot, and the Task Manifest's checkpoint metadata, not a custom status.
+- Design/plan sub-phases are represented by versioned documents and the issue body's current snapshot; Task Manifest checkpoint metadata is used only when a checkpoint/recovery is persisted, not as a custom status.
 
 ### Issue type, fields, labels
 
@@ -310,8 +321,8 @@ SHA-pinned links are references, not permanent storage. Recovery is guaranteed o
 
 - `devflow-status`: read-only discovery, normalized status, drift and evidence diagnosis.
 - `devflow-task`: intake/audit/update, readiness verdict, classification, dependencies.
-- `devflow-design-plan`: risk-scaled design/spec/plan and approval.
-- `devflow-implement`: implementation, TDD, debugging, refactoring within scope.
+- `devflow-design-plan`: impact-based risk classification and risk-appropriate spec/plan/change note (High-risk approval where required).
+- `devflow-implement`: risk-scaled implementation, verification, debugging, refactoring within scope.
 - `devflow-review`: independent review, validation, finding disposition.
 - `devflow-checkpoint-resume`: checkpoint, remote verification, handoff, fresh-clone resume.
 - `devflow-deliver`: authorized PR, merge verification, issue close; no auto-merge.

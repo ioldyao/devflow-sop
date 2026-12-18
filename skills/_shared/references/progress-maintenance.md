@@ -11,13 +11,13 @@ authorization:
 | Trigger | Update |
 |---|---|
 | Intake/classification | Current stage, readiness/risk, blockers, next action |
-| Design complete/approved or stage checkpoint | Design/spec/plan path + SHA, approval state, checkpoint/branch/manifest facts when present, remaining work, next stage; stage completion is not task delivery or a PR trigger |
-| Stage/design review | Review scope (design, stage/implementation, or final integration), reviewed SHA, report/verdict, findings, validation modes, next stage |
-| Implementation checkpoint | Commit/push SHA, checkpoint/branch/manifest/handoff facts, completed/remaining, verification; incomplete/unverified items stated honestly |
-| Review findings/verdict | Review scope, report path + SHA, open findings, verdict |
+| Design complete/approved or stage result | Design/spec/plan path + SHA when present, approval state when needed, remaining work, next action; checkpoint/branch/manifest facts only when persisted; stage completion is not task delivery or a PR trigger |
+| Design/stage review (on demand) | Review scope (design, stage/implementation, or final integration), reviewed SHA, report/verdict, findings, validation modes, next stage |
+| Implementation milestone or checkpoint | Commit/push SHA when relevant, checkpoint/branch/manifest/handoff facts when persisted, completed/remaining, verification; incomplete/unverified items stated honestly |
+| Review findings/verdict | Review scope, report path + SHA, open findings, verdict; reuse valid same-HEAD evidence instead of restating it |
 | Validation complete | Commands/exit evidence, passed/failed/unexecuted, validation SHA |
-| Integration readiness | Explicit integration intent/authorization, PR/head facts, CI-policy/impact report, exact-HEAD review/validation, required-check facts; Ready PR is not Merge Ready |
-| Blocked/paused or handoff | Blocker, owner/handoff, next action, missing authorization; checkpoint/manifest facts |
+| Integration readiness | Explicit integration intent/authorization, PR/head facts, CI-policy/impact report, exact-HEAD review/validation (or valid reuse), required-check facts; Ready PR is not Merge Ready |
+| Blocked/paused or handoff | Blocker, owner/handoff, next action, missing authorization; checkpoint/manifest facts when persisted |
 | Delivery/merge/close | Mode, PR/merge facts, issue state, follow-ups; explicit closure decision |
 
 Do not write GitHub on every shell command.
@@ -41,26 +41,26 @@ human snapshot/`Next` or surrounding Issue text. Examples:
 
 ```markdown
 Status: In progress
-Completed: P0 design artifact docs/design.md at <SHA>, design stage checkpoint <SHA>
-Remaining: implementation, stage review, final exact-HEAD integration review
-Blockers: implementation authorization pending
-Next: design review (no PR or full CI required)
+Completed: P0 design artifact docs/design.md at <SHA>
+Remaining: implementation, final exact-HEAD validation/review when integrating
+Blockers: none
+Next: implement in scope; design review is optional (no PR or full CI required)
 ```
 
 ```markdown
 Status: In review
-Completed: partial implementation checkpoint <SHA>
+Completed: partial implementation checkpoint <SHA> (persisted for recovery)
 Remaining: fix review findings, re-run affected checks
 Blockers: none
-Next: stage review at <SHA> (no PR required)
+Next: resolve findings and revalidate exact HEAD (no PR required)
 ```
 
 ```markdown
 Status: In review
-Completed: Ready PR #N at <HEAD>, exact-HEAD review/validation
+Completed: Ready PR #N at <HEAD>, exact-HEAD review/validation (or valid same-HEAD reuse)
 Remaining: required checks, separate merge authorization
 Blockers: required checks pending
-Next: final integration review at exact HEAD; merge awaits separate authorization
+Next: verify integration facts at exact HEAD; merge awaits separate authorization
 ```
 
 Existing optional snapshot keys `Checkpoint:`, `Manifest:`, `Branch:`, and
@@ -69,10 +69,11 @@ the Issue to `Done`, create a PR, or imply full CI.
 
 ## Canonical snapshot format
 
-The resume drift check compares the parsed snapshot with the manifest recovery
-summary (`completed`, `remaining`, `blockers`, `next`). Emit the canonical
-structured lines and copy recovery items verbatim (comma/semicolon-separated on
-one labeled line):
+When a Task Manifest/checkpoint recovery exists, the resume drift check compares
+the structured Issue snapshot with the manifest recovery summary (`completed`,
+`remaining`, `blockers`, `next`). For such tasks, emit the canonical structured
+lines and copy recovery items verbatim (comma/semicolon-separated on one labeled
+line) so `ISSUE_DRIFT` reflects real drift:
 
 ```markdown
 ## Current snapshot
@@ -86,10 +87,11 @@ Next: <single next action>
 ```
 
 Do not put commas or semicolons inside an item; use separate items instead.
-Prose bullets are allowed for humans but parse as opaque/unknown and will cause
-`ISSUE_DRIFT` when compared with structured recovery items. The parser accepts
-comma or semicolon list separators; `format_snapshot_section` renders this
-format in code.
+Ordinary tasks without a manifest may use concise human snapshot text; if a
+manifest/checkpoint recovery is created, switch to the structured form and keep
+it synchronized with the manifest recovery fields. The parser accepts comma or
+semicolon list separators; `format_snapshot_section` renders this format in
+code. Do not weaken the deterministic recovery/drift contract.
 
 ## Method
 

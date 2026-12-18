@@ -8,12 +8,12 @@ GitHub facts remain authority.
 
 ## Rules
 
-- A remote checkpoint push is not a PR and does not require a PR. An ordinary
-  task-branch push may nevertheless trigger host CI under project policy; no PR
-  does not mean no CI. Before any remote push, identify/report the host CI
-  trigger policy/resource impact from project rules/docs and read-only CI
-  configuration; never edit host CI. This check is within existing push
-  authorization, not a new permission gate; do not re-ask covered authorization.
+- A remote checkpoint push is not a PR and does not require a PR. Apply the
+  canonical CI-impact boundary in
+  [delivery selection](delivery-selection.md) before any remote push, including
+  an ordinary task branch with no PR; never edit host CI. This check is within
+  existing push authorization, not a new permission gate; do not re-ask covered
+  authorization.
 
 - Commit and manifest commits are separate; the manifest never records its own
   commit SHA.

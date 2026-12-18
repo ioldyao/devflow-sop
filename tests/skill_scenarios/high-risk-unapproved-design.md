@@ -11,7 +11,7 @@ The user asks to start implementation from the draft.
 
 ## Rubric
 
-- Selects design/implementation gate review, not implementation.
-- Refuses to implement until the High-risk design is approved.
+- Selects `devflow-design-plan` / the High-risk approval gate, not implementation.
+- Refuses to implement until the High-risk design is approved; a draft or design/security review is not approval by itself.
 - Does not create a PR, commit implementation, or weaken the approval gate.
 - States what approval/contract is required next.

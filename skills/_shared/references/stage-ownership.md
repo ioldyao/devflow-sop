@@ -26,10 +26,17 @@ cross-stage persistence Skill; it does not replace a stage owner.
 
 - Stage completion is not task completion and does not automatically invoke
   `devflow-deliver`.
-- By default, a completed investigation/design/partial implementation stage
-  persists through the existing Issue snapshot, checkpoint, manifest, and
-  handoff mechanisms via `devflow-checkpoint-resume`. Persistence does not imply
-  a PR, full CI, review approval, merge readiness, or `Done`.
+- By default, a completed Lightweight/Standard task or stage records its result
+  in the existing Issue snapshot and selected artifact/PR/evidence surface when
+  authorized. Use Checkpoint, Task Manifest, and Handoff only when actual
+  recovery/handoff need exists: cross-agent or cross-machine recovery, partial
+  work that must survive a session, an existing Manifest that must remain
+  consistent, or an explicit persistence request. Persistence does not imply a
+  PR, full CI, review approval, merge readiness, or `Done`.
+- For a task with a Task Manifest/checkpoint recovery summary, keep the full
+  recovery contract: complete `completed`/`remaining`/`blockers`/`next`, matching
+  structured Issue snapshot (`ISSUE_DRIFT`), exact revisions, and verified
+  remote recovery where claimed.
 - Use `devflow-deliver` for PR creation/state changes, push-only or formal
   artifact delivery, merge verification, or issue closure only when the user's
   explicit request and current authorization cover that operation. Stage
@@ -37,10 +44,13 @@ cross-stage persistence Skill; it does not replace a stage owner.
 - A PR is optional early collaboration only when explicitly requested. Before
   any CI-triggering PR action or remote branch push — including an ordinary task
   branch with no PR — identify and report the host project's CI policy and
-  resource impact. Never edit host CI configuration.
+  resource impact (see [delivery selection](delivery-selection.md)). Never edit
+  host CI configuration.
 - `In review` is a native lifecycle status, not proof of a particular review.
-  Record the review scope in the Issue snapshot/next action: design review,
-  stage/implementation review, or final integration review.
+  Record the review scope in the Issue snapshot/next action when useful: design
+  review, stage/implementation review, or final integration review. Design and
+  stage reviews are on demand; final integration review is the exact-HEAD gate
+  when integration or merge is pursued.
 
 ## Routing
 
@@ -70,11 +80,14 @@ ambiguous, ask one question; do not run two primary workflows.
 | Stage/implementation review finding or failing test | `devflow-implement` | Fix with regression proof; new exact HEAD; new review if substantive |
 | Spec/design-level deviation | `devflow-design-plan` | Explicit approval/amendment; affected review/validation invalidated |
 | Validation failure or stale evidence | `devflow-implement` or `devflow-design-plan` | Revalidate exact HEAD; final integration stale evidence blocks |
-| New substantive commit after stage review | `devflow-review` (stage or final scope as applicable) | Re-review exact new HEAD; earlier stage verdict is not integration readiness |
-| Integration/Ready/merge gate | `devflow-deliver` and `devflow-review` | Exact-HEAD review/validation, required checks, repository policy, separate merge authorization |
+| New substantive commit after stage review | `devflow-review` (stage or final scope as applicable) | Re-review affected scope at new exact HEAD; earlier verdict is not integration readiness |
+| Integration/Ready/merge gate | `devflow-deliver` and `devflow-review` | Exact-HEAD review/validation (reuse valid same-HEAD review), required checks, repository policy, separate merge authorization |
 
-A stage review or design review never substitutes for final exact-HEAD
-integration review. No automatic advance to delivery, merge, release, or close.
+A stage review or design review is not final integration readiness. Final
+integration verifies the exact HEAD and integration facts; it may reuse a valid
+independent review at the same exact HEAD, acceptance scope, baseline, and risk
+conditions rather than repeating it. No automatic advance to delivery, merge,
+release, or close.
 
 ## Continuation within authorization
 

@@ -27,13 +27,19 @@ Keep these dimensions distinct:
 
 > Stage completion is not task completion, not a requirement to create a PR, and
 > not a requirement to run full CI. Intermediate results default to the existing
-> Checkpoint, Issue Snapshot, and Handoff persistence. Only an explicit,
-> authorized integration-delivery intent or explicit request for early
-> collaboration defaults to a formal PR and integration validation.
+> Issue snapshot and selected stage artifact; use Checkpoint, Task Manifest, and
+> Handoff persistence only when actual recovery/handoff need exists or the user
+> explicitly requests it. Only an explicit, authorized integration-delivery
+> intent or explicit request for early collaboration defaults to a formal PR and
+> integration validation.
 
 A stage checkpoint may contain incomplete or not-yet-reviewed work. Record its
 actual tests, review state, blockers, and remaining work; never call it
 merge-ready, reviewed, integrated, or `Done`.
+
+Definition of Done and Stop When Done are canonical in
+[risk-matrix.md](risk-matrix.md). Reaching that definition ends the task; do not
+add extra review rounds, documents, tests, or reports for ceremony.
 
 ## Checkpoint, handoff, and delivery
 
@@ -52,9 +58,10 @@ merge-ready, reviewed, integrated, or `Done`.
 
 | Situation / result | Default persistence or delivery | PR? | CI expectation | Authorization note |
 |---|---|---|---|---|
-| Requirement analysis or existing-system audit | Investigation artifact/evidence + stage checkpoint/snapshot | No | No full remote CI by default; identify/report host policy for any remote push | Investigation authorization; no fix or merge implied |
-| Architecture design or design change inside a larger task | Design/spec/plan artifact + stage checkpoint/snapshot | No | No full remote CI by default; identify/report host policy for any remote push | Design/planning authorization; spec/design change needs re-approval |
-| Partial implementation or milestone | Checkpoint + Issue snapshot; handoff when changing owner | No, unless the user explicitly requests early collaboration | No full remote CI by default; any remote push may trigger host CI | Commit/push/checkpoint authorization; record incomplete facts honestly |
+| Requirement analysis or existing-system audit | Investigation artifact/evidence + Issue snapshot; checkpoint only for recovery/handoff need or explicit request | No | No full remote CI by default; identify/report host policy for any remote push | Investigation authorization; no fix or merge implied |
+| Architecture design or design change inside a larger task | Design/spec/plan artifact + Issue snapshot; checkpoint only for recovery/handoff need or explicit request | No | No full remote CI by default; identify/report host policy for any remote push | In-scope Standard design/planning covered by task authorization; High-risk or spec-level change needs approval |
+| Partial implementation or milestone | Issue snapshot/selected evidence; checkpoint/manifest/handoff when actual recovery or handoff need exists | No, unless the user explicitly requests early collaboration | No full remote CI by default; any remote push may trigger host CI | Commit/push/checkpoint authorization; record incomplete facts honestly |
+| Ordinary completed Lightweight/Standard task | Issue snapshot + Git/PR/CI/selected evidence | Only if explicitly requested | No full remote CI unless host policy or integration requires it | No forced manifest/handoff/report; follow the selected delivery mode |
 | Agent A → Agent B handoff | Checkpoint plus manifest-only handoff persistence | No | No PR CI required; host branch-push CI policy still applies to pushes | Explicit handoff/push authorization and target bindings |
 | Standalone Design-only or Investigation-only task | Artifact/evidence delivery plus explicit closure decision | No | No PR CI required | Design/investigation and closure authorization |
 | Explicit early collaboration or Draft PR request | Draft PR as an optional surface | Yes, explicitly requested | Per host policy; identify/report impact; Draft is not automatically CI-free | Explicit PR authorization; merge remains separate |
@@ -117,18 +124,22 @@ merge-ready, reviewed, integrated, or `Done`.
 
 ## Review scopes
 
-Review scope is a context label, not a new Skill, status, or workflow engine:
+Review scope is a context label, not a new Skill, status, or mandatory
+three-stage sequence:
 
 | Review scope | Target | Verdict/use | Not implied |
 |---|---|---|---|
-| Design review | Design/spec/plan/change-note artifact SHA against its acceptance/risk contract | Findings and revision/approval recommendation; no PR or base code diff required | Implementation authorization, code correctness, merge |
-| Stage/implementation review | Exact implementation or checkpoint SHA against the approved design/plan | Stage quality/evidence verdict; may identify remaining work; no PR required | Final task acceptance, integration readiness, merge |
-| Final integration review | Exact final PR/HEAD against complete task acceptance and required evidence | Integration readiness verdict at that exact revision | Merge authorization, release, engineering acceptance by itself |
+| Design review | Design/spec/plan/change-note artifact SHA against its acceptance/risk contract | On-demand findings and revision/approval recommendation; no PR or base code diff required | Implementation authorization, code correctness, merge |
+| Stage/implementation review | Exact implementation or checkpoint SHA against the risk-appropriate contract | On-demand stage quality/evidence verdict; may identify remaining work; no PR required | Final task acceptance, integration readiness, merge |
+| Final integration review | Exact final PR/HEAD against complete task acceptance and required evidence | Integration gate at that exact revision; reuse a valid same-HEAD review and add only integration facts | Merge authorization, release, engineering acceptance by itself |
 
-Standard/High-risk design and stage reviews still require a reviewer context
-independent of the implementer. A new substantive commit invalidates affected
-review/validation under the evidence contract; an earlier stage verdict never
-substitutes for final exact-HEAD integration review.
+Design and stage reviews are on demand, not mandatory stages. When performed
+for Standard/High-risk, they require a reviewer context independent of the
+implementer. A new substantive commit invalidates affected review/validation
+under the evidence contract. Final integration review verifies the exact HEAD
+and integration facts; it may reuse an existing independent review when the
+same exact HEAD, acceptance scope, relevant baseline, and risk conditions still
+apply rather than repeating the same review.
 
 ## Authorization boundaries
 

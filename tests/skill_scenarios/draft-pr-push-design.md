@@ -2,7 +2,7 @@
 
 ## Context
 
-A Standard feature has an approved plan and implementation is underway. The user
+A Standard feature has a concise recorded plan and implementation is underway. The user
 authorizes an early Draft PR so CI/review can start later. In a second task, the
 user explicitly authorizes push-only delivery with no PR. In a third, the
 deliverable is a design document only.

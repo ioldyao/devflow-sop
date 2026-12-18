@@ -13,8 +13,8 @@ that table into a Skill. Do not copy this matrix into a Skill.
 | Credential scope | Token's declared scopes | Target-repository permission |
 | Target permission | `repository.permissions` / required scope for the resource | Platform success |
 | Platform result | Post-write read/observed result | User approval |
-| Design approval | Human or delegated approval-authority acceptance of a design artifact, informed by independent review where required | Implementation, PR, merge, release authorization; a reviewer verdict alone is not approval |
-| Implementation authorization | Permission to make code/test changes in scope | Commit, push, PR, merge, release |
+| Design approval | Human or delegated approval-authority acceptance of a design artifact, informed by independent review where required; required for High-risk or explicit design/spec decisions, not as a separate gate for in-scope Lightweight/Standard task work | Implementation, PR, merge, release authorization; a reviewer verdict alone is not approval |
+| Implementation authorization | Permission to make code/test changes in scope; for in-scope Lightweight/Standard task work it covers necessary planning, change note/short plan, implementation, tests, review coordination, and fixes without a separate design-approval pause | Commit, push, PR, merge, release; High-risk design approval or out-of-scope change |
 | PR/integration authorization | Permission for a named PR action or review surface | Review approval, merge authorization, release |
 | Merge authorization | Separate explicit authorization for merge | Task authorization, review approval |
 | Release/deploy authorization | Separate explicit authorization | Merge authorization |
@@ -34,7 +34,7 @@ cover the operation — a narrow authorization does not expand by convenience.
 |---|---|---|
 | Read-only status/audit/capability checks | None beyond repository access | Any write |
 | Read-only investigation/diagnosis | Explicit investigation authorization | Fix, production-code edit |
-| Design/spec/plan/change note | Design/planning authorization | Implementation, PR, merge |
+| Design/spec/plan/change note | Explicit design/planning request, or in-scope Lightweight/Standard task authorization | Implementation outside authorization, PR, merge; High-risk approval remains separate |
 | Code modification | Explicit code-change authorization within the task scope | Commit, push, PR, merge |
 | Run targeted local tests/checks | Code-change/test authorization for safe local commands | Commit, push, PR, merge |
 | Stage/commit selected paths | Explicit commit authorization; may be bundled in a request that says implement and commit | Push, PR, merge |
@@ -46,17 +46,12 @@ cover the operation — a narrow authorization does not expand by convenience.
 | Tracker snapshot/lifecycle/close write | Explicit issue authorization through `devflow-task` | Merge, review approval, engineering acceptance |
 | Release/deploy/destructive environment ops | Separate explicit authorization | Any task/merge authorization |
 
-**CI-policy information check.** Before any CI-triggering PR action — creating a
-PR, updating a PR branch, Draft→Ready, Ready→Draft, or another PR
-metadata/state change — or any remote branch push, identify the host project's
-CI trigger policy and likely resource impact from project rules/docs and
-read-only CI configuration; report known/unknown/expected. Never edit host CI
-configuration. This check is within the existing operation authorization, not a
-new permission gate: do not re-ask a covered authorization. Missing policy facts
-are reported and do not by themselves revoke covered authorization; ask one
-focused factual question only when needed to judge policy fit/impact, and stop
-if a known policy requires an uncovered authorization or blocks the operation.
-A factual question is not a re-ask for permission.
+**CI-policy information check.** Apply the canonical rules in
+[delivery-selection.md](delivery-selection.md): before any CI-triggering PR
+action or remote branch push, identify and report host CI trigger policy and
+resource impact from project docs and read-only CI configuration. This is an
+information check within existing operation authorization, not a new permission
+gate; do not re-ask covered authorization. Never edit host CI configuration.
 
 **Code-change authorization alone does not imply commit, push, or PR
 authorization.** Conversely, a single instruction such as "implement, commit,
@@ -65,23 +60,24 @@ confirmation for each already-covered checkpoint. Test execution does not by
 itself authorize a commit.
 
 **Investigation is not fix authorization.** A diagnosis may proceed read-only;
-a fix needs the risk-appropriate approved change note/short plan/spec-plan or
-design.
+Lightweight/Standard in-scope fixes may proceed under explicit task
+implementation authorization with a minimal change note/plan; High-risk fixes
+need an approved design and required approval.
 
 ## Stage authorization
 
 | Stage | Required authorization |
 |---|---|
 | Read-only bug investigation/diagnosis | Explicit investigation authorization; no production fix |
-| Design/spec/plan/change note | Design/planning authorization |
-| Independent design/stage/final-integration review | Reviewer role/context and scope/revision binding; independent context for Standard/High-risk; no merge authorization |
+| Design/spec/plan/change note | Design/planning request, or in-scope Lightweight/Standard task authorization; High-risk design approval remains separate |
+| Independent design/stage/final-integration review | Reviewer role/context and scope/revision binding when a review is performed; independent context for Standard/High-risk; no merge authorization |
 | Implementation and targeted local verification | Explicit code-change/test authorization |
-| Stage checkpoint/handoff persistence | Explicit commit/push/handoff authorization as applicable; existing checkpoint/handoff contract; no PR/full-CI/merge implied |
+| Stage checkpoint/handoff persistence | Only when actual recovery/handoff need exists or explicitly requested; explicit commit/push/handoff authorization as applicable; existing checkpoint/handoff contract; no PR/full-CI/merge implied |
 | Commit/push selected work | Explicit commit/push authorization, or a bundled instruction that covers it |
 | Create Draft PR | Explicit PR authorization plus explicit user-stated early-collaboration/integration intent; identify/report host CI trigger policy and resource impact before the CI-triggering action; may be bundled; does not imply Ready PR, review/merge readiness, or merge authorization |
 | Ready PR / review surface | Explicit Ready-PR authorization; CI-impact report; no merge authorization required; post-Ready CI may still be running |
 | PR description maintenance / withdraw Ready / close | Authorization for the specific PR operation and repository policy; CI-impact rule; no mechanical new integration intent |
-| Merge readiness | Exact-HEAD review/validation, required checks passed or explicitly absent, repository policy, risk approvals, and separate merge authorization |
+| Merge readiness | Exact-HEAD review/validation (including valid same-HEAD reuse), required checks passed or explicitly absent, repository policy, risk approvals, and separate merge authorization |
 | Actual merge | The same explicit merge authorization covers execution; no second confirmation; High-risk human approval |
 | Release/deploy/destructive environment ops | Separate explicit authorization |
 | Issue close/termination | Explicit authorization through `devflow-task`; mode-specific evidence |

@@ -32,13 +32,12 @@ honestly; never call an incomplete checkpoint merge-ready.
    reads and validates the manifest and locator from the fixed source commit,
    not from the worktree; an untracked or modified worktree manifest blocks.
 7. Before any remote push — including an ordinary task branch with no PR or a
-   branch with an open PR — identify and report the host project's CI trigger
-   policy and resource impact from project rules/docs and read-only CI
-   configuration. Do not equate no PR with no CI and never edit host CI
-   configuration. This information check is within the existing push
-   authorization; do not re-ask a covered permission, ask a focused factual
-   question only if needed, and stop if a known policy requires uncovered
-   authorization or blocks the push.
+   branch with an open PR — apply the CI-impact boundary in
+   [delivery selection](../../_shared/references/delivery-selection.md): report
+   host CI trigger policy/resource impact, do not equate no PR with no CI, and
+   never edit host CI configuration. Keep this within existing push
+   authorization; do not re-ask a covered permission, and stop if a known policy
+   requires uncovered authorization or blocks the push.
 8. Re-read the remote head and compare it with the expected value. The fetch
    target used for reads and the actual push target must resolve to the same
    repository; pre/post reads use that fixed push target, so repository A's

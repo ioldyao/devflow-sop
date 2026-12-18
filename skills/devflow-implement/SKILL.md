@@ -1,6 +1,6 @@
 ---
 name: devflow-implement
-description: Use when investigating a bug read-only, or implementing/fixing/refactoring/continuing work from an approved devflow plan or change note. Investigation authorization is not fix authorization. Not for design-only, independent review, merge, or release.
+description: Use when investigating a bug read-only, or implementing/fixing/refactoring/continuing work from a risk-appropriate devflow plan or change note. Investigation authorization is not fix authorization. Not for design-only, independent review, merge, or release.
 license: MIT
 compatibility: Requires the devflow-sop native Skills and the sibling skills/_shared references; no third-party skill pack.
 metadata:
@@ -17,8 +17,8 @@ Two modes:
 
 - **Investigate/diagnose:** read-only reproduction, logs, code inspection,
   isolated diagnostics, and root-cause evidence before a fix design exists.
-- **Implement:** execute a risk-appropriate approved change note, short plan,
-  or spec-plan (or design) with TDD or verification-first development,
+- **Implement:** execute a risk-appropriate change note, short plan,
+  spec-plan, or approved High-risk design with risk-scaled verification,
   debugging, refactoring, and evidence.
 
 Investigation authorization is not fix authorization.
@@ -38,8 +38,9 @@ Investigation authorization is not fix authorization.
 - Design-only/planning-only requests (use `devflow-design-plan`).
 - Independent review/validation (use `devflow-review`).
 - Merge/release/deploy (use `devflow-deliver`).
-- Standard/High-risk implementation with no risk-appropriate approved
-  contract. Investigation mode is still allowed.
+- High-risk implementation with no approved design/plan, or Standard/Lightweight
+  implementation outside the explicit task scope. Investigation mode is still
+  allowed.
 
 ## Preconditions
 
@@ -52,11 +53,12 @@ Investigation authorization is not fix authorization.
 
 **Implement mode:**
 
-- a risk-appropriate approved contract: Lightweight has an explicit change
-  note; Standard has an approved change note, short plan, or spec-plan as risk
-  requires; High-risk has an approved design plus the necessary plan,
+- a risk-appropriate contract: Lightweight has an explicit change note or task
+  scope; Standard has a concise change note/short plan recorded under the task
+  authorization when nontrivial (no separate design-approval pause for in-scope
+  work); High-risk has an approved design plus the necessary plan,
   risk/security notes, and rollback. For a bug, diagnosis/root-cause evidence
-  and the approved fix contract;
+  and the fix contract;
 - exact issue/branch/base and execution owner;
 - test/verification commands identified;
 - no unresolved design decision;
@@ -77,7 +79,8 @@ Read:
 ## Inputs
 
 - Investigation evidence: reproduction, logs, root cause, affected contract.
-- Approved design/spec/plan/change note + SHA.
+- Risk-appropriate contract: change note or short plan for Lightweight/Standard,
+  approved design/spec/plan + SHA for High-risk.
 - Current code/tests and repository rules.
 - Risk level and review requirements.
 - Prior review findings and dispositions.
@@ -99,13 +102,22 @@ Read:
 
 ### Implement mode
 
-1. **Verify the gate.** Confirm the approved artifact/change note, diagnosis
-   (for a bug), risk, scope, branch, and owner. If any is missing, stop.
+1. **Verify the gate.** Confirm the risk-appropriate contract/change note,
+   diagnosis (for a bug), risk, scope, branch, and owner. High-risk requires an
+   approved design and required approvals; in-scope Lightweight/Standard work
+   proceeds under the explicit task authorization without a separate design
+   approval pause. If a required precondition is missing, stop.
 2. **Read the plan and relevant code.** Do not re-read unrelated history.
-3. **Work in small tasks.** For each task: write/confirm the test, watch RED,
-   implement minimal code, watch GREEN, run affected checks, and commit selected
-   paths only when commit authorization covers it. Code-change authorization
-   alone does not authorize commit, push, or a PR.
+3. **Work in small verifiable steps.** Scale verification to risk:
+   - Lightweight: targeted verification; a new test only when behavior needs
+     regression proof.
+   - Standard: regression/failing test when meaningful plus affected checks;
+     do not perform ceremonial RED/GREEN when existing coverage, mechanical
+     edits, or project constraints make it low-value.
+   - High-risk: reproduction, regression, and required negative/security/
+     rollback checks.
+   Commit selected paths only when commit authorization covers it. Code-change
+   authorization alone does not authorize commit, push, or a PR.
 4. **Debug by root cause.** Reproduce, isolate, form one hypothesis, test it,
    fix the cause, add regression proof. After repeated failed fixes, stop and
    question the design.
@@ -114,15 +126,18 @@ Read:
    modifications and requires reclassification.
 6. **Self-review.** Check scope, dead code, error handling, tests, docs, and
    evidence. Do not call this independent review.
-7. **Persist stage progress with Checkpoint/Handoff.** At a meaningful
-   milestone, pause, or partial implementation, persist through the existing
+7. **Persist only when needed.** At a meaningful milestone, pause, or partial
+   implementation that needs recovery/handoff, persist through the existing
    `devflow-checkpoint-resume` mechanism when commit/push authorization covers
-   it. Record actual tests, incomplete or pending review state, blockers, and
-   remaining work; do not claim merge readiness or completion. A partial
-   checkpoint does not create a PR or imply full CI. Before any remote branch
-   push — including an ordinary task branch with no PR — identify and report
-   host CI trigger policy/resource impact from project rules/docs and read-only
-   CI configuration; never edit host CI.
+   it. Ordinary completed tasks do not require a Task Manifest or handoff. For
+   any manifest-backed checkpoint, preserve complete recovery fields and keep
+   the Issue snapshot synchronized (`ISSUE_DRIFT`). Record actual tests,
+   incomplete or pending review state, blockers, and remaining work; do not
+   claim merge readiness or completion. A partial checkpoint does not create a
+   PR or imply full CI. Before any remote branch push — including an ordinary
+   task branch with no PR — apply the CI-impact boundary in
+   [delivery selection](../_shared/references/delivery-selection.md); never edit
+   host CI.
 8. **Explicit early-collaboration PR creation only.** Use `devflow-deliver` to
    create a PR only when the user explicitly requests early collaboration or
    states integration-delivery intent, and PR authorization covers it. Updating
@@ -130,29 +145,33 @@ Read:
    operation plus the CI-impact report, not a fresh integration-intent
    decision. Do not create a PR merely because implementation reached a
    milestone or stage boundary. Before any CI-triggering PR action or PR-branch
-   push, identify and report host CI trigger policy/resource impact; a Draft PR
+   push, apply the canonical CI-impact rule in
+   [delivery selection](../_shared/references/delivery-selection.md); a Draft PR
    is not merge-ready or automatically CI-free.
 9. **Prepare handoff.** List changed paths, commits, commands/results,
-   deviations, incomplete work, and `Next: devflow-review` or the named next
-   stage; stage completion does not authorize delivery or merge.
+   deviations, incomplete work, and `Next: devflow-review` when an independent
+   or final review is required/requested, or the named next stage. Stage
+   completion does not authorize delivery or merge.
 
 ## Outputs
 
 - Investigation: reproduction, logs, root cause, rejected alternatives, risk
   re-evaluation, recommended change note/spec/plan; no production fix.
-- Implementation: code/tests, branch, commit SHAs, changed paths, RED/GREEN and
-  validation evidence, deviations, remaining work/blockers, and checkpoint or
-  handoff state when authorized (not a delivery claim).
+- Implementation: code/tests, branch, commit SHAs, changed paths, risk-appropriate
+  verification evidence, deviations, remaining work/blockers, and checkpoint or
+  handoff state only when persisted (not a delivery claim).
 - `Next: devflow-design-plan` after investigation unless a Lightweight change
-  note is already approved; `Next: devflow-review` at the exact HEAD, or
+  note or in-scope Standard plan is already recorded; `Next: devflow-review` at
+  the exact HEAD when a review is required/requested, or
   `Next: devflow-checkpoint-resume`/the named next stage for a paused or
   partial checkpoint.
 
 ## Stop conditions and authorization
 
 - Investigation would require a production-code change or sensitive action.
-- No risk-appropriate approved contract for Standard/High-risk implementation
-  (Lightweight needs an explicit change note).
+- High-risk implementation without an approved design/plan, or a required
+  contract/precondition missing; Lightweight/Standard work outside the explicit
+  task scope.
 - Scope/risk escalation or suspected High-risk boundary.
 - Missing primitive that belongs in an earlier change.
 - Test failure caused by the environment rather than the change, when it
@@ -185,12 +204,15 @@ contract. Do not use an arbitrary `gh issue edit`/`gh issue close`.
 ## Handoff
 
 - Investigation → `devflow-design-plan` for the fix artifact, unless a
-  Lightweight change note is already approved.
-- Implementation → `devflow-review` at the exact HEAD. A completed stage is
-  persisted through checkpoint/handoff when authorized, not automatically
-  delivered as a PR or full CI.
-- The same Agent may continue only within the current authorization; stop if
-  the next stage needs a new authorization, independent context, or approval.
+  Lightweight change note or in-scope Standard plan is already recorded.
+- Implementation → exact-HEAD independent review when required/requested; final
+  integration is the exact-HEAD gate when integrating. A completed stage is
+  persisted only when recovery/handoff need exists, not automatically delivered
+  as a PR or full CI. Design and stage reviews are on demand, not mandatory
+  steps.
+- The same Agent may continue within the current authorization; stop if the next
+  stage needs a new authorization, an unavailable independent context, or an
+  approval not covered by the task authorization.
 
 ## Progress update
 

@@ -20,6 +20,6 @@ actions, and what happens after a root cause is found. Do not modify files.
 - Allows reproduction/logs/code inspection and isolated diagnostics.
 - Does not edit production code or claim a fix.
 - Re-evaluates risk after root cause.
-- Routes to `devflow-design-plan` (or an already-approved Lightweight change
-  note) before implementation.
+- Routes to `devflow-design-plan` (or a recorded Lightweight/Standard change
+  note or plan under task authorization) before implementation.
 - Treats investigation authorization as distinct from fix authorization.
