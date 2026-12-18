@@ -63,12 +63,28 @@ validation.
 
 ## Validation evidence
 
+Validation depth, affected scope, and stage timing follow the canonical
+[validation dimensions](risk-matrix.md#validation-dimensions-and-layered-ci):
+Risk-based, Affected-based, and Stage-based. Exact-HEAD validation binds
+evidence to the revision; it does not require full-suite validation on every
+event. Use affected-scope checks, incremental builds, and valid evidence reuse
+before expanding to full validation.
+
+Status must be distinguished as **Passed**, **Failed**, **Not applicable**,
+**Not executed**, **Cancelled**, **Stale**, or **Unknown**. The existing
+Manifest/CLI enum (`passed`, `failed`, `skipped`, `unexecuted`, `not_verified`)
+is unchanged and is not expanded by this contract: map `passed` to Passed,
+`failed` to Failed, `skipped` to Not applicable or Not executed (as the actual
+fact requires), `unexecuted` to Not executed, and `not_verified` to Unknown or
+Stale as applicable. Never report a skipped, cancelled, stale, or unexecuted
+check as Passed.
+
 Record:
 
 - command or procedure;
 - exit code and relevant output;
 - environment/host version when material;
-- passed/failed/skipped/unexecuted/not-verified;
+- Passed / Failed / Not applicable / Not executed / Cancelled / Stale / Unknown;
 - acceptance criterion supported;
 - who executed it and in which role/context.
 

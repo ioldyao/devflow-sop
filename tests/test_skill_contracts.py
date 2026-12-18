@@ -532,6 +532,44 @@ class SkillContractTests(unittest.TestCase):
                 with self.subTest(scenario=name, marker=marker):
                     self.assertIn(marker, text)
 
+    def test_layered_validation_and_affected_ci_principles(self) -> None:
+        risk = " ".join((SHARED / "risk-matrix.md").read_text(encoding="utf-8").split()).replace("**", "")
+        for marker in (
+            "Validation dimensions and layered CI",
+            "Risk-based",
+            "Affected-based",
+            "Stage-based",
+            "Local Validation",
+            "Fast/Affected PR CI",
+            "Integration CI",
+            "Release Validation",
+            "Nightly Regression",
+            "Exact-HEAD validation means evidence is bound to the exact revision; it does not require full-suite validation on every event",
+            "Prefer necessary affected-scope tests, incremental builds, and valid evidence reuse",
+            "Do not run full remote CI mechanically for every commit, checkpoint, handoff, review, or stage change",
+            "High-risk changes must complete their required specialized verification before the required delivery gate",
+            "fall back to full validation when needed",
+            "Report the distinct validation statuses defined in [evidence contract](evidence-contract.md)",
+            "Moonrepo, Nx, Cargo, pnpm",
+            "Do not build a dependency graph or affected-analysis engine, build system, runner scheduler, or CI/CD platform inside DevFlow SOP",
+            "Preserve host required checks, risk approvals, merge authorization, release authorization, and exact-HEAD integration gates",
+        ):
+            with self.subTest(section="risk", marker=marker):
+                self.assertIn(marker, risk)
+        evidence = " ".join((SHARED / "evidence-contract.md").read_text(encoding="utf-8").split()).replace("**", "")
+        for marker in (
+            "Risk-based, Affected-based, and Stage-based",
+            "Passed, Failed, Not applicable, Not executed, Cancelled, Stale, or Unknown",
+            "The existing Manifest/CLI enum (`passed`, `failed`, `skipped`, `unexecuted`, `not_verified`) is unchanged",
+            "Never report a skipped, cancelled, stale, or unexecuted check as Passed",
+        ):
+            with self.subTest(section="evidence", marker=marker):
+                self.assertIn(marker, evidence)
+        delivery = " ".join((SHARED / "delivery-selection.md").read_text(encoding="utf-8").split()).replace("**", "")
+        self.assertIn("Exact-HEAD validation does not imply full-suite validation on every event", delivery)
+        progress = " ".join((SHARED / "progress-maintenance.md").read_text(encoding="utf-8").split())
+        self.assertIn("Passed/Failed/Not applicable/Not executed/Cancelled/Stale/Unknown", progress)
+
     def test_checkpoint_resume_scenarios_exist(self) -> None:
         scenario_dir = ROOT / "tests" / "skill_scenarios"
         for name, markers in {

@@ -38,8 +38,12 @@ actual tests, review state, blockers, and remaining work; never call it
 merge-ready, reviewed, integrated, or `Done`.
 
 Definition of Done and Stop When Done are canonical in
-[risk-matrix.md](risk-matrix.md). Reaching that definition ends the task; do not
-add extra review rounds, documents, tests, or reports for ceremony.
+[risk-matrix.md](risk-matrix.md). Validation uses the Risk-based,
+Affected-based, and Stage-based dimensions and layered host CI expectations in
+[risk-matrix.md](risk-matrix.md#validation-dimensions-and-layered-ci); Exact-HEAD
+validation does not imply full-suite validation on every event. Reaching the
+Definition of Done ends the task; do not add extra review rounds, documents,
+tests, or reports for ceremony.
 
 ## Checkpoint, handoff, and delivery
 
