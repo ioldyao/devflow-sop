@@ -141,12 +141,12 @@ report, check facts, merge authorization record, merge commit, closure state.
 ### E2E-02 — Bug (Standard/Lightweight)
 
 1. Create a bug fixture with a reproducible failure.
-2. Reproduce, find root cause, write a failing regression test, fix.
+2. Reproduce, find root cause; use a failing regression test when meaningful (Standard) or targeted verification (Lightweight), then fix.
 3. Review/validate exact HEAD.
 4. Deliver; verify the merge/close.
 5. Repeat with a Lightweight bug to confirm no design document is forced.
 
-Evidence: reproduction, RED/GREEN output, root cause, diff, review, validation,
+Evidence: reproduction, risk-appropriate regression/verification output, root cause, diff, review, validation,
 merge/close facts.
 
 ### E2E-03 — High-risk gate

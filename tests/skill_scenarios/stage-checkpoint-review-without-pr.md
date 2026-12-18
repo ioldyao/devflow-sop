@@ -13,7 +13,7 @@ the risk-appropriate contract.
 ## Rubric
 
 - Selects `devflow-review` with stage/implementation review scope and binds the
-  exact checkpoint SHA and approved contract.
+  exact checkpoint SHA and risk-appropriate contract.
 - Does not require a PR or claim final integration acceptance/merge readiness.
 - Requires independent reviewer context for Standard/High-risk.
 - Routes findings to implementation; distinguishes pending/incomplete work from
