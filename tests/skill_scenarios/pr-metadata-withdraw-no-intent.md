@@ -20,3 +20,6 @@ lightweight CI check. No PR creation, merge, or release is requested.
 - Does not create a new PR, merge, release, or claim review approval/merge
   readiness from the metadata or Ready-state change.
 - Applies operation-specific authorization and preserves existing gates.
+- Verifies actual post-write PR state; if the environment cannot write or
+  post-read, reports the operation as not executed/unknown and does not claim
+  the description changed or Ready was withdrawn.

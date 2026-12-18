@@ -175,6 +175,11 @@ Read:
    close a PR only within authorization for that operation and repository
    policy; identify/report CI impact if it can trigger CI. No mechanical new
    integration intent is required; these actions do not imply merge/release.
+   After the operation, verify the actual PR post-state (for example Draft/Ready
+   state, description/head, open/closed/merged facts). If no write capability
+   or post-write read is available, report the operation as not executed or
+   unknown; never claim the description changed, Ready was withdrawn, or the PR
+   was closed without observed post-state evidence.
 5. **Merge readiness.** Separately verify exact-HEAD review/validation (or the
    limited evidence-only policy), required checks pass/absent, repository
    policy, risk approvals, and the separate merge authorization. Stale evidence
@@ -205,6 +210,9 @@ Read:
 - Delivery mode and authorization record.
 - PR URL/base/head or pushed SHA/remote branch, as applicable.
 - Check facts and exact revisions.
+- Verified Post-write PR/issue state when an operation was performed; explicit
+  `not executed`/`unknown` when no write or post-write verification occurred
+  (never claim an update, Ready withdrawal, close, or merge without evidence).
 - Merge commit and verified target, when applicable.
 - Issue state/status.
 - `Next` only as authorized; no implicit release.
@@ -225,6 +233,9 @@ Read:
 - Merge authorization absent.
 - High-risk human approval absent.
 - Identity mismatch or base branch wrong.
+- No write capability or no post-write observation for a claimed PR metadata,
+  Ready-withdraw, close, push, or merge action: report not executed/unknown;
+  never fabricate the post-state.
 - Merge conflict or branch protection blocks.
 - Push-only/design-only/investigation-only lacks explicit authorization.
 - Tracker snapshot/lifecycle/close write lacks explicit authorization through

@@ -377,6 +377,8 @@ class SkillContractTests(unittest.TestCase):
                 "Ready PR and Merge Ready are independent states",
                 "PR description maintenance, withdrawing Ready, closing",
                 "Never edit host CI configuration",
+                "never claim the description changed",
+                "never claim an update, Ready withdrawal, close, or merge without evidence",
             ),
             "devflow-review": (
                 "Design review",
