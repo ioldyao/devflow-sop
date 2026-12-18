@@ -109,8 +109,8 @@ Rules:
   checks.
 - If impact scope cannot be determined reliably, conservatively expand the
   verification scope and fall back to full validation when needed.
-- Distinguish **Passed**, **Failed**, **Not applicable**, **Not executed**,
-  **Cancelled**, **Stale**, and **Unknown**. A skipped or unexecuted check is
+- Report the distinct validation statuses defined in
+  [evidence contract](evidence-contract.md); a skipped or unexecuted check is
   not Passed.
 - Identify and use the host project's existing dependency analysis, incremental
   build, task orchestration, and CI/CD capabilities. Moonrepo, Nx, Cargo, pnpm,

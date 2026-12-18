@@ -15,7 +15,7 @@ authorization:
 | Design/stage review (on demand) | Review scope (design, stage/implementation, or final integration), reviewed SHA, report/verdict, findings, validation modes, next stage |
 | Implementation milestone or checkpoint | Commit/push SHA when relevant, checkpoint/branch/manifest/handoff facts when persisted, completed/remaining, verification; incomplete/unverified items stated honestly |
 | Review findings/verdict | Review scope, report path + SHA, open findings, verdict; reuse valid same-HEAD evidence instead of restating it |
-| Validation complete | Commands/exit evidence, passed/failed/unexecuted, validation SHA |
+| Validation complete | Commands/exit evidence, Passed/Failed/Not applicable/Not executed/Cancelled/Stale/Unknown (see evidence contract), validation SHA |
 | Integration readiness | Explicit integration intent/authorization, PR/head facts, CI-policy/impact report, exact-HEAD review/validation (or valid reuse), required-check facts; Ready PR is not Merge Ready |
 | Blocked/paused or handoff | Blocker, owner/handoff, next action, missing authorization; checkpoint/manifest facts when persisted |
 | Delivery/merge/close | Mode, PR/merge facts, issue state, follow-ups; explicit closure decision |

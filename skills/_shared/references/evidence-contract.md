@@ -71,10 +71,13 @@ event. Use affected-scope checks, incremental builds, and valid evidence reuse
 before expanding to full validation.
 
 Status must be distinguished as **Passed**, **Failed**, **Not applicable**,
-**Not executed**, **Cancelled**, **Stale**, or **Unknown**. Existing CLI terms
-such as `skipped`, `unexecuted`, and `not_verified` map to these facts without
-changing the CLI/Schema; a skipped or unexecuted check is never reported as
-Passed.
+**Not executed**, **Cancelled**, **Stale**, or **Unknown**. The existing
+Manifest/CLI enum (`passed`, `failed`, `skipped`, `unexecuted`, `not_verified`)
+is unchanged and is not expanded by this contract: map `passed` to Passed,
+`failed` to Failed, `skipped` to Not applicable or Not executed (as the actual
+fact requires), `unexecuted` to Not executed, and `not_verified` to Unknown or
+Stale as applicable. Never report a skipped, cancelled, stale, or unexecuted
+check as Passed.
 
 Record:
 
