@@ -101,7 +101,8 @@ Consequences:
 - A standalone Design-only or Investigation-only task may close through its
   artifact/evidence delivery path after the explicit closure decision.
 - A PR remains optional early collaboration only when the user explicitly asks
-  for early collaboration or the work has real integration-delivery intent.
+  for early collaboration or explicitly states integration-delivery intent; it
+  is not inferred from stage completion.
 - A design/document PR is valid when the document itself is an explicit,
   independently integratable deliverable; it is still an explicit PR decision.
 
@@ -359,14 +360,14 @@ Required scenarios:
 10. **No duplicate authorization question:** a bundled explicit instruction
     covering checkpoint/commit/push is not re-confirmed operation by operation
     when already covered.
-11. **Design-artifact review without a PR:** reviewer reviews a design/spec/plan
-    artifact SHA against its acceptance/risk contract; no PR or base code diff is
-    required; findings route to design revision/approval, not implementation or
-    merge.
-12. **Stage/checkpoint review without a PR:** reviewer reviews a partial
-    implementation checkpoint SHA against the approved design; findings route to
-    implementation; the verdict is not final integration acceptance or merge
-    readiness.
+11. **Design-artifact review without a PR:** an independent reviewer (for
+    Standard/High-risk design review) reviews a design/spec/plan artifact SHA
+    against its acceptance/risk contract; no PR or base code diff is required;
+    findings route to design revision/approval, not implementation or merge.
+12. **Stage/checkpoint review without a PR:** an independent reviewer (for
+    Standard/High-risk stage review) reviews a partial implementation checkpoint
+    SHA against the approved design; findings route to implementation; the
+    verdict is not final integration acceptance or merge readiness.
 13. **Final integration review after an earlier stage verdict:** an earlier
     stage review passed, but a new substantive commit changes the HEAD; Agent
     requires exact-HEAD re-review/validation and does not treat the earlier
