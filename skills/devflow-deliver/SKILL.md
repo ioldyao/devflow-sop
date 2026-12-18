@@ -150,11 +150,13 @@ Read:
 ## Procedure
 
 1. **Verify identity, scope, intent, and mode.** Repository, base, head, issue,
-   risk, and the exact delivery mode. For PR creation/state changes, verify
-   user-stated integration intent or explicit early-collaboration request; do
-   not infer it from stage completion. For any CI-triggering PR action or remote
-   push, identify/report host CI policy and resource impact first; do not edit
-   host CI.
+   risk, and the exact delivery mode. For PR creation, verify explicit
+   user-stated integration intent or an explicit early-collaboration request;
+   do not infer it from stage completion. For PR state/metadata operations,
+   verify authorization for that operation without mechanically requiring a new
+   integration-intent decision. For any CI-triggering PR action or remote push,
+   identify/report host CI policy and resource impact first; do not edit host
+   CI.
 2. **Draft PR mode.** With explicit early-collaboration/integration intent and
    PR authorization, create/update the Draft PR with problem, current evidence,
    CI-policy impact report, and next stage. Do not require review/CI completion;

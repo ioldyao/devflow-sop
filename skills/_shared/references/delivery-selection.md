@@ -64,14 +64,15 @@ merge-ready, reviewed, integrated, or `Done`.
 
 ## PR, push, and CI boundary
 
-1. **Explicit intent for PR creation and state changes.** Create a PR or change
-   PR state/metadata (for example Draft→Ready, Ready→Draft, description or
-   title changes, close) only under the authorization for that operation and a
-   user-stated integration-delivery intent or explicit request for early
-   collaboration where creation is concerned. Do not infer integration intent
-   from stage completion. Description maintenance, withdrawing Ready, closing,
-   and similar PR operations follow their own authorization and the CI-impact
-   rule; they do not mechanically require a new integration-intent decision.
+1. **Explicit intent for PR creation.** Create a PR only when there is explicit,
+   user-stated integration-delivery intent or the user explicitly requests early
+   collaboration (including a Design/Draft PR). Do not infer integration intent
+   from stage completion. Changes to an existing PR's state/metadata (for
+   example Draft→Ready, Ready→Draft, description/title maintenance, closing)
+   follow the authorization for that operation and the CI-impact rule; they do
+   not mechanically require a new integration-intent decision. Pushing a commit
+   to an existing PR branch is governed by rule 5 and the existing push
+   authorization.
 2. **Every CI-triggering remote action needs impact awareness.** Before creating
    a PR, updating a PR branch, marking a PR Ready, withdrawing Ready, changing
    PR metadata/state, or pushing **any** task branch (including a branch with no

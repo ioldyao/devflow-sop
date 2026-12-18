@@ -338,7 +338,7 @@ class SkillContractTests(unittest.TestCase):
             "information check within existing operation",
             "Do not re-ask an authorization",
             "Ready PR is not Merge Ready",
-            "Description maintenance, withdrawing Ready, closing",
+            "description/title maintenance, closing",
             "Design review",
             "Stage/implementation review",
             "Final integration review",

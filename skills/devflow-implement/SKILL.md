@@ -123,13 +123,14 @@ Read:
    push — including an ordinary task branch with no PR — identify and report
    host CI trigger policy/resource impact from project rules/docs and read-only
    CI configuration; never edit host CI.
-8. **Explicit Draft/PR option only.** Only when the user explicitly requests
-   early collaboration or states integration-delivery intent, and PR
-   authorization covers it, use `devflow-deliver` to create/update a PR. Do not
-   create a PR merely because implementation reached a milestone or stage
-   boundary. Before any CI-triggering PR action or PR-branch push, identify and
-   report host CI trigger policy/resource impact; a Draft PR is not
-   merge-ready or automatically CI-free.
+8. **Explicit early-collaboration PR only.** Only when the user explicitly
+   requests early collaboration or states integration-delivery intent, and PR
+   authorization covers it, use `devflow-deliver` to create an
+   early-collaboration Draft PR or make another explicitly authorized PR change.
+   Do not create a PR merely because implementation reached a milestone or
+   stage boundary. Before any CI-triggering PR action or PR-branch push,
+   identify and report host CI trigger policy/resource impact; a Draft PR is
+   not merge-ready or automatically CI-free.
 9. **Prepare handoff.** List changed paths, commits, commands/results,
    deviations, incomplete work, and `Next: devflow-review` or the named next
    stage; stage completion does not authorize delivery or merge.
