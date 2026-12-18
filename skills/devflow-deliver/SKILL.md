@@ -48,19 +48,15 @@ By mode:
 
 **CI-policy and PR-action boundary (all PR/push modes):**
 
-- Before any CI-triggering PR action (creating a PR, updating a PR branch,
-  Draft→Ready, Ready→Draft, or a PR metadata/state change) or any remote push,
-  identify the host project's CI trigger policy and likely resource impact from
-  project rules/docs and read-only CI configuration. Report known/unknown/expected
-  impact. Never edit host CI configuration.
+- Apply the canonical CI-impact/information-check rules in
+  [delivery selection](../_shared/references/delivery-selection.md). Before any
+  CI-triggering PR action or remote push, report host CI trigger policy and
+  resource impact from project docs and read-only CI configuration. Never edit
+  host CI configuration.
 - A Draft PR, PR-free branch, or ordinary task-branch push is not automatically
-  CI-free; host policy may trigger CI on branch pushes or other events.
-- This is an information check within existing authorization, not a new
-  permission gate. Do not re-ask an authorization already covered. If policy
-  facts are unknown, report them and ask a focused factual question only when
-  needed to judge policy fit/impact; if a known policy requires uncovered
-  authorization or blocks the operation, stop and state the missing
-  authorization.
+  CI-free; host policy may trigger CI.
+- The CI check is within existing authorization, not a new permission gate; do
+  not re-ask covered authorization.
 - PR description maintenance, withdrawing Ready, closing, and similar PR
   operations follow their own authorization and the CI-impact rule; they do not
   mechanically require a new integration-intent decision.
@@ -91,8 +87,9 @@ By mode:
 
 **Merge readiness:**
 
-- approved review and validation at the exact HEAD (or the limited
-  evidence-only unchanged-diff policy in the evidence contract);
+- required independent review and validation at the exact HEAD, including a
+  valid same-HEAD review reuse under the evidence contract (or the limited
+  evidence-only unchanged-diff policy);
 - required checks passed or explicitly absent; required-check configuration
   known;
 - repository policy and risk approvals satisfied;
@@ -145,7 +142,8 @@ Read:
 
 - Delivery mode and authorization record.
 - PR/branch/push target, base, head SHA.
-- Review report and validation evidence at the head, when required.
+- Review report and validation evidence at the head when required, or the prior
+  valid review SHA when reusing same-HEAD evidence.
 - Required checks and observed results.
 - Merge authorization/approval record, when applicable.
 - Issue closure/termination intent and duplicate reference if applicable.
@@ -180,10 +178,13 @@ Read:
    or post-write read is available, report the operation as not executed or
    unknown; never claim the description changed, Ready was withdrawn, or the PR
    was closed without observed post-state evidence.
-5. **Merge readiness.** Separately verify exact-HEAD review/validation (or the
-   limited evidence-only policy), required checks pass/absent, repository
-   policy, risk approvals, and the separate merge authorization. Stale evidence
-   blocks. Ready PR alone is not merge readiness.
+5. **Merge readiness.** Separately verify exact-HEAD review/validation
+   (including valid same-HEAD reuse or the limited evidence-only policy),
+   required checks pass/absent, repository policy, risk approvals, and the
+   separate merge authorization. Do not repeat an already-valid independent
+   review at the same exact HEAD, acceptance scope, baseline, and risk just
+   because integration began. Stale evidence blocks. Ready PR alone is not
+   merge readiness.
 6. **Verify checks.** Report pass/fail/pending/absent. No CI is `absent`, not
    green.
 7. **Stop before actual merge without explicit merge authorization.** State the
@@ -271,8 +272,9 @@ unknown/partial outcomes).
 
 ## Handoff
 
-- Stage complete without explicit integration/delivery intent → persist through
-  `devflow-checkpoint-resume` and the owning stage Skill, not this Skill.
+- Stage complete without explicit integration/delivery intent → use the owning
+  stage Skill and Issue snapshot; checkpoint/handoff only when recovery/handoff
+  need exists, not this Skill.
 - Draft PR → return to design/implementation; no merge.
 - Ready PR → review/validation surface; merge remains separately authorized.
 - Merge/close → verify facts and stop; no release/deploy.

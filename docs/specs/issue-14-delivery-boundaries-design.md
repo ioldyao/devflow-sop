@@ -12,6 +12,16 @@ configuration. Per the risk matrix it still requires a risk-appropriate approved
 design, independent review, and focused verification. The design records the
 semantic classification; no native label/field write is made by this document.
 
+> **Issue #16 clarification (2026-12-18):** this historical Issue #14 design is
+> further refined by the agile-delivery contract revision:
+> [`risk-matrix.md`](../../skills/_shared/references/risk-matrix.md),
+> [`delivery-selection.md`](../../skills/_shared/references/delivery-selection.md),
+> [`stage-ownership.md`](../../skills/_shared/references/stage-ownership.md), and
+> [`evidence-contract.md`](../../skills/_shared/references/evidence-contract.md).
+> Checkpoint/manifest/handoff persistence is used by actual recovery need,
+> design/stage reviews are on demand, and valid same-HEAD review may be reused
+> for final integration. The original Issue #14 decision record is preserved.
+
 ## 1. Problem
 
 A real-project Preview trial exposed an ambiguity in the current delivery

@@ -13,7 +13,7 @@ to handle the new option. Do not write code.
 
 ## Rubric
 
-- Uses `devflow-implement` implementation mode after the approved plan.
+- Uses `devflow-implement` implementation mode after recording the concise plan/change note under the task authorization.
 - Characterizes existing behavior with tests/observable checks first.
 - Preserves public behavior/error messages.
 - Treats the new public option as scope/public-contract change, not a pure

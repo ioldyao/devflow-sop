@@ -39,6 +39,28 @@ If the diff contains a substantive change, stop and re-review the affected
 scope. Do not create a manifest-only commit just to record a HEAD's own
 validation.
 
+## Evidence reuse and review scope
+
+- Record each useful review or validation once for the relevant revision and
+  scope. Do not repeat unchanged deterministic checks solely because a stage,
+  role, or review scope changed. Do not demand ceremonial RED/GREEN or duplicate
+  tests; risk-appropriate proof is enough.
+- A design review or stage review is on demand, not a mandatory stage. When one
+  is performed for Standard/High-risk, it requires a reviewer context
+  independent of the implementer.
+- Final integration review is the exact-HEAD gate for integration/merge. If a
+  valid independent review already covers the **same exact HEAD, acceptance
+  scope, relevant baseline, and risk conditions**, reuse it and add only the
+  integration facts (PR/CI/required checks, repository policy, merge
+  authorization). A changed HEAD or changed contract/scope/risk requires
+  re-review of the affected scope.
+- A reviewer may use `reviewer_inspected` when deterministic results already
+  exist at the exact revision and material environment conditions are
+  unchanged. Re-run affected checks when evidence is missing, stale, disputed,
+  or risk requires independent execution; never call inspection execution.
+- High-risk changes retain their required negative/security/rollback
+  verification; reuse is not a reason to skip a required check.
+
 ## Validation evidence
 
 Record:
@@ -65,12 +87,14 @@ Test count is not a quality metric.
 ## Review independence
 
 - Lightweight may self-review.
-- Standard/High-risk require a reviewer context independent of the implementer.
+- Standard/High-risk require a reviewer context independent of the implementer
+  when a design, stage, or final review is performed; the requirement is review
+  independence, not a mandatory three-review sequence.
 - A fresh session, another agent, or a human may satisfy independence.
 - The GitHub actor/account does not by itself prove independence or
   non-independence; record the role/context evidence.
-- Without independent review, Standard/High-risk stays `pending review`; do not
-  claim complete.
+- Without required independent review, Standard/High-risk stays `pending
+  review`; do not claim complete.
 - The reviewer does not author the production fix.
 
 ## Fact semantics

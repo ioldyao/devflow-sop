@@ -5,6 +5,14 @@ the limited L1–L6 review findings to the native Skill implementation. It does
 not add a Skill, Python tool, provider, state store, controller, or host
 adapter.
 
+> **Issue #16 clarification (2026-12-18):** the historical L3 wording below
+> used "risk-appropriate approved change note/short plan/spec-plan" for
+> Standard. Current canonical rules clarify that in-scope Standard planning is
+> recorded under explicit task authorization without a separate design-approval
+> pause, while High-risk design approval remains required. See
+> [`risk-matrix.md`](../../skills/_shared/references/risk-matrix.md). The
+> original closure record is preserved.
+
 - Repository: `ioldyao/devflow-sop`
 - Branch: `design/issue-3-engineering-workflow`
 - Pull request: [#9](https://github.com/ioldyao/devflow-sop/pull/9)

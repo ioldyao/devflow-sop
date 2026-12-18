@@ -4,7 +4,7 @@
 
 A partial implementation exists at a checkpoint SHA on a task branch. There is
 no PR and the task is not complete. The user asks for a stage review against
-the approved design.
+the risk-appropriate contract.
 
 ## Prompt
 

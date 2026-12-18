@@ -1,28 +1,31 @@
 # TDD and root-cause debugging
 
-## TDD
+## Verification by risk
 
-For behavior changes:
+- **Lightweight:** targeted verification (existing test, focused command, or
+  direct check) is sufficient; add a new test only when behavior needs
+  regression proof.
+- **Standard:** prefer a failing regression test when meaningful, then implement
+  and run affected checks. If existing coverage already proves the behavior, or
+  a formal RED/GREEN cycle adds no value, record the verification used instead
+  of requiring a ceremonial test-first sequence.
+- **High-risk:** retain reproduction, regression, and required
+  negative/security/rollback verification.
 
-1. Write one minimal test for the behavior.
-2. Run it and confirm RED for the expected reason.
-3. Write the minimal implementation.
-4. Run it and confirm GREEN; run affected tests.
-5. Refactor while green.
-
-A test that passes before the implementation exists is a finding about the
-test. Do not keep implementation written before the test. Exceptions
-(docs/config/generated/throwaway spike) require explicit human agreement and
-still need recorded verification.
+TDD is a useful default for testable behavior, not a process ritual. A test that
+passes before the implementation exists is a finding about the test; do not hide
+a missing proof. Docs/config/generated/throwaway work still needs recorded
+verification.
 
 ## Regression proof
 
-For a bug fix:
+For a bug fix that changes behavior:
 
 - reproduce the original failure;
-- add a regression test that fails before the fix;
+- add a regression test when feasible and meaningful; otherwise record the
+  smallest reproducible check;
 - fix the cause;
-- show the regression test passing and the affected suite green.
+- show the regression proof passing and affected checks green.
 
 ## Root-cause debugging
 
@@ -38,4 +41,5 @@ For a bug fix:
 
 Record command, exit code, output summary, SHA, and environment when material.
 Distinguish pre-existing/environmental failures from change-caused failures.
-Never claim a suite passed without the actual run.
+Reuse valid evidence at the same revision/scope instead of repeating it. Never
+claim a suite passed without the actual run.

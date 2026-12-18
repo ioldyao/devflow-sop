@@ -17,10 +17,12 @@ Route durable checkpoint and recovery work through the fixed `devflow` tools:
 
 - **Resume:** discover live branch/manifest/document/remote evidence from a
   fresh clone or fresh Agent without old chat or local database state.
-- **Stage persistence:** persist incomplete or completed investigation, design,
-  implementation, and handoff work without requiring a PR, full CI, merge, or
-  task closure. A checkpoint may record incomplete work honestly and is never a
-  merge-ready claim.
+- **Stage persistence (when needed):** persist incomplete or completed
+  investigation, design, implementation, and handoff work when actual
+  recovery/handoff need exists or the user explicitly requests it, without
+  requiring a PR, full CI, merge, or task closure. Ordinary completed tasks do
+  not require a Task Manifest, checkpoint, or handoff. A checkpoint may record
+  incomplete work honestly and is never a merge-ready claim.
 - **Plan:** show the exact selected paths, index state, manifest, remote target,
   expected/pre-push HEAD, and outgoing-range digest before writing.
 - **Apply:** perform an authorized local checkpoint, manifest-only update, or
@@ -48,7 +50,8 @@ merge, release, or invent a second state store.
 - Merge/release/deploy (use `devflow-deliver`).
 - General Git history rewriting, force-push, cleanup, or branch deletion.
 - A request that only needs normal Issue/PR status (use `devflow-task` or
-  `devflow-status`).
+  `devflow-status`), or an ordinary completed task with no recovery/handoff
+  need and no explicit persistence request.
 
 ## Preconditions
 
@@ -62,13 +65,12 @@ merge, release, or invent a second state store.
   workspace creation each need their own explicit authorization. One user
   instruction may bundle them, but a narrow instruction does not expand; do not
   re-ask an authorization already covered.
-- Before any remote push, identify/report the host project's CI trigger policy
-  and resource impact: an ordinary task branch without a PR, as well as a branch
-  with an open PR, may trigger host CI. Never edit host CI configuration. This
-  is an information check within existing push authorization, not a new
-  permission gate; missing policy facts are reported and asked as a focused
-  factual question only if needed, while a known policy requiring uncovered
-  authorization stops the push.
+- Before any remote push, apply the canonical CI-impact boundary in
+  [delivery selection](../_shared/references/delivery-selection.md): an ordinary
+  task branch without a PR, as well as a branch with an open PR, may trigger
+  host CI. Report policy/resource impact; never edit host CI. This is an
+  information check within existing push authorization, not a new permission
+  gate.
 - A local file remote is test-only and must not be used for a production
   checkpoint.
 
@@ -121,15 +123,12 @@ Read:
    `--authorize-owner-declaration` and must match the authenticated actor and
    current assignee. The tool commits only the selected paths, then commits the
    manifest separately. It must not push.
-6. **Remote push, when separately authorized.** Before any remote push —
-   including an ordinary task branch with no PR or a branch with an open PR —
-   identify and report the host project's CI trigger policy/resource impact from
-   project rules/docs and read-only CI configuration. Do not equate no PR with
-   no CI; never edit host CI configuration. Missing policy facts are reported
-   and do not revoke covered push authorization; ask a focused factual question
-   only when needed to judge policy fit. Then re-read the remote head and
-   compare it with the expected value. The fetch target used for reads and the
-   actual push target must resolve to the same repository; otherwise stop.
+6. **Remote push, when separately authorized.** Apply the CI-impact check from
+   [delivery selection](../_shared/references/delivery-selection.md); report
+   host CI trigger policy/resource impact including for an ordinary task branch
+   with no PR, and never edit host CI configuration. Then re-read the remote head
+   and compare it with the expected value. The fetch target used for reads and
+   the actual push target must resolve to the same repository; otherwise stop.
    Push mode must find and validate the manifest, custom locator, schema, and
    identity in the fixed source commit, not merely in the worktree. Use the
    explicit push mode or remote mode with the approved digest. After push,

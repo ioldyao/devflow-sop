@@ -145,7 +145,7 @@ python3 .devflow/bin/devflow.py issue update --config <path> --issue <number> \
 ```
 
 - `--snapshot-file` replaces only the single supported `## Current snapshot` section. A parenthetical date/qualifier is accepted and normalized to `## Current snapshot`; headings inside fenced code blocks are ignored. Fence tracking uses the actual fence character and length (a shorter inner fence cannot close a longer outer fence); an H1 or H2 heading ends the section; unclosed fences, zero candidates, or multiple candidates are refused; use an explicit full-body update if the structure is different.
-- Use the canonical structured snapshot lines (`Status:`, `Completed:`, `Remaining:`, `Blockers:`, `Next:` with comma/semicolon-separated list items) and copy manifest recovery items verbatim so resume drift checks compare the same values; see `_shared/references/progress-maintenance.md`.
+- Use the canonical structured snapshot lines (`Status:`, `Completed:`, `Remaining:`, `Blockers:`, `Next:` with comma/semicolon-separated list items) when a Task Manifest/checkpoint recovery exists, and copy manifest recovery items verbatim so resume drift checks (`ISSUE_DRIFT`) compare the same values; see `_shared/references/progress-maintenance.md`. Ordinary tasks without a Task Manifest may use concise human snapshot text, and must switch to structured synchronized lines if a manifest/checkpoint is created.
 - `--body`/`--body-file` replaces the whole body only when the human explicitly wants that.
 - `--expect-updated-at` or `--expect-body-sha256` mismatch means `CONFLICT`/`STALE_SNAPSHOT`; re-read and ask before overwriting.
 - **Execution owner contract:** the authenticated actor, issue assignee, and execution owner are distinct. An assignee is not an Agent session identity. Any update checks existing ownership:
@@ -202,15 +202,19 @@ A 2xx response, a non-empty status, or an existing issue is not by itself confir
 
 After `READY`, recommend the next stage:
 
-- nontrivial / Standard / High-risk → `devflow-design-plan`;
-- Lightweight with a clear change note → `devflow-implement`;
+- Standard (nontrivial) or High-risk → `devflow-design-plan`; Standard in-scope
+  planning may continue into implementation under the task authorization, while
+  High-risk needs design approval before sensitive implementation;
+- Lightweight with a clear change note or simple in-scope Standard work →
+  `devflow-implement`;
 - audit-only → stop and report.
 
 For a bug with unknown root cause, hand off to `devflow-implement` investigate
 mode before designing a fix. Stage completion is not task completion or
-closure: partial/design/implementation stage progress routes to
-`devflow-checkpoint-resume` and the owning stage Skill; `devflow-deliver` is for
-explicit delivery/PR/closure intent. Stage ownership is canonical in
+closure: use the owning stage Skill and Issue snapshot; use
+`devflow-checkpoint-resume` only for actual recovery/handoff need or explicit
+request. `devflow-deliver` is for explicit delivery/PR/closure intent. Stage
+ownership is canonical in
 [`skills/_shared/references/stage-ownership.md`](../_shared/references/stage-ownership.md)
 and delivery selection in
 [`skills/_shared/references/delivery-selection.md`](../_shared/references/delivery-selection.md).

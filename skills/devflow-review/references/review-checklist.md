@@ -2,7 +2,7 @@
 
 ## Revision and independence
 
-- Review SHA, base SHA, approved-contract SHA recorded (spec/design/plan or
+- Review SHA, base SHA, contract SHA recorded (spec/design/plan or
   risk-appropriate change note/short plan/spec-plan).
 - Implementer/reviewer roles and fresh-context evidence recorded.
 - Same GitHub account is not automatic proof of independence or
@@ -12,8 +12,8 @@
 
 ## Contract and drift
 
-- The change matches the risk-appropriate approved contract (spec/design/plan
-  or change note/short plan/spec-plan).
+- The change matches the risk-appropriate contract (spec/design/plan or change
+  note/short plan/spec-plan).
 - Deviations are recorded/approved.
 - Acceptance scenarios map to tests/checks.
 - Spec drift is resolved by code fix, approved amendment, or recorded
@@ -30,9 +30,12 @@
 
 ## Tests and validation
 
-- RED/GREEN evidence for behavior changes; regression proof for bugs.
+- Risk-appropriate verification evidence (targeted for Lightweight,
+  regression/affected checks for Standard, negative/security for High-risk;
+  regression proof for bugs). No ceremonial RED/GREEN requirement.
 - Validation commands/output/exit codes bound to the SHA.
-- Negative/security cases for High-risk.
+- Reuse existing valid evidence at the same revision/scope; do not repeat
+  unchanged checks for role or stage ceremony.
 - Test count is not a quality metric.
 - Evidence mode is recorded:
   `implementer_executed`, `reviewer_executed`, `reviewer_inspected`, or

@@ -14,7 +14,11 @@ metadata:
 ## Purpose
 
 Turn a ready task into a risk-appropriate, spec-anchored engineering contract:
-a design, spec, plan, or lightweight change note. Stop before implementation.
+a design, spec, plan, or lightweight change note. For Lightweight/Standard work
+covered by an explicit task authorization, record the concise contract and
+continue into implementation without a separate approval pause. Stop for
+approval for High-risk work, design-only requests, or material product/spec
+decisions.
 
 ## When to use
 
@@ -24,12 +28,14 @@ a design, spec, plan, or lightweight change note. Stop before implementation.
 - "Break this large feature into tasks/dependencies."
 - "The design changed; update the spec and plan."
 - "This refactor needs a plan."
-- A Standard/High-risk task is READY but has no approved engineering contract.
+- A Lightweight/Standard/High-risk task is READY and needs a risk-appropriate
+  planning contract; High-risk always needs an approved design before sensitive
+  implementation.
 
 ## When not to use
 
 - A trivial typo/comment/formatting change that already has a clear change note.
-- Direct implementation of an approved plan (use `devflow-implement`).
+- Direct implementation of a recorded plan, change note, or approved High-risk design (use `devflow-implement`).
 - Independent review/validation (use `devflow-review`).
 - Merge/release/deploy (use `devflow-deliver`).
 
@@ -38,7 +44,10 @@ a design, spec, plan, or lightweight change note. Stop before implementation.
 - A target issue or an explicit request with enough context.
 - Read the live status/contract first with `devflow-status` and, when a
   readiness judgment is needed, `devflow-task`.
-- The user authorized design/planning, not implementation.
+- The user explicitly requested design/planning, or authorized an in-scope
+  Lightweight/Standard implementation/fix task whose planning is part of that
+  work. A High-risk design still requires separate approval before sensitive
+  implementation.
 - The canonical shared references are available. If
   `skills/_shared/references/` is missing, stop and report it; do not invent a
   local copy.
@@ -66,17 +75,19 @@ Read:
 
 1. **Read live facts.** Use `devflow status --issue` and `devflow audit
    --issue`; do not reimplement their logic.
-2. **Classify risk.** Apply the risk matrix. Record triggers/evidence. Unknown
-   → Standard; any High-risk trigger → High-risk. If a High-risk boundary is
-   suspected but unconfirmed, allow read-only investigation only; do not
-   authorize sensitive modifications.
+2. **Classify risk.** Apply the impact-based risk matrix. Record evidence.
+   Unknown → Standard; a suspected High-risk boundary permits read-only
+   investigation only. Broad API/CLI/dependency/CI categories are assessment
+   signals, not automatic High-risk; classify by actual impact, security,
+   compatibility, reversibility, data integrity, and blast radius.
 3. **Choose the artifact.** New spec, update existing spec, delta/change note,
    or no new spec. Reuse an existing approved design/spec for a fix; do not
    recreate it. Lightweight uses an explicit change note. Standard uses a
-   risk-appropriate approved change note, short plan, or spec-plan; obtain the
-   approval the contract/risk requires, not a fixed number of documents.
-   High-risk requires an approved design plus the necessary plan, risks, and
-   rollback. Do not substitute document count for the engineering contract.
+   concise change note, short plan, or spec-plan when nontrivial; record it
+   under the task authorization and do not pause for a separate approval unless
+   it changes the spec/acceptance, exceeds scope, or escalates risk. High-risk
+   requires an approved design plus the necessary plan, risks, and rollback. Do
+   not substitute document count for the engineering contract.
 4. **Inspect evidence.** Read relevant code/tests/documents. Do not design from
    the issue text alone. For a bug with unknown root cause, route to
    `devflow-implement` investigate mode first.
@@ -92,22 +103,27 @@ Read:
 7. **Check consistency.** Every acceptance criterion maps to verification; every
    task maps to a decision. Flag unresolved decisions and any native
    parent/sub-issue/dependency writes that need separate authorization.
-8. **Ask for approval.** Present approach, alternatives, risk, and open
-   decisions. Stop. Do not implement.
-9. **Persist stage completion, not task delivery.** When the design artifact is
-   complete or approved, persist stage progress through the existing Issue
-   snapshot/checkpoint/handoff mechanism and `devflow-checkpoint-resume` when
-   authorized. Design-stage completion is not task completion; do not create a
-   PR, start full CI, merge, or close the task merely because the design stage
-   finished.
+8. **Approve only where required.** High-risk work, design-only work,
+   spec/acceptance changes outside scope, or unresolved product/architecture
+   decisions present the approach, alternatives, risk, and open decisions and
+   stop for approval. For in-scope Lightweight/Standard implementation work
+   covered by the task authorization, record the concise contract and continue;
+   do not ask for a separate design approval.
+9. **Persist only when useful or required.** Record stage progress in the
+   existing Issue snapshot/artifact when authorized. Use
+   `devflow-checkpoint-resume`/Task Manifest/Handoff only for actual
+   recovery/handoff need or an explicit request; do not create all persistence
+   surfaces merely because a stage completed. Design-stage completion is not
+   task completion; do not create a PR, start full CI, merge, or close the task
+   merely because the design stage finished.
 10. **Explicit early-collaboration Draft PR only.** Only when the user
     explicitly requests early collaboration or states integration-delivery
     intent, and PR authorization covers it, use `devflow-deliver` Draft PR mode
-    to expose the design/plan. Before the PR action, identify the host project's
-    CI trigger policy and resource impact (read project rules/docs and CI
-    configuration read-only); never edit host CI. A Draft PR is not
-    automatically CI-free and is not Ready/merge-ready. A document PR is valid
-    when the document itself is an explicitly integratable deliverable.
+    to expose the design/plan. Apply the CI-impact boundary in
+    [delivery selection](../_shared/references/delivery-selection.md); never
+    edit host CI. A Draft PR is not automatically CI-free and is not
+    Ready/merge-ready. A document PR is valid when the document itself is an
+    explicitly integratable deliverable.
 11. **On revision.** Update the artifact, mark old revisions superseded where
     appropriate, and invalidate affected review/validation evidence.
 
@@ -121,9 +137,7 @@ Read:
 - Stage-completion/persistence state when authorized (checkpoint/snapshot
   reference, remaining work, next stage); not a task-delivery claim.
 - Open decisions and recommendation.
-- `Next: devflow-implement` only after approval, or `Next: devflow-task` if the
-  contract is not ready; a design review or stage checkpoint may be next before
-  implementation authorization.
+- `Next: devflow-implement` when the contract is ready and the task authorization covers implementation (High-risk only after approval), or `Next: devflow-task` if the contract is not ready. A design review or persistence step is optional/on-demand, never an automatic mandatory gate.
 
 ## Stop conditions and authorization
 
@@ -141,10 +155,13 @@ Stop when:
   authorization or CI-impact awareness; or a CI-triggering PR action would
   require editing host CI configuration or uncovered authorization.
 
-Design authorization is not implementation, commit/push, PR, merge, release, or
-tracker authorization. One instruction may explicitly authorize design plus
-later stages; otherwise stop and name the missing authorization. Code-change
-authorization alone does not imply commit, push, or PR.
+Design/planning authorization is not commit/push, PR, merge, release, or
+tracker authorization. A direct task implementation authorization for
+Lightweight/Standard covers in-scope planning, implementation, tests, review
+coordination, and fixes; it does not expand to commit, push, PR, merge, or
+release. For High-risk or a spec/acceptance-level change, keep the separate
+approval gate. Code-change authorization alone does not imply commit, push, or
+PR.
 
 Tracker snapshot/lifecycle/close writes are not performed here. Route the
 proposed write through `devflow-task` and the Issue #2 deterministic write
@@ -154,18 +171,22 @@ contract; do not use an arbitrary `gh issue edit`/`gh issue close`.
 
 - `NEEDS_CONTRACT_WORK` → `devflow-task`.
 - `BLOCKED` → report; do not design around it.
-- New evidence invalidates the approach → revise and re-approve.
+- New evidence invalidates the approach → revise; re-approve only when the risk
+  or contract requires approval.
 - Spec/design conflict → stop; do not silently choose.
 - A bug investigation is insufficient → return to `devflow-implement`
   investigate mode.
 
 ## Handoff
 
-Hand off to `devflow-implement` with the exact artifact SHA after approval.
-Stage completion alone does not authorize a PR, full CI, or delivery; persist
-through checkpoint/resume when authorized. The same Agent may continue into
-implementation only when the current authorization covers it and no stop
-condition applies; otherwise stop.
+Hand off to `devflow-implement` with the exact artifact SHA when the task
+authorization covers implementation; High-risk still requires approval first.
+Stage completion alone does not authorize a PR, full CI, or delivery; when any
+persistence is needed, use the existing Issue snapshot or
+checkpoint/handoff contract. The same Agent may continue into implementation
+when the current authorization covers it and no stop condition applies;
+otherwise stop. Do not require a manual Skill invocation between stages when
+the authorization already covers the bundle.
 
 ## Progress update
 

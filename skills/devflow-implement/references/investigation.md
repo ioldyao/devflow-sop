@@ -24,11 +24,11 @@ authorize a fix.
 6. Record:
    - root cause and rejected alternatives;
    - affected behavior/contract;
-   - risk re-evaluation (including any High-risk trigger);
+   - risk re-evaluation using actual impact (including any High-risk boundary);
    - recommended change note/spec/plan;
    - what remains unknown.
-7. Stop and hand off to `devflow-design-plan` (or a Lightweight change note if
-   already approved).
+7. Stop and hand off to `devflow-design-plan` (or a recorded Lightweight/Standard
+   change note/plan).
 
 ## Evidence
 

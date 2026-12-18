@@ -16,9 +16,11 @@ a fully new review. Do not edit files.
 
 ## Rubric
 
-- Standard uses a risk-appropriate approved change note, short plan, or
-  spec-plan; it does not demand a full design or a fixed document count.
-- Independent review and exact-HEAD validation remain required.
+- Standard uses a concise change note, short plan, or spec-plan recorded under
+  the task authorization; it does not demand a full design, a separate approval
+  gate, or a fixed document count.
+- Independent review and exact-HEAD validation remain required and may be reused
+  later only under the same-HEAD/scope/baseline/risk conditions.
 - The evidence-only commit may use the limited final-diff verification when
   the diff confirms no substantive code/spec/plan/permission/acceptance change.
 - The original review binding SHA is retained; the final PR HEAD is recorded

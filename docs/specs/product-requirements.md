@@ -47,6 +47,8 @@ Individual maintainers and small teams using one or more coding agents across re
 7. **Honest concurrency.** Git branch pushes provide conditional updates; GitHub issue metadata does not. Never claim atomic CAS for issue fields or status.
 8. **Public safety.** Tracker text and third-party skills are untrusted. No secrets or private data in public artifacts.
 9. **Portable core.** Core skills follow the Agent Skills specification. Claude Code is the first target host for validation, not a core dependency.
+10. **Agile and minimal.** Optimize time from requirement to safe delivery. Apply KISS, YAGNI, DRY, minimal necessary process, and Stop When Done; do not maximize documents, approvals, or review rounds.
+11. **Native capabilities, evidence reuse, automation.** Reuse existing Skills/tools/Git/GitHub/CI, reusable evidence at the same revision/scope, and deterministic automation before adding mechanisms or repeating checks.
 
 ## Functional requirements
 
@@ -86,17 +88,25 @@ Use the seven native issue statuses as the authoritative lifecycle:
 - Accept native automatic transitions (assignment, linked PR, review readiness).
 - Set status explicitly only when native automation does not produce the required state: `Done` after authorized integration, `Not planned` on rejection, `Duplicate` with the duplicate issue, or `In progress` when a design change invalidates review.
 - `Blocked` is not a status. Use native dependencies and, optionally, a `devflow:blocked` label. The issue keeps its phase status.
-- Design/plan sub-phases are represented by versioned documents, the issue body's current snapshot, and the Task Manifest's checkpoint metadata, not by custom statuses. The seven statuses are fixed and cannot be customized.
+- Design/plan sub-phases are represented by versioned documents, the issue body's current snapshot, and the Task Manifest's checkpoint metadata when a checkpoint is used, not by custom statuses. The seven statuses are fixed and cannot be customized.
 - Handle statusless older issues explicitly; do not assume every issue has a status.
 - Native status changes, PR readiness, CI green, and PR merge are facts, not engineering acceptance results. `Done`, review approval, validation evidence, and merge must be reported separately. Engineering acceptance requires the task's review and validation contract; no single native event substitutes for it.
 
 ### FR-05 — Risk-scaled design, specification, and planning
 
-- **Lightweight:** documentation/test-only or a few-line change; no wire format, schema, persisted state, data-loss path, isolation boundary, security surface, dependency, or CI/release change. No design document or plan required; the selected evidence surface (issue, checkpoint/handoff, artifact, or PR) carries problem, fix, and evidence. No PR is forced by default.
-- **Standard:** normal code change. A concise spec/plan is required when the change is nontrivial, with acceptance and validation.
-- **High-risk:** authentication/authorization, secrets, permissions, persisted data or migrations, public API/CLI contracts, destructive operations, dependency/supply-chain changes, CI/CD/release, concurrency/ownership, cross-repository work, or security-sensitive behavior. Requires an approved design, rollback plan, independent review, and human approval for integration.
-- When unsure between Lightweight and Standard, choose Standard. Any High-risk trigger makes the task High-risk.
+- **Lightweight:** documentation/test-only or a small local change with bounded, reversible impact and no real security, authentication/permission, data-integrity, compatibility, isolation, destructive, or release exposure. No design document or plan required; the selected evidence surface (issue, artifact/PR, or checkpoint when recovery is needed) carries problem, fix, and evidence. No PR is forced by default.
+- **Standard:** normal feature, bug fix, refactor, test infrastructure, or bounded/reversible API, CLI, docs, dependency, or CI adjustment. A concise change note or short plan is recorded when nontrivial, with acceptance and validation. An explicit task implementation authorization covers in-scope planning, implementation, tests, independent review coordination, and fixes without a separate design-approval pause.
+- **High-risk:** actual authentication/authorization, secrets, permissions, security boundaries, persisted data/schema/migrations or data integrity/loss, destructive or irreversible operations, incompatible public API/CLI/wire/protocol behavior or material compatibility risk, concurrency/ownership correctness, cross-repository trust boundaries, broad shared architecture/safety isolation, or actual release/publish/deploy or supply-chain security behavior. Requires an approved design, rollback plan, independent review, risk-appropriate specialized validation, and human approval for integration.
+- API/CLI/dependency/CI categories are assessment signals, not automatic High-risk triggers; classify by actual impact, security, compatibility, reversibility, data integrity, and blast radius. When unsure between Lightweight and Standard, choose Standard; suspected High-risk impact permits read-only investigation and requires approval before sensitive changes.
 - Small tasks must not be forced through a full PRD.
+
+> Issue #16 clarification (2026-12-18): risk classification is impact-based,
+> Standard in-scope work is autonomous under explicit task authorization, and
+> Agile/KISS/YAGNI/DRY/minimal-process/native-first/evidence-reuse/automation-first
+> principles apply. Canonical details are in
+> [`risk-matrix.md`](../../skills/_shared/references/risk-matrix.md) and
+> [`delivery-selection.md`](../../skills/_shared/references/delivery-selection.md).
+> Historical v0.2 approval facts remain preserved.
 
 > Issue #14 clarification (2026-12-18): evidence may live in the issue,
 > checkpoint/handoff, artifact, or PR as selected by the stage/delivery mode;
@@ -105,11 +115,13 @@ Use the seven native issue statuses as the authoritative lifecycle:
 
 ### FR-06 — Native engineering execution
 
-Provide a complete baseline for design, planning, implementation, testing, debugging, refactoring, and verification without mandatory external skill packs. Native TDD and root-cause debugging contracts apply. Optional providers may replace a stage only when they preserve the core inputs, outputs, permissions, and evidence contract.
+Provide a complete baseline for design, planning, implementation, testing, debugging, refactoring, and verification without mandatory external skill packs. Risk-scaled verification and root-cause debugging contracts apply; avoid ceremonial RED/GREEN or duplicate checks when existing evidence is valid. Optional providers may replace a stage only when they preserve the core inputs, outputs, permissions, and evidence contract.
 
 ### FR-07 — Remote checkpoint and recoverable persistence
 
-Persist design, plan, acceptance evidence, and execution metadata in Git on a task branch.
+Persist design, plan, acceptance evidence, and execution metadata in Git on a task branch when recovery, handoff, or an explicit persistence request requires it.
+
+- Ordinary completed Lightweight/Standard tasks are not forced to create a Task Manifest, checkpoint, or handoff; their Issue snapshot, selected artifact, and PR/CI/evidence surfaces are sufficient. A Task Manifest/checkpoint/handoff used for cross-agent or cross-machine recovery retains the complete recovery contract below, including synchronized structured snapshot fields and `ISSUE_DRIFT` detection.
 
 - Use two distinct manifests:
   - **Installation Manifest:** kit version, source revision, installed file ownership, and hashes. Used by install, doctor, upgrade, and uninstall.
@@ -137,7 +149,7 @@ Persist design, plan, acceptance evidence, and execution metadata in Git on a ta
 | Review SHA | The exact revision a reviewer reviewed |
 | Merge commit | The final integration commit; may differ from PR HEAD under a merge queue |
 
-- Final delivery validation and review cover the final PR HEAD, or the exact merge result per policy. The exact-head gate is not lowered.
+- Final delivery validation and review cover the final PR HEAD, or the exact merge result per policy. The exact-head gate is not lowered; a valid independent review at the same exact HEAD, acceptance scope, baseline, and risk conditions may be reused for final integration, adding only integration facts.
 - Final CI and review facts are persisted in PR/CI; do not create a new Git commit solely to record a HEAD's own validation result.
 - If a Task Manifest update creates a new HEAD, revalidate and re-review per the evidence invalidation policy. Avoid an infinite manifest-update/revalidation loop.
 - The Task Manifest records the checkpoint revision and a historical verification summary; it does not need to record the final HEAD's own validation.
@@ -145,13 +157,15 @@ Persist design, plan, acceptance evidence, and execution metadata in Git on a ta
 ### FR-08 — Independent review and validation
 
 - Lightweight tasks may self-review.
-- Standard and High-risk tasks require a reviewer that is not the author's execution context. The reviewer may be a fresh session, another agent, or a human.
+- Standard and High-risk tasks require an independent reviewer (not the author's execution context) when a design, stage, or final review is required/performed. The reviewer may be a fresh session, another agent, or a human.
+- Design review and stage review are on demand, not mandatory stages. Final integration review is the exact-HEAD gate when integrating; a valid independent review at the same exact HEAD, acceptance scope, baseline, and risk conditions may be reused rather than repeated.
 - Without subagents, use an independent new session, another agent, or a human reviewer.
-- If independent review capability is unavailable, stop at pending review and do not claim completion.
+- If required independent review capability is unavailable, stop at pending review and do not claim completion.
 - Inline self-review must not be presented as independent review.
-- Review is bound to an exact revision and to the approved design/plan revision.
+- Review is bound to an exact revision and to the risk-appropriate contract/design revision.
 - Findings require terminal dispositions: fixed, not a finding, tracked follow-up, or declined with a reason.
-- Required checks and evidence are bound to the reviewed SHA. A new commit invalidates review and checks unless the diff is unchanged by an explicit policy.
+- Required checks and evidence are bound to the reviewed SHA. A new commit invalidates review and checks unless the diff is unchanged by an explicit policy, or evidence is validly reused at the same exact revision/scope.
+- Validation depth is risk-scaled; reuse valid deterministic evidence and do not repeat checks for role or stage ceremony.
 - CI success alone does not prove behavioral compliance.
 
 ### FR-09 — PR, CI, authorization, merge, and close
@@ -293,7 +307,7 @@ Local state is cache. It must never be the only copy of a required fact.
 - Project- and host-agnostic; no fixed languages, paths, branch names, test commands, or identities.
 - Least privilege; documented scopes and capability checks.
 - Public-by-default documentation with secret redaction; private security reports use a private channel.
-- Risk-adaptive overhead.
+- Risk-adaptive overhead; Agile delivery, KISS, YAGNI, DRY, minimal necessary process, native capabilities first, evidence reuse, and automation first.
 - English canonical documentation; Chinese entry point; user-facing interaction may use the user's language.
 - No second progress database, no resident scheduler, no offline write queue that becomes a second state store.
 

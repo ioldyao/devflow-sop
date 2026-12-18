@@ -19,11 +19,11 @@ Status: APPROVED v0.2 acceptance contract (2026-12-13). Approved at review HEAD 
 | A01 | Clean host, no third-party skills | unexecuted | Kit installs; a feature and a bug complete through the native flow; the active board tier is actually enabled and verified; issue closes. |
 | A02 | Intake and read-only audit | unexecuted | Duplicate, blocked, unclear, and ready tasks are classified; audit makes no GitHub writes. |
 | A03 | Design change | unexecuted | Design revision and approval updated; stale review/CI invalidated; native status corrected; issue body snapshot shows next action. |
-| A04 | Risk scaling | unexecuted | Lightweight avoids unnecessary paperwork; Standard requires a concise plan; High-risk requires design, rollback, independent review, and human merge approval. |
+| A04 | Risk scaling | unexecuted | Lightweight avoids unnecessary paperwork with targeted verification; Standard records a concise plan/change note when nontrivial and completes in-scope planning/implementation/tests/review under task authorization; High-risk actual security/data/compatibility/compat/irreversible impact requires design, rollback, independent review, specialized validation, and human merge approval. |
 | A05 | Remote checkpoint | unexecuted | Task Manifest, docs, and actual remote HEAD resolve; checkpoint is not labeled Done. |
 | A06 | Fresh-clone recovery | unexecuted | A separate clone and fresh agent recover branch, Task Manifest, issue body snapshot, docs at SHA, native status, evidence, and remaining work without old session state. |
 | A07 | Ownership and concurrency | unexecuted | Two writers; Git push rejection or explicit conflict detection; no data loss; residual race reported. |
-| A08 | Review, integration, and merge | unexecuted | Independent review and required checks cover the exact revision; stale checks block; every merge has a separate explicit authorization; High-risk has human approval; merge fact verified. |
+| A08 | Review, integration, and merge | unexecuted | Independent review and required checks cover the exact revision; valid same-HEAD review may be reused for final integration; stale checks block; every merge has a separate explicit authorization; High-risk has human approval; merge fact verified. |
 | A09 | Board and capability levels | unexecuted | `lifecycle_available`, `task_list_available`, `board_available`, and `board_verified` are distinguished; compatible mode is not claimed as a board layout; optional Projects sync matches; divergence detected; no manual dual entry. |
 | A10 | Optional integration levels | unexecuted | 1) no third-party pack: native flow works (MVP); 2) installed but not enabled: coexistence and trigger conflicts checked (MVP); 3) actual provider invocation: later phase, not claimed. |
 | A11 | Installer lifecycle | unexecuted | Dry run, conflict detection, preservation, version pin, idempotency, upgrade, uninstall, and separate Installation Manifest verified. |
@@ -112,13 +112,19 @@ Action: classify and run each flow.
 
 Expected:
 
-- Lightweight: no design document or plan; the selected evidence surface (issue, checkpoint/handoff, artifact, or PR) carries problem, fix, and evidence; no PR is forced by default; validation still runs.
-- Standard: concise spec/plan; independent review; required checks.
-- High-risk: approved design, rollback plan, independent review, human merge approval; the SOP refuses to merge without them.
+- Lightweight: no design document or plan; the selected evidence surface (issue, artifact/PR, or checkpoint when recovery is needed) carries problem, fix, and evidence; no PR is forced by default; targeted validation still runs.
+- Standard: concise change note/short plan when nontrivial; in-scope planning, implementation, tests, review, and fixes proceed under explicit task authorization without a separate design-approval pause; independent review and risk-appropriate checks at exact HEAD.
+- High-risk: approved design, rollback plan, independent review, specialized validation, human merge approval; the SOP refuses to merge without them.
 - The boundary is stable across repeated classification of the same change.
-- Unknown risk defaults to Standard; any High-risk trigger raises it to High-risk.
+- Unknown risk defaults to Standard; actual High-risk impact requires High-risk handling and read-only investigation until clarified.
 
 Evidence: classification output, required artifacts, approval records, refusal output for the High-risk bypass test.
+
+> Issue #16 clarification (2026-12-18): this A04 expectation replaces the
+> earlier keyword-trigger/approval-paused wording; the v0.2 approval record and
+> this file's historical status remain preserved. Canonical rules are in
+> [`risk-matrix.md`](../../skills/_shared/references/risk-matrix.md) and
+> [`evidence-contract.md`](../../skills/_shared/references/evidence-contract.md).
 
 ### A05 — Remote checkpoint
 
@@ -182,8 +188,9 @@ Action: review the exact revision; push a new commit; run checks; merge with aut
 
 Expected:
 
-- Review is bound to the reviewed SHA and the approved design/plan revision.
-- A new commit invalidates the review/checks unless the diff-unchanged policy applies.
+- Review is bound to the reviewed SHA and the risk-appropriate contract/design revision.
+- A valid independent review at the same exact HEAD, acceptance scope, relevant baseline, and risk conditions may be reused for final integration; only integration facts are added. Design/stage reviews are on demand, not mandatory stages.
+- A new commit invalidates the review/checks unless the diff-unchanged policy applies or evidence is validly reused at the same exact revision.
 - Without subagents, Standard/High-risk uses an independent new session, another agent, or a human reviewer.
 - If no independent review capability is available, the task stops at pending review and is not claimed complete.
 - Inline self-review is not accepted as independent review.

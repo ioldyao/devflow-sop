@@ -26,6 +26,18 @@ those files; they do not maintain independent copies.
 > CI-triggering PR action or remote branch push requires host CI-policy/resource
 > awareness.
 
+> **Issue #16 clarification (2026-12-18):** current risk classification,
+> Standard autonomy, on-demand design/stage review and same-HEAD reuse,
+> risk-scaled verification, optional Task Manifest/checkpoint persistence, and
+> Definition of Done rules are canonical in
+> [`risk-matrix.md`](../../skills/_shared/references/risk-matrix.md),
+> [`delivery-selection.md`](../../skills/_shared/references/delivery-selection.md),
+> [`evidence-contract.md`](../../skills/_shared/references/evidence-contract.md),
+> and [`progress-maintenance.md`](../../skills/_shared/references/progress-maintenance.md).
+> Where this historical document says Standard requires an approved plan or
+> implies mandatory design/stage/final review stages, the Issue #16 canonical
+> references apply while preserving the original history.
+
 ## 1. Set and ownership
 
 | Skill | Status | Owns | Does not own |

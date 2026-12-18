@@ -270,29 +270,33 @@ class SkillContractTests(unittest.TestCase):
                 self.assertIn(marker, text)
 
     def test_standard_contract_alignment(self) -> None:
-        implement = skill_text("devflow-implement")
-        risk = (SHARED / "risk-matrix.md").read_text(encoding="utf-8")
+        implement = " ".join(skill_text("devflow-implement").split())
+        risk = " ".join((SHARED / "risk-matrix.md").read_text(encoding="utf-8").split())
         for marker in (
             "Lightweight has an explicit change",
-            "Standard has an approved change note, short plan, or spec-plan",
+            "Standard has a concise change note/short plan recorded under the task authorization",
             "High-risk has an approved design",
         ):
             with self.subTest(skill_marker=marker):
                 self.assertIn(marker, implement)
-        self.assertIn(
-            "risk-appropriate approved change note, short plan, or spec-plan",
-            risk,
-        )
-        self.assertIn("| Spec decision | Explicit change note |", risk)
-        self.assertNotIn("Change note or none", risk)
+        for marker in (
+            "actual impact",
+            "assessment signals",
+            "Definition of Done and Stop When Done",
+            "In-scope planning, implementation, tests, review, and fixes proceed under the explicit task authorization without a separate design-approval pause",
+        ):
+            with self.subTest(risk_marker=marker):
+                self.assertIn(marker, risk)
         design = (ROOT / "docs" / "specs" / "issue-3-engineering-workflow-design.md").read_text(
             encoding="utf-8"
         )
-        self.assertIn("| Spec decision | Explicit change note |", design)
-        self.assertNotIn("Change note or none", design)
-        review = skill_text("devflow-review")
-        self.assertIn("Standard approved change note, short plan, or spec-plan", review)
-        self.assertIn("approved-contract SHA", review)
+        self.assertIn("Issue #16 clarification", design)
+        review = " ".join(skill_text("devflow-review").split())
+        self.assertIn(
+            "Standard concise change note, short plan, or spec-plan recorded under the task authorization",
+            review,
+        )
+        self.assertIn("contract/artifact SHA", review)
 
     def test_tracker_writes_delegate_to_task(self) -> None:
         for name in NEW_SKILLS:
@@ -327,10 +331,11 @@ class SkillContractTests(unittest.TestCase):
 
     def test_delivery_selection_boundaries(self) -> None:
         text = (SHARED / "delivery-selection.md").read_text(encoding="utf-8")
-        normalized = " ".join(text.split())
+        normalized = " ".join(text.replace(">", " ").split())
         for marker in (
             "Stage completion is not task completion",
-            "Checkpoint, Issue Snapshot, and Handoff persistence",
+            "use Checkpoint, Task Manifest, and Handoff persistence only when actual recovery/handoff need exists",
+            "Definition of Done and Stop When Done",
             "authorized integration-delivery intent",
             "Checkpoint, handoff, and delivery",
             "Do not equate “no PR” with “no CI”",
@@ -459,6 +464,73 @@ class SkillContractTests(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker, " ".join(clarity.split()))
 
+
+    def test_issue_16_agile_contract_and_recovery_invariants(self) -> None:
+        risk = " ".join((SHARED / "risk-matrix.md").read_text(encoding="utf-8").split())
+        for marker in (
+            "Agile delivery",
+            "KISS / YAGNI / DRY",
+            "Minimal necessary process",
+            "Native capabilities first",
+            "Evidence reuse",
+            "Automation first",
+            "Definition of Done and Stop When Done",
+            "assessment signals",
+            "High-risk approval",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, risk)
+        evidence = " ".join((SHARED / "evidence-contract.md").read_text(encoding="utf-8").split())
+        for marker in (
+            "Evidence reuse and review scope",
+            "same exact HEAD, acceptance scope, relevant baseline, and risk conditions",
+            "Do not repeat unchanged deterministic checks solely because a stage, role, or review scope changed",
+            "Do not demand ceremonial RED/GREEN",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, evidence)
+        progress = " ".join(
+            (SHARED / "progress-maintenance.md").read_text(encoding="utf-8").split()
+        )
+        for marker in (
+            "When a Task Manifest/checkpoint recovery exists",
+            "ISSUE_DRIFT",
+            "Ordinary tasks without a manifest may use concise human snapshot text",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, progress)
+        task = " ".join(skill_text("devflow-task").split())
+        self.assertIn("copy manifest recovery items verbatim", task)
+        design = " ".join(skill_text("devflow-design-plan").split())
+        self.assertIn("do not ask for a separate design approval", design)
+        review = " ".join(skill_text("devflow-review").split())
+        self.assertIn("Design and stage reviews are on demand", " ".join(
+            (SHARED / "delivery-selection.md").read_text(encoding="utf-8").split()
+        ))
+        self.assertIn("reuse a valid independent review", " ".join(
+            (SHARED / "stage-ownership.md").read_text(encoding="utf-8").split()
+        ))
+        self.assertIn("same exact HEAD", review)
+        scenarios = ROOT / "tests" / "skill_scenarios"
+        for name, markers in {
+            "design-then-implement.md": (
+                "explicit task authorization covers in-scope Standard planning",
+                "continues to `devflow-implement`",
+                "separate design-approval pause",
+            ),
+            "ordinary-task-no-manifest.md": (
+                "Does not force Task Manifest",
+                "ISSUE_DRIFT",
+            ),
+            "formal-integration-gates.md": (
+                "Reuses the valid independent review at the same exact HEAD",
+                "Separate merge authorization is still required",
+            ),
+        }.items():
+            text = (scenarios / name).read_text(encoding="utf-8")
+            for marker in markers:
+                with self.subTest(scenario=name, marker=marker):
+                    self.assertIn(marker, text)
 
     def test_checkpoint_resume_scenarios_exist(self) -> None:
         scenario_dir = ROOT / "tests" / "skill_scenarios"
