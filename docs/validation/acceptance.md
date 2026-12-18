@@ -99,6 +99,13 @@ Evidence: design links at both SHAs, approval record, invalidation record, statu
 
 ### A04 — Risk scaling
 
+> Issue #14 clarification (2026-12-18): the Lightweight evidence bullet below
+> was clarified to allow the selected issue/checkpoint/handoff/artifact/PR
+> evidence surface and not require a PR by default. The original v0.2 contract
+> and its approval record are preserved; see
+> [`issue-14-delivery-boundaries-design.md`](../specs/issue-14-delivery-boundaries-design.md)
+> and [`issue-14-implementation-clarifications.md`](../specs/issue-14-implementation-clarifications.md).
+
 Setup: three fixtures: docs-only change; normal code change; High-risk change touching authorization or persisted state.
 
 Action: classify and run each flow.

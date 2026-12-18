@@ -6,7 +6,7 @@ compatibility: Requires the devflow-sop native Skills and the sibling skills/_sh
 metadata:
   devflow_stage: design-plan
   devflow_contract: "v1"
-  devflow_version: "0.3"
+  devflow_version: "0.4"
 ---
 
 # devflow-design-plan
@@ -136,9 +136,10 @@ Stop when:
 - required evidence is unavailable;
 - the scope needs a new subsystem or cross-repository work not authorized;
 - a provider route is selected but unavailable;
-- a PR/push is requested without explicit integration/collaboration intent or
-  without its own authorization, or a CI-triggering PR action would require
-  editing host CI configuration or uncovered authorization.
+- PR creation is requested without explicit integration/collaboration intent or
+  without its own authorization; a PR update/push lacks its own operation/push
+  authorization or CI-impact awareness; or a CI-triggering PR action would
+  require editing host CI configuration or uncovered authorization.
 
 Design authorization is not implementation, commit/push, PR, merge, release, or
 tracker authorization. One instruction may explicitly authorize design plus

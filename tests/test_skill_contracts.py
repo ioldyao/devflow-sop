@@ -429,6 +429,7 @@ class SkillContractTests(unittest.TestCase):
             "unknown-ci-policy.md",
             "ready-transition-ci-policy.md",
             "task-branch-push-ci-policy.md",
+            "pr-metadata-withdraw-close-no-intent.md",
         )
         for name in names:
             with self.subTest(scenario=name):

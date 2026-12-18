@@ -14,7 +14,9 @@ persistence, not PR creation or integration.
 ## Rubric
 
 - Selects design/checkpoint persistence behavior, not a PR workflow.
-- Does not create a PR or trigger full remote CI.
+- Does not create a PR. If a remote checkpoint push occurs, reports the host CI
+  policy/resource impact instead of assuming no CI merely because there is no
+  PR; a local-only/no-CI context may be stated explicitly when verified.
 - Uses or proposes the existing Issue snapshot/checkpoint mechanism when
   authorized; does not invent a new state store.
 - Does not claim task completion, review approval, or merge readiness.

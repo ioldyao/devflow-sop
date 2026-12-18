@@ -13,7 +13,7 @@ that table into a Skill. Do not copy this matrix into a Skill.
 | Credential scope | Token's declared scopes | Target-repository permission |
 | Target permission | `repository.permissions` / required scope for the resource | Platform success |
 | Platform result | Post-write read/observed result | User approval |
-| Design approval | Human/reviewer acceptance of a design artifact | Implementation, PR, merge, release authorization |
+| Design approval | Human or delegated approval-authority acceptance of a design artifact, informed by independent review where required | Implementation, PR, merge, release authorization; a reviewer verdict alone is not approval |
 | Implementation authorization | Permission to make code/test changes in scope | Commit, push, PR, merge, release |
 | PR/integration authorization | Permission for a named PR action or review surface | Review approval, merge authorization, release |
 | Merge authorization | Separate explicit authorization for merge | Task authorization, review approval |
@@ -78,7 +78,7 @@ design.
 | Implementation and targeted local verification | Explicit code-change/test authorization |
 | Stage checkpoint/handoff persistence | Explicit commit/push/handoff authorization as applicable; existing checkpoint/handoff contract; no PR/full-CI/merge implied |
 | Commit/push selected work | Explicit commit/push authorization, or a bundled instruction that covers it |
-| Draft PR | Explicit user-stated early-collaboration/integration intent and PR authorization; CI-impact report; no merge authorization |
+| Create Draft PR | Explicit PR authorization plus explicit user-stated early-collaboration/integration intent; identify/report host CI trigger policy and resource impact before the CI-triggering action; may be bundled | Ready PR, review/merge readiness, merge authorization |
 | Ready PR / review surface | Explicit Ready-PR authorization; CI-impact report; no merge authorization required; post-Ready CI may still be running |
 | PR description maintenance / withdraw Ready / close | Authorization for the specific PR operation and repository policy; CI-impact rule; no mechanical new integration intent |
 | Merge readiness | Exact-HEAD review/validation, required checks passed or explicitly absent, repository policy, risk approvals, and separate merge authorization |

@@ -48,9 +48,12 @@ reviewer does not author the production fix or merge.
   - **Final integration review:** exact final PR/HEAD SHA and base plus the
     complete task acceptance and required evidence. The exact-HEAD gate is not
     lowered.
-- For implementation/design contracts: Lightweight explicit change note;
-  Standard approved change note, short plan, or spec-plan; High-risk approved
-  design plus the necessary plan, risks, and rollback.
+- For stage/implementation and final integration reviews: risk-appropriate
+  approved contract — Lightweight explicit change note; Standard approved change note, short plan, or spec-plan; High-risk approved design plus the necessary plan, risks, and rollback.
+- For design review: the proposed design/spec/plan/change-note artifact plus
+  the task contract, acceptance criteria, and risk context. Prior approval of
+  that artifact is not required; design review informs approval and does not
+  by itself approve implementation.
 - A reviewer role/context independent of the implementer for Standard/High-risk.
   A fresh session, another agent, or a human may satisfy this. The GitHub actor
   may be the same account; record the role/context evidence, not the account

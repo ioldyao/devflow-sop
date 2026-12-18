@@ -6,7 +6,7 @@ compatibility: Requires the devflow-sop native Skills and the sibling skills/_sh
 metadata:
   devflow_stage: deliver
   devflow_contract: "v1"
-  devflow_version: "0.3"
+  devflow_version: "0.4"
 ---
 
 # devflow-deliver
@@ -67,8 +67,11 @@ By mode:
 
 **Draft PR (optional early collaboration; may run during design/implementation):**
 
-- explicit, user-stated integration-delivery intent or explicit request for
-  early collaboration, plus authorization to create/update the Draft PR;
+- creating a Draft PR requires explicit, user-stated integration-delivery intent
+  or an explicit request for early collaboration, plus PR authorization;
+- updating an existing Draft PR (push, state, or metadata change) requires
+  authorization for that operation and the CI-impact report; it does not
+  require a fresh integration-intent decision;
 - repository/base/head identity verified;
 - CI-policy/resource impact identified/reported before writing;
 - no claim of Ready/review readiness or merge readiness.
@@ -157,8 +160,10 @@ Read:
    integration-intent decision. For any CI-triggering PR action or remote push,
    identify/report host CI policy and resource impact first; do not edit host
    CI.
-2. **Draft PR mode.** With explicit early-collaboration/integration intent and
-   PR authorization, create/update the Draft PR with problem, current evidence,
+2. **Draft PR mode.** Create a Draft PR only with explicit early-collaboration/
+   integration intent and PR authorization; update an existing Draft PR under
+   the authorization for that operation and the CI-impact report without a
+   fresh integration-intent decision. Include problem, current evidence,
    CI-policy impact report, and next stage. Do not require review/CI completion;
    do not call it Ready or merge-ready. A Draft PR is not assumed CI-free.
 3. **Ready PR / review surface.** With Ready-PR authorization, mark the PR
