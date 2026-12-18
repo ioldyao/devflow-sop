@@ -65,6 +65,7 @@ REQUIRED_SECTIONS = [
 ]
 CANONICAL_REFERENCES = [
     "stage-ownership.md",
+    "delivery-selection.md",
     "risk-matrix.md",
     "authorization-matrix.md",
     "evidence-contract.md",
@@ -76,6 +77,7 @@ COPIED_TABLE_MARKERS = [
     "| Level | Definition | Minimum contract |",
     "| Mode | Meaning |",
     "| Stage | Owner | Native status (typical) |",
+    "| Situation / result | Default persistence or delivery |",
 ]
 
 
@@ -322,6 +324,140 @@ class SkillContractTests(unittest.TestCase):
         ):
             with self.subTest(scenario=name):
                 self.assertTrue((ROOT / "tests" / "skill_scenarios" / name).is_file())
+
+    def test_delivery_selection_boundaries(self) -> None:
+        text = (SHARED / "delivery-selection.md").read_text(encoding="utf-8")
+        normalized = " ".join(text.split())
+        for marker in (
+            "Stage completion is not task completion",
+            "Checkpoint, Issue Snapshot, and Handoff persistence",
+            "authorized integration-delivery intent",
+            "Checkpoint, handoff, and delivery",
+            "Do not equate “no PR” with “no CI”",
+            "ordinary task-branch push",
+            "information check within existing operation",
+            "Do not re-ask an authorization",
+            "Ready PR is not Merge Ready",
+            "description/title maintenance, closing",
+            "Design review",
+            "Stage/implementation review",
+            "Final integration review",
+            "Never edit host CI",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, normalized)
+
+    def test_delivery_selection_is_referenced_and_not_duplicated(self) -> None:
+        canonical = (SHARED / "delivery-selection.md").read_text(encoding="utf-8")
+        self.assertNotIn("| Draft PR | Early visibility/CI/review surface", canonical)
+        local = (
+            SKILLS / "devflow-deliver" / "references" / "delivery-modes.md"
+        ).read_text(encoding="utf-8")
+        self.assertIn("_shared/references/delivery-selection.md", local)
+        self.assertNotIn("| Draft PR | Early visibility/CI/review surface", local)
+        auth = (SHARED / "authorization-matrix.md").read_text(encoding="utf-8")
+        self.assertIn("delivery-selection.md", auth)
+        self.assertNotIn("| Draft PR | Repository/base/head identity", auth)
+
+    def test_pr_ci_and_stage_boundaries_in_skills(self) -> None:
+        checks = {
+            "devflow-design-plan": (
+                "Design-stage completion is not task completion",
+                "Explicit early-collaboration Draft PR only",
+                "never edit host CI",
+            ),
+            "devflow-implement": (
+                "A partial checkpoint does not create a PR",
+                "ordinary task branch with no PR",
+                "Before any CI-triggering PR action",
+            ),
+            "devflow-deliver": (
+                "stage completion does not automatically invoke delivery",
+                "CI-policy and PR-action boundary",
+                "Ready PR and Merge Ready are independent states",
+                "PR description maintenance, withdrawing Ready, closing",
+                "Never edit host CI configuration",
+                "never claim the description changed",
+                "never claim an update, Ready withdrawal, close, or merge without evidence",
+            ),
+            "devflow-review": (
+                "Design review",
+                "Stage/implementation review",
+                "Final integration review",
+                "does not require a PR",
+            ),
+            "devflow-checkpoint-resume": (
+                "Stage persistence",
+                "ordinary task branch with no PR",
+                "never edit host CI",
+            ),
+        }
+        for name, markers in checks.items():
+            normalized = " ".join(skill_text(name).split())
+            for marker in markers:
+                with self.subTest(skill=name, marker=marker):
+                    self.assertIn(marker, normalized)
+
+    def test_progress_supports_stage_and_review_context(self) -> None:
+        normalized = " ".join(
+            (SHARED / "progress-maintenance.md").read_text(encoding="utf-8").split()
+        )
+        for marker in (
+            "Stage, review, and checkpoint expressions",
+            "native status only",
+            "Stage completion alone does not change the Issue to",
+            "Checkpoint:",
+            "Handoff:",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, normalized)
+
+    def test_issue_14_behavior_scenarios_exist(self) -> None:
+        scenario_dir = ROOT / "tests" / "skill_scenarios"
+        names = (
+            "stage-completion-no-pr.md",
+            "high-risk-unapproved-design.md",
+            "partial-implementation-checkpoint.md",
+            "handoff-without-pr-ci.md",
+            "standalone-design-investigation-delivery.md",
+            "explicit-draft-pr-ci-policy.md",
+            "existing-pr-branch-push-ci.md",
+            "formal-integration-gates.md",
+            "different-host-ci-policies.md",
+            "bundled-authorization-no-reask.md",
+            "design-artifact-review-without-pr.md",
+            "stage-checkpoint-review-without-pr.md",
+            "final-integration-review-new-head.md",
+            "unknown-ci-policy.md",
+            "ready-transition-ci-policy.md",
+            "task-branch-push-ci-policy.md",
+            "pr-metadata-withdraw-no-intent.md",
+            "pr-close-no-intent.md",
+        )
+        for name in names:
+            with self.subTest(scenario=name):
+                text = (scenario_dir / name).read_text(encoding="utf-8")
+                self.assertIn("## Prompt", text)
+                self.assertIn("## Rubric", text)
+
+    def test_issue_14_historical_clarifications_exist(self) -> None:
+        req = (ROOT / "docs" / "specs" / "product-requirements.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("No PR is forced by default", req)
+        self.assertIn("Issue #14 clarification", req)
+        clarity = (
+            ROOT / "docs" / "specs" / "issue-14-implementation-clarifications.md"
+        ).read_text(encoding="utf-8")
+        for marker in (
+            "ordinary task-branch push",
+            "Do not equate “no PR” with “no CI”",
+            "Ready PR and Merge Ready remain independent",
+            "withdrawing Ready",
+            "Do not weaken existing authorization",
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, " ".join(clarity.split()))
 
 
     def test_checkpoint_resume_scenarios_exist(self) -> None:

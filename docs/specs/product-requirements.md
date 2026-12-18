@@ -92,11 +92,16 @@ Use the seven native issue statuses as the authoritative lifecycle:
 
 ### FR-05 — Risk-scaled design, specification, and planning
 
-- **Lightweight:** documentation/test-only or a few-line change; no wire format, schema, persisted state, data-loss path, isolation boundary, security surface, dependency, or CI/release change. No design document or plan required; the PR description carries problem, fix, and evidence.
+- **Lightweight:** documentation/test-only or a few-line change; no wire format, schema, persisted state, data-loss path, isolation boundary, security surface, dependency, or CI/release change. No design document or plan required; the selected evidence surface (issue, checkpoint/handoff, artifact, or PR) carries problem, fix, and evidence. No PR is forced by default.
 - **Standard:** normal code change. A concise spec/plan is required when the change is nontrivial, with acceptance and validation.
 - **High-risk:** authentication/authorization, secrets, permissions, persisted data or migrations, public API/CLI contracts, destructive operations, dependency/supply-chain changes, CI/CD/release, concurrency/ownership, cross-repository work, or security-sensitive behavior. Requires an approved design, rollback plan, independent review, and human approval for integration.
 - When unsure between Lightweight and Standard, choose Standard. Any High-risk trigger makes the task High-risk.
 - Small tasks must not be forced through a full PRD.
+
+> Issue #14 clarification (2026-12-18): evidence may live in the issue,
+> checkpoint/handoff, artifact, or PR as selected by the stage/delivery mode;
+> a PR is not required by default. See
+> [`issue-14-delivery-boundaries-design.md`](issue-14-delivery-boundaries-design.md).
 
 ### FR-06 — Native engineering execution
 

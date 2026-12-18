@@ -88,6 +88,24 @@ python3 .devflow/bin/devflow.py init \
 
 The repository ID/full name come from the observed GitHub repository, not from local guesses. The generated object is validated by the existing config validator. Init never creates labels, fields, projects, or GitHub status changes, and never overwrites an existing config.
 
+### Project CI policy
+
+Project CI trigger and resource policy is declared in the host project's existing
+rules/docs (for example `AGENTS.md`, `CLAUDE.md`, or project policy docs) and
+its CI workflow files. DevFlow SOP reads these read-only; it does not require a
+new config field, does not impose one CI policy, and must never edit host CI
+configuration.
+
+Different projects may run full CI on every PR, only on Ready, on selected
+paths, on any task-branch push (with no PR), on a PR-branch push, or not at all.
+Before any CI-triggering PR action or remote branch push, identify and report
+the host policy and likely resource impact. Do not equate “no PR” with “no CI”.
+This is an information check within existing operation authorization, not a new
+permission gate: do not re-ask an authorization already covered. Missing policy
+facts are reported; ask one focused factual question only when needed, and stop
+if a known policy requires uncovered authorization. Ready PR and Merge Ready
+remain independent states.
+
 ## 4. Doctor
 
 Local, read-only:

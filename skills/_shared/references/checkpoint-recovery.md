@@ -1,10 +1,19 @@
 # Checkpoint and recovery (shared)
 
-A checkpoint is a Git-persisted, verified task revision. The Task Manifest is a
-separate, checkpoint-bound historical record. Live Issue/native GitHub facts
-remain authority.
+A checkpoint is a Git-persisted, verified task revision. It may persist
+incomplete stage work with honest tests/review/remaining facts and is not task
+completion, PR creation, merge readiness, or engineering acceptance. The Task
+Manifest is a separate, checkpoint-bound historical record. Live Issue/native
+GitHub facts remain authority.
 
 ## Rules
+
+- A remote checkpoint push is not a PR and does not require a PR. An ordinary
+  task-branch push may nevertheless trigger host CI under project policy; no PR
+  does not mean no CI. Before any remote push, identify/report the host CI
+  trigger policy/resource impact from project rules/docs and read-only CI
+  configuration; never edit host CI. This check is within existing push
+  authorization, not a new permission gate; do not re-ask covered authorization.
 
 - Commit and manifest commits are separate; the manifest never records its own
   commit SHA.

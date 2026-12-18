@@ -16,6 +16,16 @@ authorized by the review/closure records, not by this design document alone.
 - Implementation: the W1–W10 closure authorizes formal Skill implementation;
   the design itself remains a contract, not a completion claim.
 
+> **Issue #14 clarification (2026-12-18):** delivery selection, stage
+> completion versus task completion, checkpoint/handoff persistence, PR/CI
+> impact boundaries, and review scopes are extended by
+> [`issue-14-delivery-boundaries-design.md`](issue-14-delivery-boundaries-design.md).
+> Where this historical design mentions a PR as a default evidence/delivery
+> carrier or “expose work, collect CI”, the Issue #14 selection rules apply:
+> evidence may live on the selected issue/checkpoint/handoff/artifact/PR surface,
+> and a PR is created only with explicit user-stated integration/early-
+> collaboration intent.
+
 ## 1. Problem and outcome
 
 Issue #2 proved a GitHub-native tracker and a safe lifecycle writer. It did not
@@ -116,7 +126,7 @@ scan may later supply inputs, but the final classification is semantic.
 | Level | Definition | Default obligations |
 |---|---|---|
 | **Lightweight** | Documentation/test-only, or a few-line change with no wire format, schema, persisted state, data-loss path, isolation boundary, security surface, dependency, CI/release change, or public contract change. | Change note in the issue/PR; targeted verification; self-review. No design document or plan file. |
-| **Standard** | Normal code change, feature, bug fix, refactor, test-infrastructure change, or contract-adjacent documentation. | Risk-appropriate approved change note/short plan/spec-plan; TDD or verification-first; independent review; exact-HEAD validation; PR evidence. |
+| **Standard** | Normal code change, feature, bug fix, refactor, test-infrastructure change, or contract-adjacent documentation. | Risk-appropriate approved change note/short plan/spec-plan; TDD or verification-first; independent review; exact-HEAD validation; evidence on the selected issue/checkpoint/handoff/artifact/PR surface (no PR forced). |
 | **High-risk** | Authentication/authorization, secrets, permissions, persisted data or migrations, public API/CLI/wire contracts, destructive operations, dependency/supply-chain, CI/CD/release, concurrency/ownership, cross-repository work, security-sensitive behavior, or broad architecture used by other tasks. | Approved design, rollback plan, independent review (human/security where applicable), full validation, and explicit human merge approval. |
 
 Rules:
@@ -157,7 +167,7 @@ Rules:
 | Self-review | Required | Required | Required |
 | Independent review | Not required | Required | Required; human/security reviewer where applicable |
 | Validation | Targeted evidence | Full applicable acceptance evidence | Full acceptance + negative/security/rollback evidence |
-| Delivery / PR | PR description carries problem, fix, evidence | PR + checks + exact-HEAD review | PR + explicit human merge approval + verified rollback |
+| Delivery / selected surface | Evidence on the selected issue/checkpoint/handoff/artifact/PR surface carries problem, fix, evidence | Selected delivery surface + checks + exact-HEAD review (PR path when explicitly selected) | Selected surface + explicit human merge approval + verified rollback |
 | Merge authorization | Separate | Separate | Separate + human approval |
 | Spec-drift check | Change-note consistency | Spec/plan consistency | Approved amendment; re-review if contract changes |
 
@@ -312,8 +322,11 @@ tracker status, CI result, or merge alone.
 ### 5.8 Draft PR and readiness states
 
 A PR is not a late-stage artifact only. An authorized Draft PR may be created
-or updated during design or implementation to expose work, collect CI, or give
-reviewers an evidence surface.
+or updated during design or implementation when the user explicitly requests
+early collaboration or states integration intent; check host CI policy/resource
+impact first. It is optional, not a stage-completion default, and may expose
+work or give reviewers an evidence surface without being assumed CI-free or
+merge-ready.
 
 Distinguish:
 
@@ -484,7 +497,8 @@ Run at review and delivery:
 4. If code and contract differ, choose: fix the code, amend the spec with
    approval, or record an accepted deviation.
 5. For High-risk, require an explicit approval record for a spec amendment.
-6. Record the result in the review report and PR evidence.
+6. Record the result in the review report and selected evidence surface (issue/
+   checkpoint/handoff/artifact/PR).
 
 A drift check with no evidence is `not verified`, not a pass.
 

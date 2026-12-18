@@ -70,7 +70,11 @@ or local state store. Say when the overview is sampled/partial.
 - **Blocked:** list `blocked_issues` and their open blockers. Do not claim a
   complete blocker list when `blockers.state` is `partial` or `unknown`.
 - **In progress:** lifecycle `In progress`/`In review` issues plus open PRs;
-  distinguish draft PRs from ready PRs.
+  distinguish draft PRs from ready PRs. An open PR is an integration fact, not
+  proof of active stage progress: a stage may be active or checkpointed without
+  a PR, and `In review` may refer to design, stage, or final integration review.
+  Report the review context when known; do not infer integration review from
+  native status alone.
 
 These views are not a board claim and do not change native status.
 
@@ -82,11 +86,17 @@ appropriate Skill and the facts they need:
 - intake/audit/issue write → `devflow-task`;
 - bug investigation/implementation → `devflow-implement`;
 - design/spec/plan → `devflow-design-plan`;
-- independent review/validation → `devflow-review`;
-- Draft/Ready PR, push-only, close → `devflow-deliver`.
+- independent design/stage/final-integration review/validation →
+  `devflow-review` with the review scope;
+- checkpoint/handoff/resume or saving partial stage progress →
+  `devflow-checkpoint-resume`;
+- explicit Draft/Ready PR, push-only, formal artifact delivery, close →
+  `devflow-deliver`.
 
-Stage ownership is canonical in
-[`skills/_shared/references/stage-ownership.md`](../_shared/references/stage-ownership.md).
+Stage ownership and delivery selection are canonical in
+[`skills/_shared/references/stage-ownership.md`](../_shared/references/stage-ownership.md)
+and
+[`skills/_shared/references/delivery-selection.md`](../_shared/references/delivery-selection.md).
 
 ## Raw-facts mode
 

@@ -17,6 +17,10 @@ Route durable checkpoint and recovery work through the fixed `devflow` tools:
 
 - **Resume:** discover live branch/manifest/document/remote evidence from a
   fresh clone or fresh Agent without old chat or local database state.
+- **Stage persistence:** persist incomplete or completed investigation, design,
+  implementation, and handoff work without requiring a PR, full CI, merge, or
+  task closure. A checkpoint may record incomplete work honestly and is never a
+  merge-ready claim.
 - **Plan:** show the exact selected paths, index state, manifest, remote target,
   expected/pre-push HEAD, and outgoing-range digest before writing.
 - **Apply:** perform an authorized local checkpoint, manifest-only update, or
@@ -33,6 +37,7 @@ merge, release, or invent a second state store.
 - "What did the previous session actually persist?"
 - "Create a checkpoint for this Issue."
 - "Push the checkpoint to the task branch."
+- "Save this partial stage progress / design checkpoint."
 - "Persist the handoff I accepted."
 - "Is this work recoverable without the old workspace?"
 
@@ -55,12 +60,21 @@ merge, release, or invent a second state store.
 - Read-only resume needs no write authorization.
 - Commit, push, controlled fetch, handoff persistence, tracker update, and
   workspace creation each need their own explicit authorization. One user
-  instruction may bundle them, but a narrow instruction does not expand.
+  instruction may bundle them, but a narrow instruction does not expand; do not
+  re-ask an authorization already covered.
+- Before any remote push, identify/report the host project's CI trigger policy
+  and resource impact: an ordinary task branch without a PR, as well as a branch
+  with an open PR, may trigger host CI. Never edit host CI configuration. This
+  is an information check within existing push authorization, not a new
+  permission gate; missing policy facts are reported and asked as a focused
+  factual question only if needed, while a known policy requiring uncovered
+  authorization stops the push.
 - A local file remote is test-only and must not be used for a production
   checkpoint.
 
 Read:
 - [stage ownership](../_shared/references/stage-ownership.md)
+- [delivery selection](../_shared/references/delivery-selection.md)
 - [risk](../_shared/references/risk-matrix.md)
 - [authorization](../_shared/references/authorization-matrix.md)
 - [evidence](../_shared/references/evidence-contract.md)
@@ -107,7 +121,13 @@ Read:
    `--authorize-owner-declaration` and must match the authenticated actor and
    current assignee. The tool commits only the selected paths, then commits the
    manifest separately. It must not push.
-6. **Remote push, when separately authorized.** Re-read the remote head and
+6. **Remote push, when separately authorized.** Before any remote push —
+   including an ordinary task branch with no PR or a branch with an open PR —
+   identify and report the host project's CI trigger policy/resource impact from
+   project rules/docs and read-only CI configuration. Do not equate no PR with
+   no CI; never edit host CI configuration. Missing policy facts are reported
+   and do not revoke covered push authorization; ask a focused factual question
+   only when needed to judge policy fit. Then re-read the remote head and
    compare it with the expected value. The fetch target used for reads and the
    actual push target must resolve to the same repository; otherwise stop.
    Push mode must find and validate the manifest, custom locator, schema, and
@@ -115,11 +135,11 @@ Read:
    explicit push mode or remote mode with the approved digest. After push,
    verify the actual push target HEAD and that the recorded checkpoint,
    documents, evidence revisions, and complete recovery context are reachable.
-   Push success alone is not a full recovery claim. Ordinary fast-forward
-   protection is not CAS; force and force-with-lease are forbidden. Push
-   configuration that could add tags, submodules, mirror refs, other push URLs,
-   or URL rewrites is refused or overridden; only the authorized task ref is
-   sent.
+   Push success alone is not a full recovery claim, a PR, or merge readiness.
+   Ordinary fast-forward protection is not CAS; force and force-with-lease are
+   forbidden. Push configuration that could add tags, submodules, mirror refs,
+   other push URLs, or URL rewrites is refused or overridden; only the
+   authorized task ref is sent.
 7. **Manifest-only and handoff.** For an accepted handoff
    (`accept_pending_persistence`), require the current target assignee, target
    actor/agent/session, branch, checkpoint, current manifest handoff record,
@@ -143,11 +163,14 @@ Read:
 - Resume report: branch/manifest selection, remote identity, head state,
   document evidence, blockers, owner/handoff state, local-only state, live-fact
   collection limits, and recommended stage.
-- Plan report: selected paths, index state, manifest, remote URLs, expected and
-  observed head, history/push ranges, digest, and missing authorizations.
+- Plan report: selected paths, index state, manifest, remote URLs, CI policy/
+  impact report for a push, expected and observed head, history/push ranges,
+  digest, and missing authorizations.
 - Apply report: checkpoint SHA, manifest commit SHA, actual remote head,
   durable boundary, outcome, tracker state, and unexecuted items.
 - Explicit statement of what is local-only, unknown, stale, or not attempted.
+- Incomplete stage work recorded honestly (tests, review state, remaining work);
+  stage completion is not task delivery or merge readiness.
 
 ## Stop conditions and authorization
 
@@ -170,6 +193,8 @@ Stop without writing when:
 - owner/handoff conflicts or a historical manifest would authorize a write;
 - the expected remote head changed, the outgoing digest is unapproved, or the
   push target is ambiguous;
+- a CI-triggering push has not identified/reported host CI policy/resource
+  impact, or a known policy requires uncovered authorization or blocks the push;
 - commit, push, fetch, handoff, or tracker authorization is missing;
 - a push result is unknown and post-push verification cannot confirm it.
 

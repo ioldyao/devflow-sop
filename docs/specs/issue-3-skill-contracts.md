@@ -14,6 +14,18 @@ The closure records are
 Canonical shared rules live in `skills/_shared/references/`. Skills link to
 those files; they do not maintain independent copies.
 
+> **Issue #14 clarification (2026-12-18):** stage completion versus task
+> completion, checkpoint/handoff persistence, PR/CI-impact boundaries, review
+> scopes, and current delivery-selection rules are extended by
+> [`issue-14-delivery-boundaries-design.md`](issue-14-delivery-boundaries-design.md)
+> and its canonical shared reference
+> [`delivery-selection.md`](../../skills/_shared/references/delivery-selection.md).
+> Where this historical Skill-contract design describes an optional Draft PR as
+> a stage default or “expose work/CI”, Issue #14 applies: PR creation requires
+> explicit user-stated integration/early-collaboration intent, and every
+> CI-triggering PR action or remote branch push requires host CI-policy/resource
+> awareness.
+
 ## 1. Set and ownership
 
 | Skill | Status | Owns | Does not own |

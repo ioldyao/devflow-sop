@@ -6,7 +6,7 @@ compatibility: Requires the devflow-sop native Skills and the sibling skills/_sh
 metadata:
   devflow_stage: implement
   devflow_contract: "v1"
-  devflow_version: "0.3"
+  devflow_version: "0.4"
 ---
 
 # devflow-implement
@@ -67,6 +67,7 @@ Investigation authorization is not fix authorization.
 
 Read:
 - [stage ownership](../_shared/references/stage-ownership.md)
+- [delivery selection](../_shared/references/delivery-selection.md)
 - [risk](../_shared/references/risk-matrix.md)
 - [authorization](../_shared/references/authorization-matrix.md)
 - [evidence](../_shared/references/evidence-contract.md)
@@ -113,20 +114,39 @@ Read:
    modifications and requires reclassification.
 6. **Self-review.** Check scope, dead code, error handling, tests, docs, and
    evidence. Do not call this independent review.
-7. **Optional Draft PR.** If authorized, use `devflow-deliver` Draft PR mode to
-   expose work/CI. It does not require review completion and is not a merge
-   claim.
-8. **Prepare handoff.** List changed paths, commits, commands/results,
-   deviations, remaining work, and `Next: devflow-review`.
+7. **Persist stage progress with Checkpoint/Handoff.** At a meaningful
+   milestone, pause, or partial implementation, persist through the existing
+   `devflow-checkpoint-resume` mechanism when commit/push authorization covers
+   it. Record actual tests, incomplete or pending review state, blockers, and
+   remaining work; do not claim merge readiness or completion. A partial
+   checkpoint does not create a PR or imply full CI. Before any remote branch
+   push — including an ordinary task branch with no PR — identify and report
+   host CI trigger policy/resource impact from project rules/docs and read-only
+   CI configuration; never edit host CI.
+8. **Explicit early-collaboration PR creation only.** Use `devflow-deliver` to
+   create a PR only when the user explicitly requests early collaboration or
+   states integration-delivery intent, and PR authorization covers it. Updating
+   an existing PR or pushing a PR branch requires the authorization for that
+   operation plus the CI-impact report, not a fresh integration-intent
+   decision. Do not create a PR merely because implementation reached a
+   milestone or stage boundary. Before any CI-triggering PR action or PR-branch
+   push, identify and report host CI trigger policy/resource impact; a Draft PR
+   is not merge-ready or automatically CI-free.
+9. **Prepare handoff.** List changed paths, commits, commands/results,
+   deviations, incomplete work, and `Next: devflow-review` or the named next
+   stage; stage completion does not authorize delivery or merge.
 
 ## Outputs
 
 - Investigation: reproduction, logs, root cause, rejected alternatives, risk
   re-evaluation, recommended change note/spec/plan; no production fix.
 - Implementation: code/tests, branch, commit SHAs, changed paths, RED/GREEN and
-  validation evidence, deviations, remaining work/blockers.
+  validation evidence, deviations, remaining work/blockers, and checkpoint or
+  handoff state when authorized (not a delivery claim).
 - `Next: devflow-design-plan` after investigation unless a Lightweight change
-  note is already approved; or `Next: devflow-review` with the exact HEAD.
+  note is already approved; `Next: devflow-review` at the exact HEAD, or
+  `Next: devflow-checkpoint-resume`/the named next stage for a paused or
+  partial checkpoint.
 
 ## Stop conditions and authorization
 
@@ -140,6 +160,9 @@ Read:
 - Unrelated dirty worktree, wrong branch/base, or ownership conflict.
 - A destructive command, merge, release, or deploy would be needed.
 - Commit, push, or PR is requested without the corresponding authorization.
+- A remote push or CI-triggering PR action lacks CI-policy/resource-impact
+  awareness, or would require editing host CI configuration or uncovered
+  authorization. A branch with no PR is not exempt from host CI policy.
 - The plan is broken in a way that requires a design decision.
 
 Code/test authorization does not include commit, push, PR, merge, release,
@@ -163,20 +186,25 @@ contract. Do not use an arbitrary `gh issue edit`/`gh issue close`.
 
 - Investigation → `devflow-design-plan` for the fix artifact, unless a
   Lightweight change note is already approved.
-- Implementation → `devflow-review` at the exact HEAD.
+- Implementation → `devflow-review` at the exact HEAD. A completed stage is
+  persisted through checkpoint/handoff when authorized, not automatically
+  delivered as a PR or full CI.
 - The same Agent may continue only within the current authorization; stop if
   the next stage needs a new authorization, independent context, or approval.
 
 ## Progress update
 
 At an investigation milestone or implementation checkpoint, update the Issue
-snapshot when authorized: stage, commit/SHA, completed/remaining, verification,
-blockers, next action. Route the write through `devflow-task`; do not use an
-ad-hoc `gh issue edit`/`gh issue close`. Do not write on every command.
+snapshot when authorized: stage, review context, commit/SHA, completed/
+remaining, verification, blockers, next action. State incomplete/unverified
+items honestly; stage progress does not imply task completion or a PR. Route
+the write through `devflow-task`; do not use an ad-hoc `gh issue edit`/`gh issue
+close`. Do not write on every command.
 
 ## References
 
 - Canonical shared: [stage ownership](../_shared/references/stage-ownership.md),
+  [delivery selection](../_shared/references/delivery-selection.md),
   [risk](../_shared/references/risk-matrix.md),
   [authorization](../_shared/references/authorization-matrix.md),
   [evidence](../_shared/references/evidence-contract.md),

@@ -1,7 +1,9 @@
 # Stage ownership and routing
 
 Canonical shared reference for the native devflow Skills. Read this before
-choosing a stage. Do not copy it into a Skill.
+choosing a stage. Also read
+[delivery selection](delivery-selection.md) before treating stage completion as
+delivery or creating a PR. Do not copy these rules into a Skill.
 
 ## Stages and owners
 
@@ -12,13 +14,33 @@ choosing a stage. Do not copy it into a Skill.
 | Read-only investigation/diagnosis | `devflow-implement` (investigate mode) | `Todo`/`In progress` |
 | Design/spec/plan/change note | `devflow-design-plan` | `In progress` |
 | Implementation/TDD/debug/refactor | `devflow-implement` (implement mode) | `In progress` |
-| Independent review/validation | `devflow-review` | `In review` |
-| Delivery/PR/push/close/termination | `devflow-deliver` | `In review` → `Done`/termination |
-| Checkpoint/Task Manifest/handoff/resume | `devflow-checkpoint-resume` (Issue #4) | not implemented here |
+| Independent review/validation | `devflow-review` | `In review` in the stated review context |
+| Explicit delivery/PR/formal artifact delivery/close/termination | `devflow-deliver` | `In review` → `Done`/termination |
+| Checkpoint/Task Manifest/handoff/resume | `devflow-checkpoint-resume` (Issue #4) | cross-stage persistence; does not change stage ownership |
 
 `devflow-status` and `devflow-task` are existing Issue #2 Skills. The other
-four are the Issue #3 stage Skills. `devflow-checkpoint-resume` is an Issue #4
-interface, not part of this implementation.
+four are the Issue #3 stage Skills. `devflow-checkpoint-resume` is the Issue #4
+cross-stage persistence Skill; it does not replace a stage owner.
+
+## Stage completion and persistence
+
+- Stage completion is not task completion and does not automatically invoke
+  `devflow-deliver`.
+- By default, a completed investigation/design/partial implementation stage
+  persists through the existing Issue snapshot, checkpoint, manifest, and
+  handoff mechanisms via `devflow-checkpoint-resume`. Persistence does not imply
+  a PR, full CI, review approval, merge readiness, or `Done`.
+- Use `devflow-deliver` for PR creation/state changes, push-only or formal
+  artifact delivery, merge verification, or issue closure only when the user's
+  explicit request and current authorization cover that operation. Stage
+  completion alone is not integration intent.
+- A PR is optional early collaboration only when explicitly requested. Before
+  any CI-triggering PR action or remote branch push — including an ordinary task
+  branch with no PR — identify and report the host project's CI policy and
+  resource impact. Never edit host CI configuration.
+- `In review` is a native lifecycle status, not proof of a particular review.
+  Record the review scope in the Issue snapshot/next action: design review,
+  stage/implementation review, or final integration review.
 
 ## Routing
 
@@ -31,11 +53,28 @@ An explicit invocation always wins. Otherwise:
 - design / spec / plan / change design → `devflow-design-plan`;
 - implement / fix / refactor / continue coding → `devflow-implement` implement
   mode;
-- review / validate / ready to merge → `devflow-review`;
-- draft PR / PR / ship / push-only / merge / close → `devflow-deliver`.
+- review / validate / ready to merge → `devflow-review` with the stated scope;
+- checkpoint / handoff / resume / save partial stage progress →
+  `devflow-checkpoint-resume`;
+- explicit Draft/Ready PR, push-only, formal design/investigation delivery,
+  merge fact verification, or close → `devflow-deliver`.
 
 If a request spans stages, start with the earliest incomplete stage. If still
 ambiguous, ask one question; do not run two primary workflows.
+
+## Review contexts and back-transitions
+
+| Finding/event | Return to | Required before moving forward |
+|---|---|---|
+| Design review finding or new design evidence | `devflow-design-plan` | Revise artifact; re-approval/design review as risk requires; old design evidence is historical |
+| Stage/implementation review finding or failing test | `devflow-implement` | Fix with regression proof; new exact HEAD; new review if substantive |
+| Spec/design-level deviation | `devflow-design-plan` | Explicit approval/amendment; affected review/validation invalidated |
+| Validation failure or stale evidence | `devflow-implement` or `devflow-design-plan` | Revalidate exact HEAD; final integration stale evidence blocks |
+| New substantive commit after stage review | `devflow-review` (stage or final scope as applicable) | Re-review exact new HEAD; earlier stage verdict is not integration readiness |
+| Integration/Ready/merge gate | `devflow-deliver` and `devflow-review` | Exact-HEAD review/validation, required checks, repository policy, separate merge authorization |
+
+A stage review or design review never substitutes for final exact-HEAD
+integration review. No automatic advance to delivery, merge, release, or close.
 
 ## Continuation within authorization
 
